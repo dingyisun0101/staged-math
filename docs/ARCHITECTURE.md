@@ -1,6 +1,7 @@
 # Mathematical layers and ownership
 
-The execution engine is a pinned dependency from its independent repository.
+The execution engine is an exactly versioned registry dependency, maintained in
+its independent repository.
 It owns allocation, resource admission, preparation mechanics, completion and
 coherent transfers. This crate owns mathematical domains, indexing, numerical
 algorithms, initialization meaning and canonical mathematical persistence.

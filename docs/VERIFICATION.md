@@ -17,8 +17,8 @@ layer/operation-route boundaries. Logs and `commands.json` go beneath
 `target/verification` (override with `STAGED_VERIFICATION_DIR`). No historical
 producer or expected numerical output is regenerated.
 
-Execution is a Git dependency pinned to a verified commit of `staged-compute`.
-Cargo fetches its private maintained CPU backend automatically. No sibling
+Execution is pinned to the `staged-compute` 0.1.0 registry release.
+Cargo fetches its maintained `staged-cubecl-cpu` backend automatically. No sibling
 checkout, original package, workspace Cargo patch or extra numerical worker pool
 is needed. Rust 1.97 and the CPU backend's native compiler/LLVM prerequisites
 must be available. Default scalar-only consumption needs no execution backend.
@@ -69,3 +69,19 @@ Real-device execution and performance measurements were not repeated. Six old
 comparison cases that imported the original package remain historical evidence;
 independent stream and spatial invariants are retained here. No expected values
 were regenerated from the extracted implementation.
+
+## Registry release qualification
+
+The 0.1.0 release reran all 21 qualification commands against the published
+`staged-compute` 0.1.0 registry package and its MIT `staged-cubecl-cpu` 0.1.0
+backend. All passed: 490 CPU library/consumer tests, 103 combined doctests,
+scalar-only coverage, ten independent feature builds, strict all-feature/CUDA
+Clippy/rustdoc, layer boundaries and unchanged API/effect inventories. No
+mathematical Rust source changed during release preparation. The transitive
+lock entry for yanked `pin-project-lite` 0.2.18 moves to 0.2.19; pinned numerical
+providers remain unchanged.
+
+The [release receipt](verification/registry-release.json) records exact commands,
+registry checksums and enforced limits. All source, included Rustdoc guides and
+RealFFT's MIT notice were checked in the package inventory. See
+[releasing](RELEASING.md) for archive verification and publication order.

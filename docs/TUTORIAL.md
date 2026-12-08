@@ -61,8 +61,8 @@ Follow these rules:
 
 For example, use `features = ["tensor", "cpu"]` for dense CPU containers, or
 `features = ["algorithms", "cpu", "sparse", "serde"]` for the CPU lessons below.
-The crate is unpublished; use the Git dependency shown in the [README](../README.md)
-and commit your application lockfile to retain the selected revisions.
+Use the crates.io dependency shown in the [README](../README.md) and commit
+your application lockfile to retain the selected dependency versions.
 
 Start application modules with the feature-aware prelude:
 

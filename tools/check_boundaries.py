@@ -62,7 +62,7 @@ def main():
     manifest = tomllib.loads((CRATE / "Cargo.toml").read_text())
     assert manifest["features"]["default"] == []
     scalar = dependency_names("")
-    forbidden = {"staged-compute", "cubecl", "cubecl-cpu", "rayon", "serde", "serde_json", "ndarray", "nalgebra"}
+    forbidden = {"staged-compute", "cubecl", "cubecl-cpu", "staged-cubecl-cpu", "rayon", "serde", "serde_json", "ndarray", "nalgebra"}
     assert not forbidden & set(scalar), scalar
     tensor = dependency_names("tensor")
     assert "staged-compute" in tensor
@@ -74,29 +74,30 @@ def main():
     assert not (forbidden - {"staged-compute"}) & set(deferred), deferred
     algorithms = dependency_names("algorithms")
     assert "nalgebra" in algorithms and "staged-compute" in algorithms
-    assert not {"cubecl", "cubecl-cpu", "rayon", "serde"} & set(algorithms), algorithms
+    assert not {"cubecl", "cubecl-cpu", "staged-cubecl-cpu", "rayon", "serde"} & set(algorithms), algorithms
     structures = dependency_names("structures")
     assert "ahash" in structures and "staged-compute" in structures
-    assert not {"cubecl", "cubecl-cpu", "rayon", "nalgebra", "serde", "rustfft", "rand"} & set(structures), structures
+    assert not {"cubecl", "cubecl-cpu", "staged-cubecl-cpu", "rayon", "nalgebra", "serde", "rustfft", "rand"} & set(structures), structures
     formulations = dependency_names("formulations")
     assert set(formulations) == set(structures), formulations
     transforms = dependency_names("transforms")
     assert "rustfft" in transforms and "realfft" not in transforms
-    assert not {"cubecl", "cubecl-cpu", "rayon", "serde"} & set(transforms), transforms
+    assert not {"cubecl", "cubecl-cpu", "staged-cubecl-cpu", "rayon", "serde"} & set(transforms), transforms
     streams = dependency_names("random-streams")
     assert {"rand", "rand_distr", "rand_pcg", "rand_chacha"} <= set(streams)
-    assert not {"cubecl", "cubecl-cpu", "rayon", "serde"} & set(streams), streams
+    assert not {"cubecl", "cubecl-cpu", "staged-cubecl-cpu", "rayon", "serde"} & set(streams), streams
     encoded = dependency_names("serde")
     assert {"serde", "serde_json", "staged-compute"} <= set(encoded)
-    assert not {"cubecl", "cubecl-cpu", "rayon", "nalgebra"} & set(encoded), encoded
+    assert not {"cubecl", "cubecl-cpu", "staged-cubecl-cpu", "rayon", "nalgebra"} & set(encoded), encoded
     # Inspect active rooted edges: Cargo metadata/lockfiles also retain unused optional packages.
     backend_tree = subprocess.check_output(
         ["cargo", "tree", "--locked", "--offline", "-p", "staged-math", "--all-features", "--prefix", "none"],
         cwd=ROOT, text=True,
     )
     cpu_sources = {line.removesuffix(" (*)") for line in backend_tree.splitlines()
-                   if line.startswith("cubecl-cpu ")}
-    assert len(cpu_sources) == 1 and "github.com/dingyisun0101/staged-compute" in next(iter(cpu_sources)), cpu_sources
+                   if line.startswith("staged-cubecl-cpu ")}
+    assert len(cpu_sources) == 1, cpu_sources
+    assert not any(line.startswith("cubecl-cpu ") for line in backend_tree.splitlines()), backend_tree
     assert "physics_in_parallel" not in backend_tree
     print(json.dumps({"encoded_source_dependencies": encoded, "algorithm_definition_dependencies": algorithms, "scalar_dependencies": scalar,
                       "deferred_scalar_dependencies": deferred,

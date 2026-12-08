@@ -1,0 +1,277 @@
+{
+  "date": "2026-12-08",
+  "license": "MIT",
+  "version": "0.1.0",
+  "registry_dependencies": {
+    "staged-compute": {
+      "version": "0.1.0",
+      "checksum": "fc26af67e0bb666461985def11ec21891d13f68bf65942656eb41733328b99fe"
+    },
+    "staged-cubecl-cpu": {
+      "version": "0.1.0",
+      "checksum": "c40705a997724b8edcd4636730215bf4900229b119a7c79c78685cf7b567e546"
+    }
+  },
+  "commands": [
+    {
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--workspace",
+        "--features",
+        "cpu,sparse,serde,structures,algorithms,formulations,transforms,random-streams"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--no-default-features"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "staged-math-consumer",
+        "--no-default-features",
+        "--features",
+        "scalar-cpu",
+        "--test",
+        "scalar_sources"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--no-default-features",
+        "--features",
+        "deferred"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--no-default-features",
+        "--features",
+        "tensor"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--no-default-features",
+        "--features",
+        "cpu"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--no-default-features",
+        "--features",
+        "sparse"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--no-default-features",
+        "--features",
+        "serde"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--no-default-features",
+        "--features",
+        "structures"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--no-default-features",
+        "--features",
+        "algorithms"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--no-default-features",
+        "--features",
+        "formulations"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--no-default-features",
+        "--features",
+        "transforms"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--no-default-features",
+        "--features",
+        "random-streams"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "--workspace",
+        "--all-features",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "doc",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--all-features",
+        "--no-deps"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "python3",
+        "tools/audit_public_api.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "python3",
+        "tools/audit_effects.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "python3",
+        "tools/audit_operation_completion.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "python3",
+        "tools/check_boundaries.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "python3",
+        "tools/check_docs.py"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "cpu_tests": 490,
+  "combined_doctests": 103,
+  "scalar_tests": 20,
+  "scalar_doctests": 43,
+  "scalar_cpu_fixture_tests": 6,
+  "counts_overlap": true,
+  "public_exports": 212,
+  "public_signatures": 2640,
+  "preserved_completion_routes": 1835,
+  "limits": {
+    "cpu_equivalents": 9,
+    "memory_limit_bytes": 8589934592,
+    "memory_peak_bytes": 7518097408
+  },
+  "mathematical_rust_source_changes": "none",
+  "gpu_execution": "not repeated",
+  "performance": "not repeated",
+  "package_dry_run": {
+    "status": "pass",
+    "features": "cpu,sparse,serde,structures,algorithms,formulations,transforms,random-streams",
+    "archive_source_match": true,
+    "license_notices_present": true
+  }
+}

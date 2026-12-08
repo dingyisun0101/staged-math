@@ -6,8 +6,12 @@ rust-version = "1.97"
 description = "Representation-independent mathematical definitions and native scalar arithmetic"
 license = "MIT"
 readme = "README.md"
+documentation = "https://docs.rs/staged-math"
+keywords = ["mathematics", "tensor", "linear-algebra", "deferred", "scientific"]
+categories = ["science", "mathematics"]
+include = ["src/**", "docs/**", "README.md", "LICENSE", "CHANGELOG.md", "Cargo.toml"]
 repository = "https://github.com/dingyisun0101/staged-math"
-publish = false
+publish = ["crates-io"]
 
 [features]
 default = []
@@ -26,7 +30,7 @@ cuda = ["cpu", "staged-compute/cuda", "dep:cubecl", "cubecl/cuda", "dep:cudarc"]
 [dependencies]
 serde = { version = "=1.0.229", features = ["derive", "rc"], optional = true }
 serde_json = { version = "=1.0.154", features = ["float_roundtrip"], optional = true }
-staged-compute = { git = "https://github.com/dingyisun0101/staged-compute", rev = "fecbdb074161f1658d5b9c65b6be106eb361aab5", optional = true }
+staged-compute = { version = "=0.1.0", optional = true }
 nalgebra = { version = "=0.35.0", default-features = false, features = ["std"], optional = true }
 num-traits = { version = "=0.2.19", default-features = false, features = ["std"], optional = true }
 ahash = { version = "=0.8.15", optional = true }

@@ -4,12 +4,12 @@ Representation-independent mathematics with deferred initialization, explicit
 effects and reusable CPU/CUDA execution. Scalar-only native kernels remain
 independently usable without an execution runtime or tensors.
 
-Rust 1.97 is pinned for development. The crate is not yet published to crates.io.
-Use a Git dependency and commit your application's Cargo.lock:
+Rust 1.97 is required. Add the crates.io dependency and commit your
+application's Cargo.lock:
 
 ```toml
 [dependencies]
-staged-math = { git = "https://github.com/dingyisun0101/staged-math", features = ["tensor", "cpu"] }
+staged-math = { version = "0.1.0", features = ["tensor", "cpu"] }
 ```
 
 Omit features for native scalar kernels. Enable `deferred` for mathematical
@@ -210,7 +210,7 @@ own real-device qualification; compute support alone is not sufficient evidence.
 The separate [consumer fixture](tests/consumer) verifies only public APIs.
 Rustdoc checks invalid casts/domains, private modules and view lifetimes.
 Dependency and source-import audits enforce scalar independence and downward
-layer dependencies. Execution comes from a pinned commit of the independent
+layer dependencies. Execution comes from an exactly versioned release of the independent
 [staged-compute repository](https://github.com/dingyisun0101/staged-compute);
 no sibling checkout or consumer Cargo patch is required.
 
@@ -220,6 +220,7 @@ no sibling checkout or consumer Cargo patch is required.
 - [Sparse storage](docs/SPARSE-STORAGE.md), [compact storage](docs/PACKED-STORAGE.md)
   and [linear geometry](docs/LINEAR-GEOMETRY.md)
 - [Architecture and layer boundaries](docs/ARCHITECTURE.md)
+- [Release procedure](docs/RELEASING.md)
 - [Coverage](docs/COVERAGE.md), [verification](docs/VERIFICATION.md) and
   [origin with historical evidence](docs/ORIGIN.md)
 
@@ -228,3 +229,5 @@ shapes, numerical conditions and backend requests report explicit errors at the
 earliest boundary with sufficient information. Empty inputs do not make an
 unsupported domain or backend admissible. No successful stubs advertise
 unimplemented operations.
+
+Licensed under [MIT](LICENSE). Third-party algorithm attributions remain with their implementations.
