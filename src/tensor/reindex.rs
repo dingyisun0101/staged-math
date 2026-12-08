@@ -1,0 +1,231 @@
+use super::{Tensor, TensorState};
+use crate::{Error, ErrorKind, NewObject, Result, ResultWriter, domain::Axis};
+
+/// Resolves simultaneous local renames, permitting a swap without intermediate collisions.
+fn renamed_axes(
+    axes: &[Axis],
+    renamings: impl IntoIterator<Item = (impl Into<crate::domain::AxisSelector>, impl AsRef<str>)>,
+) -> Result<Vec<Axis>> {
+    let mut result = axes.to_vec();
+    let mut seen = std::collections::HashSet::new();
+    for (source, destination) in renamings {
+        let position = source.into().resolve(axes)?;
+        if !seen.insert(position) {
+            return Err(Error::new(
+                ErrorKind::Indices,
+                format!("argument {} renamed more than once", position + 1),
+            ));
+        }
+        result[position] = axes[position].with_name(destination.as_ref())?;
+    }
+    crate::domain::validate_axes(&result)?;
+    Ok(result)
+}
+
+/// Reindexing is an explicit ordinal-preserving bijection; it cannot resize an object.
+fn reindexed_axes(source: &[Axis], axes: impl IntoIterator<Item = Axis>) -> Result<Vec<Axis>> {
+    let axes = axes.into_iter().collect::<Vec<_>>();
+    crate::domain::validate_axes(&axes)?;
+    if source.len() != axes.len()
+        || source
+            .iter()
+            .zip(&axes)
+            .any(|(source, target)| source.len() != target.len())
+    {
+        return Err(Error::new(
+            ErrorKind::Indices,
+            "axis reindexing must preserve the number and cardinality of every argument",
+        ));
+    }
+    Ok(axes)
+}
+impl Tensor {
+    /// Defines an alias with explicitly replaced ordered labels of equal cardinality.
+    /// Values retain their logical ordinals; no numerical permutation, cast or filling occurs.
+    pub fn reindexed_view(&self, axes: impl IntoIterator<Item = Axis>) -> Result<Self> {
+        let axes = reindexed_axes(self.axes(), axes)?;
+        Ok(Tensor::from_definition(
+            crate::object::InferredDefinition::primitive(
+                axes.into(),
+                vec![crate::preparation::CapturedObject::new(
+                    self.definition.clone(),
+                )],
+                crate::preparation::PermutationPrimitive((0..self.axes().len()).collect()),
+            )?,
+        ))
+    }
+    /// Defines an alias with simultaneous local-name changes and unchanged ordered labels.
+    pub fn renamed_view(
+        &self,
+        renamings: impl IntoIterator<Item = (impl Into<crate::domain::AxisSelector>, impl AsRef<str>)>,
+    ) -> Result<Self> {
+        self.reindexed_view(renamed_axes(self.axes(), renamings)?)
+    }
+}
+impl ResultWriter<&Tensor, NewObject> {
+    /// Defines an independent result with explicit ordinal-preserving replacement labels.
+    pub fn axis_reindexing(self, axes: impl IntoIterator<Item = Axis>) -> Result<Tensor> {
+        Ok(Tensor::from_definition(
+            self.source
+                .reindexed_view(axes)?
+                .definition
+                .independent_copy()?,
+        ))
+    }
+    /// Defines an independent result with new local axis names and unchanged values/labels.
+    pub fn axis_renaming(
+        self,
+        renamings: impl IntoIterator<Item = (impl Into<crate::domain::AxisSelector>, impl AsRef<str>)>,
+    ) -> Result<Tensor> {
+        let axes = renamed_axes(self.source.axes(), renamings)?;
+        self.axis_reindexing(axes)
+    }
+}
+impl ResultWriter<&TensorState, NewObject> {
+    /// Copies into a new owner with explicit replacement labels; the source binding is unchanged.
+    pub fn axis_reindexing(self, axes: impl IntoIterator<Item = Axis>) -> Result<TensorState> {
+        self.source.derived(
+            reindexed_axes(self.source.axes(), axes)?,
+            self.source.representation_name(),
+            crate::preparation::CopyPrimitive,
+        )
+    }
+    /// Copies into a new owner with simultaneous local-name changes.
+    pub fn axis_renaming(
+        self,
+        renamings: impl IntoIterator<Item = (impl Into<crate::domain::AxisSelector>, impl AsRef<str>)>,
+    ) -> Result<TensorState> {
+        let axes = renamed_axes(self.source.axes(), renamings)?;
+        self.axis_reindexing(axes)
+    }
+}
+
+/// Consuming metadata changes recover the complete source owner/definition on failure.
+macro_rules! consuming {
+    ($object:ident) => {
+        impl ResultWriter<$object, NewObject> {
+            /// Consumes on success; invalid replacement labels return the original source.
+            pub fn axis_reindexing(
+                self,
+                axes: impl IntoIterator<Item = Axis>,
+            ) -> std::result::Result<$object, Box<crate::OperationFailure<$object>>> {
+                ResultWriter {
+                    source: &self.source,
+                    destination: NewObject,
+                }
+                .axis_reindexing(axes)
+                .map_err(|error| Box::new(crate::OperationFailure::new(error, self.source)))
+            }
+            /// Consumes on success; a failed local rename returns the original source.
+            pub fn axis_renaming(
+                self,
+                renamings: impl IntoIterator<
+                    Item = (impl Into<crate::domain::AxisSelector>, impl AsRef<str>),
+                >,
+            ) -> std::result::Result<$object, Box<crate::OperationFailure<$object>>> {
+                ResultWriter {
+                    source: &self.source,
+                    destination: NewObject,
+                }
+                .axis_renaming(renamings)
+                .map_err(|error| Box::new(crate::OperationFailure::new(error, self.source)))
+            }
+        }
+    };
+}
+consuming!(Tensor);
+consuming!(TensorState);
+
+/// Ranked objects retain their order constraints while sharing tensor reindexing.
+macro_rules! ranked {
+    ($object:ident,$state:ident) => {
+        impl super::$object {
+            /// Defines a ranked alias with simultaneous local-name changes.
+            pub fn renamed_view(
+                &self,
+                renamings: impl IntoIterator<
+                    Item = (impl Into<crate::domain::AxisSelector>, impl AsRef<str>),
+                >,
+            ) -> Result<Self> {
+                Ok(Self {
+                    tensor: self.tensor.renamed_view(renamings)?,
+                })
+            }
+            /// Defines a ranked alias with ordinal-preserving replacement labels.
+            pub fn reindexed_view(&self, axes: impl IntoIterator<Item = Axis>) -> Result<Self> {
+                Ok(Self {
+                    tensor: self.tensor.reindexed_view(axes)?,
+                })
+            }
+        }
+        ranked_writer!($object);
+        ranked_writer!($state);
+    };
+}
+/// Forwards new and consuming results without weakening fixed ready metadata.
+macro_rules! ranked_writer {
+    ($object:ident) => {
+        impl ResultWriter<&super::$object, NewObject> {
+            /// Creates an independent ranked result with explicit replacement labels.
+            pub fn axis_reindexing(
+                self,
+                axes: impl IntoIterator<Item = Axis>,
+            ) -> Result<super::$object> {
+                Ok(super::$object {
+                    tensor: ResultWriter {
+                        source: &self.source.tensor,
+                        destination: NewObject,
+                    }
+                    .axis_reindexing(axes)?,
+                })
+            }
+            /// Creates an independent ranked result with different local names.
+            pub fn axis_renaming(
+                self,
+                renamings: impl IntoIterator<
+                    Item = (impl Into<crate::domain::AxisSelector>, impl AsRef<str>),
+                >,
+            ) -> Result<super::$object> {
+                Ok(super::$object {
+                    tensor: ResultWriter {
+                        source: &self.source.tensor,
+                        destination: NewObject,
+                    }
+                    .axis_renaming(renamings)?,
+                })
+            }
+        }
+        impl ResultWriter<super::$object, NewObject> {
+            /// Consumes on success; invalid replacement labels return the ranked source.
+            pub fn axis_reindexing(
+                self,
+                axes: impl IntoIterator<Item = Axis>,
+            ) -> std::result::Result<super::$object, Box<crate::OperationFailure<super::$object>>>
+            {
+                ResultWriter {
+                    source: &self.source,
+                    destination: NewObject,
+                }
+                .axis_reindexing(axes)
+                .map_err(|error| Box::new(crate::OperationFailure::new(error, self.source)))
+            }
+            /// Consumes on success; a failed rename returns the complete ranked source.
+            pub fn axis_renaming(
+                self,
+                renamings: impl IntoIterator<
+                    Item = (impl Into<crate::domain::AxisSelector>, impl AsRef<str>),
+                >,
+            ) -> std::result::Result<super::$object, Box<crate::OperationFailure<super::$object>>>
+            {
+                ResultWriter {
+                    source: &self.source,
+                    destination: NewObject,
+                }
+                .axis_renaming(renamings)
+                .map_err(|error| Box::new(crate::OperationFailure::new(error, self.source)))
+            }
+        }
+    };
+}
+ranked!(Matrix, MatrixState);
+ranked!(Vector, VectorState);

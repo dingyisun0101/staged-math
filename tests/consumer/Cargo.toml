@@ -1,0 +1,24 @@
+[package]
+name = "staged-math-consumer"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[features]
+default = []
+serde = ["cpu", "staged-math/serde", "dep:serde_json"]
+deferred = ["staged-math/deferred"]
+scalar-cpu = ["deferred", "staged-math/cpu"]
+tensor = ["staged-math/tensor"]
+sparse = ["cpu", "staged-math/sparse"]
+cpu = ["tensor", "scalar-cpu"]
+cuda = ["cpu", "staged-math/cuda"]
+structures = ["tensor", "staged-math/structures"]
+algorithms = ["cpu", "staged-math/algorithms"]
+formulations = ["structures", "staged-math/formulations"]
+transforms = ["algorithms", "staged-math/transforms"]
+random-streams = ["algorithms", "staged-math/random-streams"]
+
+[dependencies]
+serde_json = { version = "=1.0.154", features = ["float_roundtrip"], optional = true }
+staged-math = { path = "../.." }

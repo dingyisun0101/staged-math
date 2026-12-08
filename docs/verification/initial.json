@@ -1,0 +1,271 @@
+{
+  "date": "2026-12-08",
+  "source_revision": "c6f27b3317da59293af43906269c56dc1ac2ed66",
+  "execution_revision": "fecbdb074161f1658d5b9c65b6be106eb361aab5",
+  "commands": [
+    {
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--workspace",
+        "--features",
+        "cpu,sparse,serde,structures,algorithms,formulations,transforms,random-streams"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--no-default-features"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "staged-math-consumer",
+        "--no-default-features",
+        "--features",
+        "scalar-cpu",
+        "--test",
+        "scalar_sources"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--no-default-features",
+        "--features",
+        "deferred"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--no-default-features",
+        "--features",
+        "tensor"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--no-default-features",
+        "--features",
+        "cpu"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--no-default-features",
+        "--features",
+        "sparse"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--no-default-features",
+        "--features",
+        "serde"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--no-default-features",
+        "--features",
+        "structures"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--no-default-features",
+        "--features",
+        "algorithms"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--no-default-features",
+        "--features",
+        "formulations"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--no-default-features",
+        "--features",
+        "transforms"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--no-default-features",
+        "--features",
+        "random-streams"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "--workspace",
+        "--all-features",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "doc",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--all-features",
+        "--no-deps"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "python3",
+        "tools/audit_public_api.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "python3",
+        "tools/audit_effects.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "python3",
+        "tools/audit_operation_completion.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "python3",
+        "tools/check_boundaries.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "python3",
+        "tools/check_docs.py"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "combined_cpu_tests": 490,
+  "combined_cpu_doctests": 103,
+  "scalar_only_tests": 20,
+  "scalar_only_doctests": 43,
+  "scalar_only_execution_fixture_tests": 6,
+  "counts_overlap": true,
+  "public_exports": 212,
+  "public_signatures": 2640,
+  "effect_items": 2659,
+  "typed_completion_routes": 1835,
+  "limits": {
+    "cpu_equivalents": 9,
+    "memory_limit_bytes": 8589934592,
+    "memory_peak_bytes": 7518351360,
+    "oom_kills": 0
+  },
+  "gpu_execution": "not repeated",
+  "performance": "not repeated",
+  "historical_producers": "not repeated",
+  "math_source_files_unchanged": 387,
+  "math_source_files_changed": {
+    "execution.rs": "renamed included State guide",
+    "structure/spatial/native.rs": "source attribution comment",
+    "algorithm/random/identity.rs": "project-independent documentation",
+    "algorithm/random/stream.rs": "ContiguousLanesVersion1 spelling and documentation; unchanged lane mapping",
+    "algorithm/random/seeded.rs": "updated layout variant spelling and formatting"
+  }
+}

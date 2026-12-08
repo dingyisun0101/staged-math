@@ -1,0 +1,71 @@
+# Verification
+
+The external `tests/consumer` package exercises the public mathematical facade.
+Library unit tests cover private numerical kernels and invariants. Documentation
+tests include the tutorial, supporting guides and README examples.
+
+## Reproduce
+
+```sh
+python3 tools/qualify.py
+```
+
+The sequential runner checks formatting, combined CPU library/consumer tests,
+scalar-only tests, executable documentation, independent feature builds, strict
+all-feature Clippy/rustdoc, local links, the public API/effect inventories and
+layer/operation-route boundaries. Logs and `commands.json` go beneath
+`target/verification` (override with `STAGED_VERIFICATION_DIR`). No historical
+producer or expected numerical output is regenerated.
+
+Execution is a Git dependency pinned to a verified commit of `staged-compute`.
+Cargo fetches its private maintained CPU backend automatically. No sibling
+checkout, original package, workspace Cargo patch or extra numerical worker pool
+is needed. Rust 1.97 and the CPU backend's native compiler/LLVM prerequisites
+must be available. Default scalar-only consumption needs no execution backend.
+
+## Resource limits
+
+On Linux with a user systemd manager and cgroup v2:
+
+```sh
+python3 tools/limited_run.py --record /tmp/staged-math-limits.json -- python3 tools/qualify.py
+```
+
+The wrapper verifies at most 30% visible CPU and physical RAM, at most 8 GiB,
+fixed CPU affinity and one Cargo job; it refuses an uncapped fallback. This is
+verification tooling, separate from mathematical payload budgets.
+
+## Scope
+
+The current runner validates CPU numerics and CUDA compilation. Real-GPU tests
+in `tests/consumer/tests/gpu.rs` are explicitly ignored unless selected on an
+admitted device. Compilation or CPU fallback is not counted as GPU numerical
+validation. No new performance or stress campaign is part of the repository
+split. [Origin](ORIGIN.md) preserves earlier performance, real-device and
+stored downstream comparisons at their actual source/environment revisions.
+
+## Initial split results
+
+On 8 December 2026, all 21 qualification commands passed against execution commit
+`fecbdb074161f1658d5b9c65b6be106eb361aab5`:
+
+- 490 combined CPU library/consumer tests and 103 combined documentation tests.
+- 20 scalar-only tests, 43 default documentation tests and six scalar-only
+  execution-fixture tests; these counts overlap the combined cases.
+- Ten independent feature builds, strict all-feature/CUDA Clippy and rustdoc.
+- Public API/effect inventories: 212 exports, 2,640 own signatures and 2,659
+  classified effect items; all 1,835 prior typed completion routes preserved.
+- Layer, dependency and local-link checks; one active maintained CPU runtime
+  fetched from the independent execution repository.
+
+Peak charged memory was 7.00 GiB under the nine-CPU-equivalent/8 GiB cap, with no
+out-of-memory kills. The [compact receipt](verification/initial.json) retains the
+exact commands and extraction differences. Of 392 mathematical Rust source files,
+387 are byte-for-byte unchanged; the other five contain documentation, an
+included-guide path and the descriptive lane-layout rename, with numerical
+formulas, draw order and reduction order preserved.
+
+Real-device execution and performance measurements were not repeated. Six old
+comparison cases that imported the original package remain historical evidence;
+independent stream and spatial invariants are retained here. No expected values
+were regenerated from the extracted implementation.
