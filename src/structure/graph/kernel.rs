@@ -401,15 +401,73 @@ fn apply_native<R: Element + GraphWeight>(
     };
     ResidentStorage::native::<R>(context, &output.axes, |output| {
         output.resize(graph.node_count(), R::zero());
-        graph
-            .reduce_selected(
-                values,
-                output,
-                |value| *value,
-                matches!(operation, Operation::SelectedMean),
-            )
-            .map_err(failure)
+        selected_with_resources(
+            graph,
+            context,
+            values,
+            output,
+            matches!(operation, Operation::SelectedMean),
+        )
     })
+}
+/// Parallel rows retain each node's original edge fold and publish only on success.
+#[cfg(feature = "cpu")]
+fn selected_with_resources<R: GraphWeight>(
+    graph: &NativeNeighborGraph<R>,
+    context: &KernelContext<'_>,
+    values: &[bool],
+    output: &mut [R],
+    normalize: bool,
+) -> staged_compute::Result<()> {
+    if output.len() < 4096 {
+        return graph
+            .reduce_selected(values, output, |value| *value, normalize)
+            .map_err(failure);
+    }
+    let failed = std::sync::Mutex::new(None::<(usize, Error)>);
+    context.cpu_scope(|scope| {
+        let grain = output.len().div_ceil(scope.capacity()).max(1024);
+        for (chunk, output) in output.chunks_mut(grain).enumerate() {
+            let failed = &failed;
+            scope.spawn(move || {
+                if let Err(error) = graph.reduce_selected_range(
+                    values,
+                    output,
+                    chunk * grain,
+                    |value| *value,
+                    normalize,
+                ) {
+                    let mut first = failed
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner);
+                    if first.as_ref().is_none_or(|(earlier, _)| chunk < *earlier) {
+                        *first = Some((chunk, error));
+                    }
+                }
+            });
+        }
+    })?;
+    match failed
+        .into_inner()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+    {
+        Some((_, error)) => Err(failure(error)),
+        None => Ok(()),
+    }
+}
+/// Definition-only builds expose no implicit execution backend.
+#[cfg(not(feature = "cpu"))]
+fn selected_with_resources<R: GraphWeight>(
+    _: &NativeNeighborGraph<R>,
+    _: &KernelContext<'_>,
+    _: &[bool],
+    _: &mut [R],
+    _: bool,
+) -> staged_compute::Result<()> {
+    Err(staged_compute::Error::new(
+        staged_compute::Phase::Execution,
+        "resident graph execution requires an enabled CPU backend",
+    ))
 }
 pub(super) fn apply(
     graph: &Instance<GraphValue>,

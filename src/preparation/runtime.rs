@@ -32,7 +32,23 @@ pub(crate) struct ResidentStorage {
     pub(super) payload: Box<dyn Payload>,
 }
 
+/// Provenance of a private completed assignment, selected by the retained binder.
+/// Only the closed KernelOutputs boundary establishes KernelChecked: its values
+/// are finite and satisfy the exact destination binding before publication.
+#[derive(Clone, Copy)]
+pub(super) enum ResultValidation {
+    /// Ordinary expressions retain their destination validation at commit.
+    Required,
+    /// Library outputs passed the closed producer and all overlapping alias checks.
+    KernelChecked,
+}
+
 impl ResidentStorage {
+    /// A unique private native result is already frozen against every live owner.
+    /// Shared, structured and device payloads conservatively require a snapshot.
+    pub(super) fn is_independent(&self) -> bool {
+        self.payload.is_independent()
+    }
     /// Recognizes an unchanged compact support before a copy can visit implicit zeros.
     #[cfg(all(feature = "tensor", feature = "cpu"))]
     pub(super) fn copy_canonical<R: crate::scalar::Representation>(
@@ -314,11 +330,35 @@ impl ResidentStorage {
     /// Copies a completed independent result into an existing fixed binding.
     /// All lifetime checks precede the first write; CPU inputs remain borrowed.
     #[cfg(feature = "cpu")]
-    pub(crate) fn copy_into(
+    pub(super) fn copy_into(
         &self,
         context: &KernelContext<'_>,
         destination: &Self,
         metadata: &ObjectMetadata,
+    ) -> staged_compute::Result<()> {
+        self.copy_with_validation(context, destination, metadata, ResultValidation::Required)
+    }
+    /// Consumes one private retained result; only checked kernel results may
+    /// replace a complete dense payload without copying numerical entries.
+    #[cfg(feature = "cpu")]
+    pub(super) fn publish(
+        self,
+        context: &KernelContext<'_>,
+        destination: &Self,
+        metadata: &ObjectMetadata,
+        validation: ResultValidation,
+    ) -> staged_compute::Result<()> {
+        self.copy_with_validation(context, destination, metadata, validation)
+    }
+    /// Shared writeback implementation; the consuming entry point is the only
+    /// caller that can supply the closed kernel's validation provenance.
+    #[cfg(feature = "cpu")]
+    fn copy_with_validation(
+        &self,
+        context: &KernelContext<'_>,
+        destination: &Self,
+        metadata: &ObjectMetadata,
+        validation: ResultValidation,
     ) -> staged_compute::Result<()> {
         #[cfg(feature = "cuda")]
         if let Some(result) = super::cuda::copy_into(context, self, destination, metadata) {
@@ -329,17 +369,31 @@ impl ResidentStorage {
             context: &KernelContext<'_>,
             destination: &ResidentStorage,
             metadata: &ObjectMetadata,
+            validation: ResultValidation,
         ) -> staged_compute::Result<()> {
+            let source_payload: &dyn std::any::Any = source.payload.as_ref();
+            let destination_payload: &dyn std::any::Any = destination.payload.as_ref();
+            if matches!(validation, ResultValidation::KernelChecked)
+                && let (Some(source), Some(destination)) = (
+                    source_payload.downcast_ref::<NativeValue<R>>(),
+                    destination_payload.downcast_ref::<NativeValue<R>>(),
+                )
+                && super::publication::replace_checked(context, source, destination)?
+            {
+                return Ok(());
+            }
             let values = source.read::<R>(context)?;
-            for value in values.iter() {
-                value.validate().map_err(numerical_error)?;
-                if let Some(bounds) = metadata.integer_bounds
-                    && !value.satisfies(&bounds)
-                {
-                    return Err(numerical_error(crate::Error::new(
-                        crate::ErrorKind::Domain,
-                        "result violates destination lifetime bounds",
-                    )));
+            if matches!(validation, ResultValidation::Required) {
+                for value in values.iter() {
+                    value.validate().map_err(numerical_error)?;
+                    if let Some(bounds) = metadata.integer_bounds
+                        && !value.satisfies(&bounds)
+                    {
+                        return Err(numerical_error(crate::Error::new(
+                            crate::ErrorKind::Domain,
+                            "result violates destination lifetime bounds",
+                        )));
+                    }
                 }
             }
             let any: &dyn std::any::Any = destination.payload.as_ref();
@@ -396,7 +450,7 @@ impl ResidentStorage {
             let snapshot = source.snapshot(context)?;
             destination.write(context, &snapshot)
         }
-        macro_rules! select{($($r:ty),*)=>{$(if metadata.representation==std::any::type_name::<$r>(){return typed::<$r>(self,context,destination,metadata);})*};}
+        macro_rules! select{($($r:ty),*)=>{$(if metadata.representation==std::any::type_name::<$r>(){return typed::<$r>(self,context,destination,metadata,validation);})*};}
         select!(
             i8,
             i16,
@@ -452,6 +506,10 @@ impl ResidentStorage {
 
 /// Erases only the container owner, never an individual numerical value.
 pub(super) trait Payload: std::any::Any + Send + Sync {
+    /// Only a sole native owner may prove that no live alias can mutate its result.
+    fn is_independent(&self) -> bool {
+        false
+    }
     /// Borrow a managed device allocation without observing or transferring values.
     #[cfg(feature = "cuda")]
     fn device_read(&self) -> Option<(&staged_compute::Buffer, &Layout)> {
@@ -519,6 +577,9 @@ impl<R: Element> Payload for NativeValue<R>
 where
     R::Bounds: Send + Sync,
 {
+    fn is_independent(&self) -> bool {
+        Arc::strong_count(&self.owner) == 1
+    }
     fn native_read(&self) -> Option<(&dyn std::any::Any, &Layout)> {
         Some((&self.owner, &self.layout))
     }

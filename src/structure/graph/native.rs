@@ -297,22 +297,8 @@ impl<W: GraphWeight> NativeNeighborGraph<W> {
                 ),
             ));
         }
-        if let Some(cached) = &self.homogeneous
-            && (!normalize || W::REAL_DIVISION_SAFE)
-        {
-            for (node, value) in output.iter_mut().enumerate() {
-                let row = &self.neighbors[self.offsets[node]..self.offsets[node + 1]];
-                let count = row
-                    .iter()
-                    .filter(|&&neighbor| selected(&states[neighbor]))
-                    .count();
-                *value = if normalize {
-                    cached.means[row.len()][count]
-                } else {
-                    cached.sums[count]
-                };
-            }
-            return Ok(());
+        if self.homogeneous.is_some() && (!normalize || W::REAL_DIVISION_SAFE) {
+            return self.reduce_selected_range(states, output, 0, selected, normalize);
         }
         if self.bounded && (!normalize || W::REAL_DIVISION_SAFE) {
             // Each node receives exactly its original subsequence of edge additions.
@@ -351,6 +337,68 @@ impl<W: GraphWeight> NativeNeighborGraph<W> {
             }
         }
         output.copy_from_slice(&pending);
+        Ok(())
+    }
+    /// Computes disjoint private output rows in original per-node edge order.
+    /// The context-owned caller discards every partial result if any row fails.
+    pub(super) fn reduce_selected_range<S>(
+        &self,
+        states: &[S],
+        output: &mut [W],
+        first: usize,
+        selected: impl Fn(&S) -> bool,
+        normalize: bool,
+    ) -> Result<()> {
+        self.check(states.len(), self.node_count())?;
+        if first
+            .checked_add(output.len())
+            .is_none_or(|end| end > self.node_count())
+        {
+            return Err(Error::new(
+                ErrorKind::Indices,
+                "selected neighborhood row range exceeds its node axis",
+            ));
+        }
+        if normalize && let Some(node) = self.invalid_divisor {
+            return Err(Error::new(
+                ErrorKind::Representation,
+                format!(
+                    "degree at native node {node} does not fit the fixed weight representation"
+                ),
+            ));
+        }
+        for (offset, value) in output.iter_mut().enumerate() {
+            let node = first + offset;
+            let entries = self.offsets[node]..self.offsets[node + 1];
+            if let Some(cached) = &self.homogeneous
+                && (!normalize || W::REAL_DIVISION_SAFE)
+            {
+                let count = self.neighbors[entries.clone()]
+                    .iter()
+                    .filter(|&&neighbor| selected(&states[neighbor]))
+                    .count();
+                *value = if normalize {
+                    cached.means[entries.len()][count]
+                } else {
+                    cached.sums[count]
+                };
+                continue;
+            }
+            *value = W::zero();
+            for entry in entries.clone() {
+                if selected(&states[self.neighbors[entry]]) {
+                    *value = value.addition(self.weights[entry]).map_err(|error| {
+                        Error::new(
+                            error.kind(),
+                            format!("selected neighborhood at native node {node}: {error}"),
+                        )
+                    })?;
+                }
+            }
+            if normalize && !entries.is_empty() {
+                *value = W::normalized(*value, self.divisors[node])?;
+            }
+        }
         Ok(())
     }
     /// Computes ordered weighted neighborhood sums of an already represented field.

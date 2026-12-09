@@ -6,6 +6,7 @@ use super::{
     general::{GeneralPlan, GeneralSelection, failure},
     graph,
     layout::Layout,
+    runtime::ResultValidation,
     value::{ObjectMetadata, ResidentValue},
 };
 use crate::{
@@ -39,6 +40,8 @@ struct Assignment {
     destination: ObjectMetadata,
     layout: Layout,
     checks: Vec<BoundCheck>,
+    /// Only closed library outputs may reuse their already validated binding.
+    validation: ResultValidation,
 }
 /// One effect boundary; a coupled kernel validates all results before its first write.
 enum RetainedStep {
@@ -279,6 +282,7 @@ pub(crate) fn prepare_retained(
                 .collect(),
         };
         for (destination_object, values_object) in pairs {
+            let kernel_output = matches!(&update.kind, UpdateKind::Kernel(_));
             let destination = graph.indices[&destination_object.identity.key];
             let values = graph.indices[&values_object.identity.key];
             let region = &regions[destination];
@@ -316,10 +320,18 @@ pub(crate) fn prepare_retained(
                     constraint.owner == region.owner && constraint.layout.overlaps(&region.layout)
                 })
                 .filter_map(|node| {
-                    metadata[node].integer_bounds.map(|bounds| BoundCheck {
-                        bounds,
-                        region: regions[node].layout.clone(),
-                    })
+                    let bounds = metadata[node].integer_bounds?;
+                    // KernelOutputs already checked every logical result entry
+                    // against its exact destination bound. Different overlapping
+                    // alias constraints still require their original region check.
+                    if kernel_output && Some(bounds) == metadata[destination].integer_bounds {
+                        None
+                    } else {
+                        Some(BoundCheck {
+                            bounds,
+                            region: regions[node].layout.clone(),
+                        })
+                    }
                 })
                 .collect();
             group_assignments.push(assignments.len());
@@ -330,6 +342,11 @@ pub(crate) fn prepare_retained(
                 destination: metadata[destination].clone(),
                 layout: region.layout.clone(),
                 checks,
+                validation: if kernel_output {
+                    ResultValidation::KernelChecked
+                } else {
+                    ResultValidation::Required
+                },
             });
         }
         match &update.kind {
@@ -472,13 +489,13 @@ impl Transition<ResidentObjects> for RetainedTransition {
                         for (assignment, (destination, values)) in
                             program.assignments.iter().zip(frozen)
                         {
-                            assignment.commit(context, &destination, &values)?;
+                            assignment.commit(context, &destination, values)?;
                         }
                     } else {
                         for assignment in &program.assignments {
                             let (destination, values) =
                                 assignment.evaluate(&program.plan, context, &state.values)?;
-                            assignment.commit(context, &destination, &values)?;
+                            assignment.commit(context, &destination, values)?;
                         }
                     }
                     return Ok(());
@@ -492,7 +509,7 @@ impl Transition<ResidentObjects> for RetainedTransition {
                             program.assignments[assignment].commit(
                                 context,
                                 &destination,
-                                &values,
+                                values,
                             )?;
                         }
                     }
@@ -504,7 +521,7 @@ impl Transition<ResidentObjects> for RetainedTransition {
                             program.assignments[assignment].commit(
                                 context,
                                 &destination,
-                                &values,
+                                values,
                             )?;
                         }
                     }
@@ -527,10 +544,15 @@ impl Assignment {
         let destination = outputs
             .pop()
             .expect("prepared assignment has a destination");
-        let storage = (self.copy)(context, &[&values])?;
-        let values = ResidentValue {
-            metadata: values.metadata,
-            storage,
+        let values = if values.storage.is_independent() {
+            // The sole native owner cannot be modified by another retained
+            // destination; its completed result already supplies the frozen RHS.
+            values
+        } else {
+            ResidentValue {
+                storage: (self.copy)(context, &[&values])?,
+                metadata: values.metadata,
+            }
         };
         check_bounds(context, &values, &self.layout, &self.checks)?;
         Ok((destination, values))
@@ -540,20 +562,24 @@ impl Assignment {
         &self,
         context: &KernelContext<'_>,
         destination: &ResidentValue,
-        values: &ResidentValue,
+        values: ResidentValue,
     ) -> staged_compute::Result<()> {
-        values
-            .storage
-            .copy_into(context, &destination.storage, &self.destination)
+        values.storage.publish(
+            context,
+            &destination.storage,
+            &self.destination,
+            self.validation,
+        )
     }
     #[cfg(not(feature = "cpu"))]
     fn commit(
         &self,
         _: &KernelContext<'_>,
         _: &ResidentValue,
-        _: &ResidentValue,
+        _: ResidentValue,
     ) -> staged_compute::Result<()> {
         let _ = &self.destination;
+        let _ = self.validation;
         Err(staged_compute::Error::new(
             staged_compute::Phase::Execution,
             "retained numerical writes require an enabled CPU backend",

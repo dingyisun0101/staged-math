@@ -2,9 +2,9 @@
 //! Public mathematical APIs expose none of these backend details.
 #[cfg(any(feature = "structures", feature = "transforms"))]
 pub(crate) use super::cuda::addressing::position;
-pub(crate) use super::cuda::device::{
-    DeviceElement as NativeElement, DeviceField as NativeField, input, native_buffer, output,
-};
+#[cfg(any(feature = "structures", feature = "transforms"))]
+pub(crate) use super::cuda::device::{DeviceElement as NativeElement, input};
+pub(crate) use super::cuda::device::{DeviceField as NativeField, native_buffer, output};
 pub(crate) use super::cuda::select;
 pub(crate) use super::cuda::transport::frame_copy;
 #[cfg(feature = "transforms")]

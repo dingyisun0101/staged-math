@@ -308,3 +308,86 @@ fn rejected_write_workspace_preserves_the_native_destination() {
     drop(destination);
     assert_eq!(context.resident_bytes(), 0);
 }
+
+#[test]
+#[ignore = "requires explicit partitioned real CUDA qualification"]
+fn checked_private_publication_invalidates_native_device_cache() {
+    let context = ExecutionContext::builder()
+        .mode(ExecutionMode::Mixed)
+        .require_gpu()
+        .build()
+        .unwrap();
+    macro_rules! check {
+        ($r:ty) => {{
+            let axes: Arc<[Axis]> = Arc::from([Axis::with_length(4).unwrap()]);
+            let mut destination = input::fixed_width_values(vec![10 as $r, 20., 30., 40.])
+                .into_definition(Arc::clone(&axes))
+                .unwrap()
+                .prepare(&context)
+                .unwrap()
+                .compute
+                .initialize()
+                .unwrap();
+            let selection = Selection::new()
+                .select_range(1, 2..=3)
+                .unwrap()
+                .resolve(&axes)
+                .unwrap();
+            let before = context.report().gpu_launches;
+            let source = input::fixed_width_values(vec![-7 as $r, -8., -9., -10.])
+                .into_definition(Arc::clone(&axes))
+                .unwrap();
+            let device_result =
+                device(source.unary(UnaryArithmetic::Negation).unwrap(), &context).unwrap();
+            assert!(
+                context.report().gpu_launches > before,
+                "fixture must execute on CUDA"
+            );
+            destination
+                .edit_using(&device_result, |scope, target, gpu_source| {
+                    let alias = target.storage.selected(&axes, &selection);
+                    let old_observation = target.storage.snapshot(scope)?;
+                    gpu_source
+                        .storage
+                        .copy_into(scope, &target.storage, &target.metadata)?;
+                    let argument = crate::kernel::KernelArgument {
+                        metadata: target.metadata.clone(),
+                    };
+                    let private =
+                        crate::preparation::custom::produce::<$r>(scope, &argument, |out| {
+                            out.fill(1.5 as $r);
+                            Ok(())
+                        })
+                        .map_err(crate::preparation::general::failure)?;
+                    private.publish(
+                        scope,
+                        &target.storage,
+                        &target.metadata,
+                        crate::preparation::runtime::ResultValidation::KernelChecked,
+                    )?;
+                    assert_eq!(
+                        old_observation.native_values::<$r>().unwrap(),
+                        &[10., 20., 30., 40.]
+                    );
+                    assert_eq!(
+                        alias.snapshot(scope)?.native_values::<$r>().unwrap(),
+                        &[1.5, 1.5]
+                    );
+                    // Reusing the physical owner must upload the new CPU value,
+                    // rather than returning its invalidated previous device replica.
+                    scope.on_target(staged_compute::ExecutionTarget::Gpu, |gpu| {
+                        let (buffer, _) = super::device::input::<$r>(gpu, target)?;
+                        assert_eq!(
+                            gpu.read(&buffer)?,
+                            <$r as super::device::DeviceElement>::native_bytes(&[1.5 as $r; 4])
+                        );
+                        Ok(())
+                    })
+                })
+                .unwrap();
+        }};
+    }
+    check!(f32);
+    check!(f64);
+    println!("PUBLICATION_GPU_REPORT {:?}", context.report());
+}

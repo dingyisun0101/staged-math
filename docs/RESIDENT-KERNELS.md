@@ -160,3 +160,20 @@ Arbitrary Rust callbacks do not become CUDA kernels. Built-in operations compose
 around them retain their normal GPU eligibility. Custom device lowering is not
 exposed by this native port and is not counted as GPU coverage. Resource admission
 and Workflow scheduling remain unchanged.
+
+The implementation may publish a private, already checked complete dense result
+by replacing the existing owner's buffer. The mathematical owner, representation
+and all aliases remain the same. Results are consumed at publication; independent
+host observations keep their earlier values. Selected views, sparse/compact
+formats and shared results retain logical copy semantics. Every result still
+passes the closed output validator, structural rules and stricter overlapping
+alias bounds before the first coupled numerical write. Ordinary expression
+assignments retain their existing destination checks. This is internal machinery;
+kernel authors use the same output and state APIs.
+
+Ordinary assignments may also consume a sole native intermediate as their frozen
+right-hand side. A value sharing an owner with a retained object still requires an
+independent snapshot; an explicit alias must never become a live simultaneous
+read. This changes no validation or numerical ordering. Graph row parallelism
+likewise retains each node's original edge subsequence and reports any failure
+before publishing the private result.

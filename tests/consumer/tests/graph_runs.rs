@@ -101,3 +101,92 @@ fn independent_graph_runs_and_checkpoint_continuation_preserve_canonical_weights
         );
     }
 }
+
+#[test]
+fn scoped_graph_rows_preserve_native_edge_folds_and_isolates() {
+    macro_rules! check {
+        ($native:ty) => {{
+            const NODES: usize = 4099;
+            let mut edges: Vec<_> = (0..NODES - 2).map(|node| [node, node + 1]).collect();
+            edges.extend((0..NODES - 4).step_by(5).map(|node| [node, node + 3]));
+            for homogeneous in [false, true] {
+                let weights: Vec<$native> = (0..edges.len())
+                    .map(|entry| {
+                        if homogeneous {
+                            0.3 as $native
+                        } else {
+                            [
+                                1.0e8 as $native,
+                                -1.0e8 as $native,
+                                0.3 as $native,
+                                0.1 as $native,
+                                1.0 as $native,
+                            ][entry % 5]
+                        }
+                    })
+                    .collect();
+                let reference = staged_math::structure::NativeNeighborGraph::new(
+                    NODES,
+                    edges.iter().copied().zip(weights.iter().copied()),
+                )
+                .unwrap();
+                let nodes = Axis::with_length(NODES).unwrap();
+                let mut graph = NeighborGraph::declare(
+                    nodes.clone(),
+                    edges.iter().map(|[left, right]| {
+                        [
+                            u64::try_from(left + 1).unwrap(),
+                            u64::try_from(right + 1).unwrap(),
+                        ]
+                    }),
+                )
+                .unwrap()
+                .with_representation::<$native>()
+                .unwrap();
+                graph.with_initializer(weights).unwrap();
+                let mut source: Vec<_> = (0..NODES)
+                    .map(|node| node % 3 == 0 || node % 7 == 2)
+                    .collect();
+                let mut selected = Tensor::declare([nodes.clone()]).unwrap();
+                selected.with_initializer(source.clone()).unwrap();
+                let mut output = Tensor::declare([nodes]).unwrap();
+                output.with_initializer(initialization::zeros()).unwrap();
+                let reduction = (&graph)
+                    .degree_normalized_selected_neighborhood_summation(&selected)
+                    .write_result_to(&mut output)
+                    .unwrap();
+                let negate = (&mut selected)
+                    .logical_negation()
+                    .write_result_to(ThisObject)
+                    .unwrap();
+                let prepared = UpdatePlan::ordered((reduction, negate))
+                    .prepare(&ExecutionContext::cpu().unwrap())
+                    .unwrap();
+                let mut run = prepared.instantiate().unwrap();
+                for _ in 0..3 {
+                    let mut expected = vec![0.0 as $native; NODES];
+                    reference
+                        .mean_selected_into(&source, &mut expected, |value| *value)
+                        .unwrap();
+                    run.execute().unwrap();
+                    let observed = run.observe(&output).unwrap();
+                    let actual = observed.native_values::<$native>().unwrap();
+                    assert_eq!(
+                        actual
+                            .iter()
+                            .map(|value| value.to_bits())
+                            .collect::<Vec<_>>(),
+                        expected
+                            .iter()
+                            .map(|value| value.to_bits())
+                            .collect::<Vec<_>>()
+                    );
+                    assert_eq!(actual[NODES - 1], 0.0);
+                    source.iter_mut().for_each(|value| *value = !*value);
+                }
+            }
+        }};
+    }
+    check!(f32);
+    check!(f64);
+}

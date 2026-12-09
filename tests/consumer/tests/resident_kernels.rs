@@ -590,8 +590,9 @@ fn custom_reads_obey_ordered_and_simultaneous_effect_boundaries() -> Result<()> 
 
 #[test]
 fn kernel_checks_permanent_alias_bounds_before_coupled_publication() -> Result<()> {
-    let mut values =
-        Tensor::declare([Axis::with_length(2)?.with_name("site")?])?.with_representation::<u8>()?;
+    let mut values = Tensor::declare([Axis::with_length(2)?.with_name("site")?])?
+        .with_representation::<u8>()?
+        .with_integer_bounds(IntegerBounds::inclusive(0_u8..=10)?)?;
     values.with_initializer(vec![0_u8; 2])?;
     let constrained = values
         .view(Selection::new().select_range("site", 1..=1)?)?
@@ -881,5 +882,105 @@ fn coupled_result_admission_precedes_filling_and_releases_failed_work() -> Resul
     assert_eq!(context.resident_bytes(), 8);
     drop(run);
     assert_eq!(context.resident_bytes(), 0);
+    Ok(())
+}
+
+#[test]
+fn publication_preserves_aliases_independent_observations_and_selected_owners() -> Result<()> {
+    for storage in [
+        Storage::Dense,
+        #[cfg(feature = "sparse")]
+        Storage::Sparse,
+    ] {
+        for selected in [false, true] {
+            let mut owner = Tensor::declare([Axis::with_length(3)?.with_name("site")?])?
+                .with_representation::<f32>()?
+                .with_storage(storage)?;
+            owner.with_initializer(vec![1_f32, 2., 3.])?;
+            let reverse = owner.view(Selection::new().select_progression("site", 3, -1, 3)?)?;
+            let mut destination = if selected {
+                owner.view(Selection::new().select_range("site", 1..=2)?)?
+            } else {
+                owner.clone()
+            };
+            let mut kernel = KernelUpdate::declare("reverse increment with stable aliases")?;
+            let source = kernel.read(&reverse);
+            let destination = kernel.write_result_to(&mut destination);
+            let update = kernel.with_implementation(move |_| {
+                let source = source.clone();
+                let destination = destination.clone();
+                Ok(PreparedKernel::new(move |_| {
+                    let source = source.clone();
+                    let destination = destination.clone();
+                    Ok(
+                        move |inputs: &KernelInputs<'_>, outputs: &mut KernelOutputs<'_>| {
+                            let input = inputs.read::<f32>(&source)?;
+                            outputs.write(&destination, |out: &mut [f32]| {
+                                for (entry, value) in out.iter_mut().enumerate() {
+                                    *value = input.get(entry)? + 1.;
+                                }
+                                Ok(())
+                            })
+                        },
+                    )
+                }))
+            })?;
+            let prepared = UpdatePlan::ordered((update,))
+                .retain(&owner)
+                .prepare(&ExecutionContext::cpu()?)?;
+            let mut run = prepared.instantiate()?;
+            let previous_observation = run.observe(&owner)?;
+            run.execute()?;
+            let checkpoint = run.checkpoint("publication-aliases:v1")?;
+            let mut restored =
+                prepared.instantiate_from_checkpoint(&checkpoint, "publication-aliases:v1")?;
+            for _ in 0..2 {
+                run.execute()?;
+                restored.execute()?;
+            }
+            assert_eq!(previous_observation.native_values::<f32>()?, &[1., 2., 3.]);
+            let expected = if selected {
+                &[4., 5., 3.]
+            } else {
+                &[6., 5., 4.]
+            };
+            assert_eq!(run.observe(&owner)?.native_values::<f32>()?, expected);
+            assert_eq!(restored.observe(&owner)?.native_values::<f32>()?, expected);
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn integer_kernel_reports_the_middle_lifetime_violation() -> Result<()> {
+    let mut values = Tensor::declare([Axis::with_labels(["left", "middle", "right"])?])?
+        .with_representation::<u16>()?
+        .with_integer_bounds(IntegerBounds::inclusive(0_u16..=10)?)?;
+    values.with_initializer(vec![1_u16; 3])?;
+    let mut kernel = KernelUpdate::declare("bounded integer field")?;
+    let destination = kernel.write_result_to(&mut values);
+    let update = kernel.with_implementation(move |_| {
+        let destination = destination.clone();
+        Ok(PreparedKernel::new(move |_| {
+            let destination = destination.clone();
+            Ok(
+                move |_: &KernelInputs<'_>, outputs: &mut KernelOutputs<'_>| {
+                    outputs.write(&destination, |values: &mut [u16]| {
+                        values.copy_from_slice(&[1, 20, 1]);
+                        Ok(())
+                    })
+                },
+            )
+        }))
+    })?;
+    let mut run = UpdatePlan::ordered((update,))
+        .prepare(&ExecutionContext::cpu()?)?
+        .instantiate()?;
+    let error = run
+        .execute()
+        .expect_err("valid endpoints cannot hide an invalid middle entry");
+    assert!(error.to_string().contains("middle"), "{error}");
+    assert_eq!(run.completed_steps(), 0);
+    assert!(run.is_failed());
     Ok(())
 }

@@ -145,7 +145,14 @@ impl GeneralPlan {
                 release_after[last].push(source);
             }
         }
+        let direct_roots = active.is_empty().then(|| {
+            roots
+                .iter()
+                .map(|root| live_slots[*root].expect("an inactive selection root is live"))
+                .collect()
+        });
         GeneralSelection {
+            direct_roots,
             active,
             inputs,
             release_after,
@@ -236,6 +243,8 @@ impl GeneralPlan {
 
 /// One prepared reachable subgraph, with live input slots and last-use releases fixed.
 pub(super) struct GeneralSelection {
+    /// Live-only selections require neither an executable scratch graph nor alias reconstruction.
+    direct_roots: Option<Vec<usize>>,
     active: Vec<usize>,
     inputs: Vec<(usize, usize)>,
     release_after: Vec<Vec<usize>>,
@@ -249,6 +258,15 @@ impl GeneralSelection {
         context: &staged_compute::KernelContext<'_>,
         live: &[ResidentValue],
     ) -> staged_compute::Result<Vec<ResidentValue>> {
+        if let Some(slots) = &self.direct_roots {
+            return Ok(slots
+                .iter()
+                .map(|&slot| ResidentValue {
+                    metadata: live[slot].metadata.clone(),
+                    storage: live[slot].storage.alias(),
+                })
+                .collect());
+        }
         let mut values: Vec<Option<ResidentValue>> =
             (0..plan.kernels.len()).map(|_| None).collect();
         for (node, slot) in &self.inputs {
@@ -492,6 +510,23 @@ pub(super) fn validate_bounds(
         bounds: crate::scalar::IntegerBounds,
     ) -> staged_compute::Result<()> {
         let values = storage.read::<R>(context)?;
+        if let Some(native) = values.contiguous() {
+            let Some((&first, remaining)) = native.split_first() else {
+                return Ok(());
+            };
+            // Compute an enclosing range from the current locked native slice.
+            // Reuse the existing exact integer proof once, without per-entry
+            // layout dispatch or conversion to the requirement's wide bounds.
+            let mut facts = R::singleton(first);
+            for &value in remaining {
+                R::include(&mut facts, value);
+            }
+            if R::within_integer_bounds(facts, &bounds) {
+                return Ok(());
+            }
+            // A failed proof still follows the original logical traversal so
+            // diagnostics identify the first offending mathematical coordinate.
+        }
         #[cfg(all(feature = "tensor", feature = "cpu"))]
         if let Some((support, canonical)) = values.canonical_full() {
             // Every omitted entry has the identical canonical positive-zero value.

@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+Resident execution reuses checked private results without replacing canonical
+owner identities. Live aliases, selected destinations, stricter overlapping
+lifetime bounds and independent observations keep their existing semantics.
+GPU/native publication invalidates replicas through the existing guarded-write
+protocol. Dense integer validation proves the current enclosing range, retaining
+coordinate-specific diagnostics when that proof fails.
+
+Selections containing only live owners avoid rebuilding an expression scratch
+graph. Independent graph rows use the existing admitted CPU scope, preserving
+each row's original edge addition order. These are internal changes; public
+mathematical signatures, initialization and representation selection are unchanged.
+
 ## 0.2.0
 
 The optional canonical persistence dependency is pinned to unyanked Serde 1.0.230

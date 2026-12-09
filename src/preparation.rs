@@ -132,6 +132,8 @@ mod resolve;
 pub(crate) use resolve::representation_domain;
 mod native_data;
 #[cfg(feature = "cpu")]
+mod publication;
+#[cfg(feature = "cpu")]
 mod reuse;
 pub(crate) mod runtime;
 #[cfg(feature = "cpu")]
@@ -163,5 +165,5 @@ pub(crate) use cuda::PreparedCudaPrimitive;
 #[cfg(all(feature = "cuda", any(feature = "algorithms", feature = "structures")))]
 pub(crate) mod device;
 
-#[cfg(all(test, feature = "cuda", feature = "tensor"))]
+#[cfg(all(test, feature = "cuda", feature = "transforms"))]
 pub(crate) use cuda::elementwise_tests::device as test_initialize_device;
