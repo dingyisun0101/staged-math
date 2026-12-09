@@ -16,7 +16,7 @@ Run `python3 tools/qualify.py` before release. Build the actual archive with
 Check MIT metadata, all registry dependency versions, every Rustdoc include and
 the RealFFT notice in the archive. CUDA compilation and hardware execution remain
 separate qualifications. Upload from a clean committed tree and tag the confirmed
-release as `v0.2.0`. Verify the published artifact in a fresh registry-only
+release as `v0.2.1`. Verify the published artifact in a fresh registry-only
 application using our public prelude, initialization and execution APIs.
 
 Default features remain empty: scalar-only consumers do not activate execution.

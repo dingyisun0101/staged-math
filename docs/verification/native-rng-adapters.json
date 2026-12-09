@@ -1,0 +1,397 @@
+{
+  "reference": "Published staged-math 0.2.0 native RNG mappings, not a frozen project baseline producer",
+  "baseline_producer_executed": false,
+  "affinity": [
+    0
+  ],
+  "source_sha256": {
+    "/home/acht/Documents/dev/ChatGPT/Science-tools/staged-math/src/algorithm/random/identity.rs": "53a981066dd5f2f38b81b9084fa717cb422a71328f67f639ba8332d56afe813e",
+    "/tmp/physics-rng-inline/Cargo.toml": "431786cad2e9c4117887065fb60c791c1932cd97b66689bb6154a50fec1f32ca",
+    "/tmp/physics-rng-inline/src/main.rs": "3f80e28f84523abe036c7dfa78e4f09daca7c06ee7a20eac96e1e1329d7a1526"
+  },
+  "profiles": {
+    "fat": {
+      "lto": "fat",
+      "codegen_units": 1,
+      "binary_sha256": "dc890ccd1681de1124aa4b79c8caab80f7e304f3a5edc00e2a25cbc55e5f89d1",
+      "measurements": [
+        {
+          "round": 1,
+          "components": 1,
+          "precision": "f32",
+          "reference_ns": 18.673973083496094,
+          "candidate_ns": 18.793140411376953,
+          "ratio": 1.0063814661908332,
+          "exact_bits": true
+        },
+        {
+          "round": 1,
+          "components": 1,
+          "precision": "f64",
+          "reference_ns": 25.99683380126953,
+          "candidate_ns": 25.704200744628906,
+          "ratio": 0.9887435116569336,
+          "exact_bits": true
+        },
+        {
+          "round": 1,
+          "components": 2,
+          "precision": "f32",
+          "reference_ns": 18.67337417602539,
+          "candidate_ns": 18.767269134521484,
+          "ratio": 1.005028280246033,
+          "exact_bits": true
+        },
+        {
+          "round": 1,
+          "components": 2,
+          "precision": "f64",
+          "reference_ns": 25.873308181762695,
+          "candidate_ns": 25.79436492919922,
+          "ratio": 0.9969488535440117,
+          "exact_bits": true
+        },
+        {
+          "round": 1,
+          "components": 3,
+          "precision": "f32",
+          "reference_ns": 18.764827728271484,
+          "candidate_ns": 18.718983968098957,
+          "ratio": 0.9975569314658052,
+          "exact_bits": true
+        },
+        {
+          "round": 1,
+          "components": 3,
+          "precision": "f64",
+          "reference_ns": 25.88449986775716,
+          "candidate_ns": 25.730904897054035,
+          "ratio": 0.9940661410694495,
+          "exact_bits": true
+        },
+        {
+          "round": 2,
+          "components": 1,
+          "precision": "f32",
+          "reference_ns": 18.701847076416016,
+          "candidate_ns": 18.685771942138672,
+          "ratio": 0.9991404520520535,
+          "exact_bits": true
+        },
+        {
+          "round": 2,
+          "components": 1,
+          "precision": "f64",
+          "reference_ns": 25.982868194580078,
+          "candidate_ns": 25.786354064941406,
+          "ratio": 0.9924367807215501,
+          "exact_bits": true
+        },
+        {
+          "round": 2,
+          "components": 2,
+          "precision": "f32",
+          "reference_ns": 18.815200805664062,
+          "candidate_ns": 18.73560905456543,
+          "ratio": 0.9957698165477632,
+          "exact_bits": true
+        },
+        {
+          "round": 2,
+          "components": 2,
+          "precision": "f64",
+          "reference_ns": 25.88035774230957,
+          "candidate_ns": 25.698999404907227,
+          "ratio": 0.9929924331337253,
+          "exact_bits": true
+        },
+        {
+          "round": 2,
+          "components": 3,
+          "precision": "f32",
+          "reference_ns": 18.71278254191081,
+          "candidate_ns": 18.718048095703125,
+          "ratio": 1.000281388071524,
+          "exact_bits": true
+        },
+        {
+          "round": 2,
+          "components": 3,
+          "precision": "f64",
+          "reference_ns": 25.878035227457683,
+          "candidate_ns": 25.696932474772137,
+          "ratio": 0.9930016807267736,
+          "exact_bits": true
+        },
+        {
+          "round": 3,
+          "components": 1,
+          "precision": "f32",
+          "reference_ns": 18.75436782836914,
+          "candidate_ns": 18.759353637695312,
+          "ratio": 1.0002658479012356,
+          "exact_bits": true
+        },
+        {
+          "round": 3,
+          "components": 1,
+          "precision": "f64",
+          "reference_ns": 25.905929565429688,
+          "candidate_ns": 25.724342346191406,
+          "ratio": 0.9929905152108265,
+          "exact_bits": true
+        },
+        {
+          "round": 3,
+          "components": 2,
+          "precision": "f32",
+          "reference_ns": 18.769933700561523,
+          "candidate_ns": 18.726709365844727,
+          "ratio": 0.9976971503785598,
+          "exact_bits": true
+        },
+        {
+          "round": 3,
+          "components": 2,
+          "precision": "f64",
+          "reference_ns": 25.902055740356445,
+          "candidate_ns": 25.703462600708008,
+          "ratio": 0.9923329197636224,
+          "exact_bits": true
+        },
+        {
+          "round": 3,
+          "components": 3,
+          "precision": "f32",
+          "reference_ns": 18.70685577392578,
+          "candidate_ns": 18.720372517903645,
+          "ratio": 1.0007225556310058,
+          "exact_bits": true
+        },
+        {
+          "round": 3,
+          "components": 3,
+          "precision": "f64",
+          "reference_ns": 25.861793518066406,
+          "candidate_ns": 25.699618021647137,
+          "ratio": 0.9937291473498937,
+          "exact_bits": true
+        }
+      ]
+    },
+    "standard": {
+      "lto": "false",
+      "codegen_units": 16,
+      "binary_sha256": "c19d21bc8c9e86c78d2fbedd4524af630054f5bc6cc2dc83d64e688576b747d6",
+      "measurements": [
+        {
+          "round": 1,
+          "components": 1,
+          "precision": "f32",
+          "reference_ns": 33.33912658691406,
+          "candidate_ns": 18.753467559814453,
+          "ratio": 0.5625062645514948,
+          "exact_bits": true
+        },
+        {
+          "round": 1,
+          "components": 1,
+          "precision": "f64",
+          "reference_ns": 36.29231262207031,
+          "candidate_ns": 25.90477752685547,
+          "ratio": 0.7137813948814629,
+          "exact_bits": true
+        },
+        {
+          "round": 1,
+          "components": 2,
+          "precision": "f32",
+          "reference_ns": 29.79608726501465,
+          "candidate_ns": 18.716876983642578,
+          "ratio": 0.6281655982938127,
+          "exact_bits": true
+        },
+        {
+          "round": 1,
+          "components": 2,
+          "precision": "f64",
+          "reference_ns": 36.27115058898926,
+          "candidate_ns": 25.90605926513672,
+          "ratio": 0.7142331810395052,
+          "exact_bits": true
+        },
+        {
+          "round": 1,
+          "components": 3,
+          "precision": "f32",
+          "reference_ns": 29.840394337972004,
+          "candidate_ns": 18.666497548421223,
+          "ratio": 0.6255446002825787,
+          "exact_bits": true
+        },
+        {
+          "round": 1,
+          "components": 3,
+          "precision": "f64",
+          "reference_ns": 36.29137674967448,
+          "candidate_ns": 25.931190490722656,
+          "ratio": 0.7145276044385738,
+          "exact_bits": true
+        },
+        {
+          "round": 2,
+          "components": 1,
+          "precision": "f32",
+          "reference_ns": 29.896156311035156,
+          "candidate_ns": 18.758319854736328,
+          "ratio": 0.6274492165339772,
+          "exact_bits": true
+        },
+        {
+          "round": 2,
+          "components": 1,
+          "precision": "f64",
+          "reference_ns": 36.341064453125,
+          "candidate_ns": 25.992008209228516,
+          "ratio": 0.7152241851020805,
+          "exact_bits": true
+        },
+        {
+          "round": 2,
+          "components": 2,
+          "precision": "f32",
+          "reference_ns": 29.887413024902344,
+          "candidate_ns": 18.686491012573242,
+          "ratio": 0.62522945686211,
+          "exact_bits": true
+        },
+        {
+          "round": 2,
+          "components": 2,
+          "precision": "f64",
+          "reference_ns": 36.26841926574707,
+          "candidate_ns": 25.968486785888672,
+          "ratio": 0.7160082328267902,
+          "exact_bits": true
+        },
+        {
+          "round": 2,
+          "components": 3,
+          "precision": "f32",
+          "reference_ns": 29.858050028483074,
+          "candidate_ns": 18.669545491536457,
+          "ratio": 0.6252767837727733,
+          "exact_bits": true
+        },
+        {
+          "round": 2,
+          "components": 3,
+          "precision": "f64",
+          "reference_ns": 36.2853635152181,
+          "candidate_ns": 25.936751047770183,
+          "ratio": 0.7147992616056416,
+          "exact_bits": true
+        },
+        {
+          "round": 3,
+          "components": 1,
+          "precision": "f32",
+          "reference_ns": 29.800331115722656,
+          "candidate_ns": 18.721973419189453,
+          "ratio": 0.6282471609623068,
+          "exact_bits": true
+        },
+        {
+          "round": 3,
+          "components": 1,
+          "precision": "f64",
+          "reference_ns": 36.375431060791016,
+          "candidate_ns": 25.95229721069336,
+          "ratio": 0.7134567606173958,
+          "exact_bits": true
+        },
+        {
+          "round": 3,
+          "components": 2,
+          "precision": "f32",
+          "reference_ns": 29.85542869567871,
+          "candidate_ns": 18.687726974487305,
+          "ratio": 0.6259406677751767,
+          "exact_bits": true
+        },
+        {
+          "round": 3,
+          "components": 2,
+          "precision": "f64",
+          "reference_ns": 36.24682426452637,
+          "candidate_ns": 25.92384910583496,
+          "ratio": 0.7152033214453444,
+          "exact_bits": true
+        },
+        {
+          "round": 3,
+          "components": 3,
+          "precision": "f32",
+          "reference_ns": 29.884843190511067,
+          "candidate_ns": 18.680896759033203,
+          "ratio": 0.6250960274392438,
+          "exact_bits": true
+        },
+        {
+          "round": 3,
+          "components": 3,
+          "precision": "f64",
+          "reference_ns": 36.303043365478516,
+          "candidate_ns": 25.911187489827473,
+          "ratio": 0.7137469778764355,
+          "exact_bits": true
+        }
+      ]
+    }
+  },
+  "limits": {
+    "policy": "one active task job; verified physical CPU/RAM ceiling; record actual mixed placement",
+    "resource_fraction": 0.3,
+    "command": [
+      "env",
+      "CARGO_HOME=/home/acht/Documents/dev/ChatGPT/Science-tools/Physics-in-Parallel/target/staged-cargo-home",
+      "CARGO_TARGET_DIR=/home/acht/Documents/dev/ChatGPT/Science-tools/Physics-in-Parallel/target/staged-build",
+      "CARGO_INCREMENTAL=0",
+      "CARGO_PROFILE_DEV_DEBUG=0",
+      "CARGO_PROFILE_TEST_DEBUG=0",
+      "RUSTUP_TOOLCHAIN=1.97.0",
+      "python3",
+      "/tmp/physics-rng-inline/measure.py"
+    ],
+    "visible_cpu_count": 32,
+    "physical_memory_bytes": 32881106944,
+    "allowed_cpus": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "cpu_equivalents": 9,
+    "memory_limit_bytes": 8589934592,
+    "verified": {
+      "cpu.max": [
+        900000,
+        100000
+      ],
+      "memory.max": 8589934592,
+      "cgroup": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/staged-verification-20261209T145534198995Z.scope"
+    },
+    "exit_code": 0,
+    "usage": {
+      "cpu.stat": "usage_usec 136272211\nuser_usec 133362270\nsystem_usec 2909940\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 1361\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0",
+      "memory.peak": "1539665920",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0"
+    }
+  },
+  "policy": "Native stateless mappings only; published 0.2.0 is a control, not a frozen project producer. No backend or worker pool is initialized."
+}

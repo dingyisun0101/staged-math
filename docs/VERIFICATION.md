@@ -132,3 +132,24 @@ Fresh registry-only consumers pass native scalar overflow checks and resident
 CPU/graph/checkpoint execution. The scalar consumer has four dependencies and no
 execution crate. [Sources, locks and receipt](verification/registry-0.2.0/receipt.json)
 retain the actual fresh resolution independently of the release's locked tests.
+
+## 0.2.1 resident execution and native adapters
+
+All 21 qualification commands pass with the checked result publication, live-only
+selection and admitted graph-row changes. Public inventories remain at 224 exports
+and 2,694 own signatures. New regressions preserve canonical owner aliases,
+selected destinations, independent observations, stricter overlapping bounds and
+the first invalid mathematical coordinate. No public entry point was added.
+
+The admitted GPU coherence regression passes in f32/f64 with six actual launches,
+208 uploaded bytes and 104 downloaded bytes; no resident payload remains afterward.
+This proves the exercised GPU/native publication sequence, not physical GPU
+throughput. [Commands, hashes and limits](verification/release-0.2.1.json) identify
+the tested source and enforced 30% CPU/RAM ceiling.
+
+The [native RNG comparison](verification/native-rng-adapters.json) tests the same
+formulas and indexed coordinates through both precision adapters. All sampled bit
+comparisons pass. Its median candidate/reference ratio is about 1.00 with fat LTO
+and 0.67 in ordinary release builds without LTO. This is a bounded stateless mapping
+experiment against published 0.2.0; no frozen project producer was rerun. Complete
+downstream workload costs remain separate evidence owned by staged-physics.

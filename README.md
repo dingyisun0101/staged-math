@@ -9,7 +9,7 @@ application's Cargo.lock:
 
 ```toml
 [dependencies]
-staged-math = { version = "0.2.0", features = ["tensor", "cpu"] }
+staged-math = { version = "0.2.1", features = ["tensor", "cpu"] }
 ```
 
 Omit features for native scalar kernels. Enable `deferred` for mathematical

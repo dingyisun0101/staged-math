@@ -221,18 +221,21 @@ impl IndexedRng {
     }
 
     /// Maps one random coordinate to a uniform floating-point value in `[0, 1)`.
+    #[inline]
     fn unit_f64(self, step: u64, domain: u64, item: u64, component: u64, draw: u64) -> f64 {
         const SCALE: f64 = 1.0 / ((1_u64 << 53) as f64);
         ((self.indexed_word(step, domain, item, component, draw) >> 11) as f64) * SCALE
     }
 
     /// Maps the high 24 bits of the same indexed word into `[0, 1)` in f32.
+    #[inline]
     fn unit_f32(self, step: u64, domain: u64, item: u64, component: u64, draw: u64) -> f32 {
         ((self.indexed_word(step, domain, item, component, draw) >> 40) as f32)
             * (1.0 / (1_u32 << 24) as f32)
     }
 
     /// Native single-precision Box-Muller mapping on the same indexed coordinates.
+    #[inline]
     fn standard_normal_f32(self, step: u64, domain: u64, item: u64, component: u64) -> f32 {
         let word = self.indexed_word(step, domain, item, component, 0) >> 41;
         let u1 = (word as f32 + 0.5) / (1_u32 << 23) as f32;
@@ -241,6 +244,7 @@ impl IndexedRng {
     }
 
     /// Representation-specific uniform mapping, specialized at compile time.
+    #[inline]
     pub fn unit_as<F: RandomReal>(
         self,
         step: u64,
@@ -253,6 +257,7 @@ impl IndexedRng {
     }
 
     /// Representation-specific normal mapping, specialized at compile time.
+    #[inline]
     pub fn standard_normal_as<F: RandomReal>(
         self,
         step: u64,
@@ -293,6 +298,7 @@ impl IndexedRng {
     }
 
     /// Returns one deterministic standard-normal sample via Box-Muller.
+    #[inline]
     fn standard_normal(self, step: u64, domain: u64, item: u64, component: u64) -> f64 {
         const DENOMINATOR: f64 = (1_u64 << 53) as f64;
         let word = self.indexed_word(step, domain, item, component, 0) >> 11;
@@ -301,6 +307,7 @@ impl IndexedRng {
         (-2.0 * u1.ln()).sqrt() * (std::f64::consts::TAU * u2).cos()
     }
 
+    #[inline]
     pub(crate) fn indexed_word(
         self,
         step: u64,
@@ -313,6 +320,7 @@ impl IndexedRng {
     }
 
     /// Hoists the shared seed, step and domain without changing coordinate mixing.
+    #[inline]
     fn prepare(self, step: u64, domain: u64) -> PreparedIndexedRng {
         let state = splitmix64(self.0.seed ^ 0x6a09_e667_f3bc_c909);
         PreparedIndexedRng(mix_coordinate(mix_coordinate(state, step), domain))
@@ -323,6 +331,7 @@ impl IndexedRng {
 #[derive(Clone, Copy)]
 struct PreparedIndexedRng(u64);
 impl PreparedIndexedRng {
+    #[inline]
     fn word(self, item: u64, component: u64, draw: u64) -> u64 {
         mix_coordinate(
             mix_coordinate(mix_coordinate(self.0, item), component),
@@ -364,6 +373,7 @@ mod sealed {
         fn normal(rng: IndexedRng, step: u64, domain: u64, item: u64, component: u64) -> Self;
     }
     impl Random for f32 {
+        #[inline]
         fn unit(
             rng: IndexedRng,
             step: u64,
@@ -374,11 +384,13 @@ mod sealed {
         ) -> Self {
             rng.unit_f32(step, domain, item, component, draw)
         }
+        #[inline]
         fn normal(rng: IndexedRng, step: u64, domain: u64, item: u64, component: u64) -> Self {
             rng.standard_normal_f32(step, domain, item, component)
         }
     }
     impl Random for f64 {
+        #[inline]
         fn unit(
             rng: IndexedRng,
             step: u64,
@@ -389,6 +401,7 @@ mod sealed {
         ) -> Self {
             rng.unit_f64(step, domain, item, component, draw)
         }
+        #[inline]
         fn normal(rng: IndexedRng, step: u64, domain: u64, item: u64, component: u64) -> Self {
             rng.standard_normal(step, domain, item, component)
         }

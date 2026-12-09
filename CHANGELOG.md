@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.1
 
 Resident execution reuses checked private results without replacing canonical
 owner identities. Live aliases, selected destinations, stricter overlapping
@@ -13,6 +13,11 @@ Selections containing only live owners avoid rebuilding an expression scratch
 graph. Independent graph rows use the existing admitted CPU scope, preserving
 each row's original edge addition order. These are internal changes; public
 mathematical signatures, initialization and representation selection are unchanged.
+
+Native indexed random mappings expose their small precision adapters to ordinary
+cross-crate inlining. The formulas and indexed coordinates are unchanged. Bounded
+mapping comparisons retain exact bits in both precisions; ordinary release builds
+without LTO avoid the previous adapter call overhead.
 
 ## 0.2.0
 
