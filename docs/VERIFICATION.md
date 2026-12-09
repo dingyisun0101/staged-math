@@ -153,3 +153,13 @@ comparisons pass. Its median candidate/reference ratio is about 1.00 with fat LT
 and 0.67 in ordinary release builds without LTO. This is a bounded stateless mapping
 experiment against published 0.2.0; no frozen project producer was rerun. Complete
 downstream workload costs remain separate evidence owned by staged-physics.
+
+The 0.2.1 upload is confirmed: registry checksum
+`527ad6843b78086f6850a59ed619b86c899915c1ff82529a1f855ad140002135`
+matches the verified MIT archive and tag `v0.2.1`. Fresh registry-only scalar and
+resident consumers pass overflow, coupled update, graph and checkpoint checks.
+The scalar consumer still has four dependencies and no execution backend.
+[Sources, locks and publication receipt](verification/registry-0.2.1/receipt.json)
+record the actual resolution. The resident program passed on its first execution;
+only its locked metadata audit needed an online retry for an uncached non-host
+dependency. No numerical expectation or program was changed to complete that audit.
