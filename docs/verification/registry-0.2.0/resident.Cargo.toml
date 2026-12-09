@@ -1,0 +1,9 @@
+[package]
+name = "math-release-resident"
+version = "0.0.0"
+edition = "2024"
+publish = false
+[workspace]
+[dependencies]
+staged-math = { version = "=0.2.0", default-features = false, features = ["cpu", "structures", "serde"] }
+serde_json = "=1.0.154"

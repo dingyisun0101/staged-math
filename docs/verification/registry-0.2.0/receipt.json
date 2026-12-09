@@ -1,0 +1,122 @@
+{
+  "release": "0.2.0",
+  "tag": "v0.2.0",
+  "commit": "a125117",
+  "archive_sha256": "6f64804aac62b53c03584e835f87801b72e6a143532cd26afb718a22e4cdc39a",
+  "registry_checksum_matches_verified_archive": true,
+  "registry_yanked": false,
+  "license": "MIT",
+  "source_policy": "Registry-only fresh projects; no Git/path dependencies, Cargo patches or preexisting lockfiles",
+  "scalar_package_count": 5,
+  "scalar_execution_dependency_absent": true,
+  "resident_checks": [
+    "native f32 resident kernel result",
+    "retained graph update across independent owners",
+    "canonical checkpoint serde and restored continuation"
+  ],
+  "resources": [
+    {
+      "policy": "one active task job; verified physical CPU/RAM ceiling; record actual mixed placement",
+      "resource_fraction": 0.3,
+      "command": [
+        "env",
+        "CARGO_HOME=/home/acht/Documents/dev/ChatGPT/Science-tools/Physics-in-Parallel/target/staged-cargo-home",
+        "CARGO_TARGET_DIR=/home/acht/Documents/dev/ChatGPT/Science-tools/Physics-in-Parallel/target/staged-build",
+        "CARGO_INCREMENTAL=0",
+        "CARGO_PROFILE_DEV_DEBUG=0",
+        "CARGO_PROFILE_TEST_DEBUG=0",
+        "cargo",
+        "+1.97.0",
+        "run",
+        "--manifest-path",
+        "/tmp/physics-math-registry-smoke/resident/Cargo.toml",
+        "--locked",
+        "--offline"
+      ],
+      "visible_cpu_count": 32,
+      "physical_memory_bytes": 32881106944,
+      "allowed_cpus": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "cpu_equivalents": 9,
+      "memory_limit_bytes": 8589934592,
+      "verified": {
+        "cpu.max": [
+          900000,
+          100000
+        ],
+        "memory.max": 8589934592,
+        "cgroup": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/staged-verification-20261209T102859218898Z.scope"
+      },
+      "exit_code": 0,
+      "usage": {
+        "cpu.stat": "usage_usec 1245343\nuser_usec 931708\nsystem_usec 313634\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 7\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0",
+        "memory.peak": "725475328",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0"
+      }
+    },
+    {
+      "policy": "one active task job; verified physical CPU/RAM ceiling; record actual mixed placement",
+      "resource_fraction": 0.3,
+      "command": [
+        "env",
+        "CARGO_HOME=/home/acht/Documents/dev/ChatGPT/Science-tools/Physics-in-Parallel/target/staged-cargo-home",
+        "CARGO_TARGET_DIR=/home/acht/Documents/dev/ChatGPT/Science-tools/Physics-in-Parallel/target/staged-build",
+        "CARGO_INCREMENTAL=0",
+        "CARGO_PROFILE_DEV_DEBUG=0",
+        "CARGO_PROFILE_TEST_DEBUG=0",
+        "cargo",
+        "+1.97.0",
+        "run",
+        "--manifest-path",
+        "/tmp/physics-math-registry-smoke/scalar/Cargo.toml"
+      ],
+      "visible_cpu_count": 32,
+      "physical_memory_bytes": 32881106944,
+      "allowed_cpus": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "cpu_equivalents": 9,
+      "memory_limit_bytes": 8589934592,
+      "verified": {
+        "cpu.max": [
+          900000,
+          100000
+        ],
+        "memory.max": 8589934592,
+        "cgroup": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/staged-verification-20261209T102939842041Z.scope"
+      },
+      "exit_code": 0,
+      "usage": {
+        "cpu.stat": "usage_usec 316249\nuser_usec 247101\nsystem_usec 69147\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 4\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0",
+        "memory.peak": "73146368",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0"
+      }
+    }
+  ],
+  "probe_correction": "The initial registry consumer probe accidentally consumed the graph, which permits NewObject only. Corrected the probe to borrow the graph before writing an existing destination; no library change was needed.",
+  "input_hashes": {
+    "resident.Cargo.lock": "77ad88bb80495d9cdeab84e1bc9ef432bf075fad3bf2a06493e7f02d518d7fb3",
+    "resident.rs": "5f3a67ba1162bb275fa7e5327c518dd726d0ea1d75899425bfa7d1e8624d717c",
+    "scalar.Cargo.toml": "8f8777b0aa0d82171598775ff20c01b3013a8c0a015d82e78f4af81d0a0928f9",
+    "scalar.rs": "6bae728e5f02de5f203451e7b1d80538eb6d484733db3c6feae348709ac97837",
+    "scalar.Cargo.lock": "e3a47fb0d256f81f15b1156371f43406b13b78b3a5969557e0139dd996d16008",
+    "resident.Cargo.toml": "90a56f7168e1f3f7024c98896c946dca219b22b2eeebaec9489f16fdcb92ddf5"
+  }
+}

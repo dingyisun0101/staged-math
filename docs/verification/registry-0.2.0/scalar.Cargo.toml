@@ -1,0 +1,8 @@
+[package]
+name = "math-release-scalar"
+version = "0.0.0"
+edition = "2024"
+publish = false
+[workspace]
+[dependencies]
+staged-math = { version = "=0.2.0", default-features = false, features = [] }
