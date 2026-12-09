@@ -129,6 +129,6 @@ cutover. The archive and registry consumer are verified by the release procedure
 
 The published 0.2.0 artifact matches the archive checksum verified before upload.
 Fresh registry-only consumers pass native scalar overflow checks and resident
-CPU/graph/checkpoint execution. The scalar lock contains four packages and no
+CPU/graph/checkpoint execution. The scalar consumer has four dependencies and no
 execution crate. [Sources, locks and receipt](verification/registry-0.2.0/receipt.json)
 retain the actual fresh resolution independently of the release's locked tests.
