@@ -130,6 +130,8 @@ def chapter(page):
         return '10. Retained execution and orchestration boundaries' if 'StateProgram' in item or item in ['Update', 'UpdatePlan', 'StateCheckpoint', 'STATE_CHECKPOINT_SCHEMA_VERSION'] else '5. Preparation, environment and joint binding'
     if prefix == 'prelude':
         return '1. Contracts and features'
+    if prefix == 'kernel':
+        return '18. Resident kernels for physical libraries'
     assert not prefix, 'New public layer needs a tutorial chapter: ' + page
     return '3. Definitions, initializers and source data' if item in ['integer', 'real'] else '6. Explicit ownership, destinations and errors'
 

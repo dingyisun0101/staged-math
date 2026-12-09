@@ -1490,3 +1490,22 @@ public API/effect audits. It does not regenerate or rerun historical reference
 producers. Earlier frozen baseline and performance evidence remains separately
 identified in [origin](ORIGIN.md). Real-device execution requires its own
 admitted environment; CUDA compilation alone is not a numerical GPU pass.
+
+## 18. Resident kernels for physical libraries
+
+The [resident-kernel lesson](RESIDENT-KERNELS.md) documents the optional
+library-author `kernel` module. `KernelUpdate` registers reads and coupled
+destinations through named local `KernelPort` values, then joins any shared
+representation requirements before ordinary preparation. `KernelBinding` and
+`KernelArgument` provide metadata-only native specialization. `PreparedKernel`
+creates an independent execution closure and derived workspaces per run.
+`KernelInputs`, `KernelValues` and `KernelOutputs` provide scoped resident reads
+and prevalidated private results. `KernelObject` admits plain numerical roles;
+certified metrics, bases and factors retain their invariant-preserving APIs.
+
+The returned command is an ordinary `Update`: models retain the same declarations,
+late batch inputs, ordered/simultaneous plans, observations and checkpoints.
+Clocks, random coordinates and topology remain declared authoritative values;
+derived caches are rebuilt after restoration. Native kernels remain CPU operations
+in mixed mode, with automatic coherence. Ordinary physical-model users do not
+need this expert module or any backend imports.

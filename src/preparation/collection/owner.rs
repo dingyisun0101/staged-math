@@ -82,6 +82,8 @@ impl PreparedCollection {
 /// Compute owns the entire collection's initialization and resource lifetime.
 pub(crate) struct ResidentObjects {
     pub(in crate::preparation) values: Vec<ResidentValue>,
+    /// Per-run derived provider caches; never serialized as authoritative numerical state.
+    pub(in crate::preparation) kernels: Vec<std::sync::Mutex<crate::kernel::KernelRun>>,
 }
 impl Value for ResidentObjects {
     type Metadata = Vec<ObjectMetadata>;
@@ -137,7 +139,10 @@ pub(crate) fn prepare_collection(
                 })
             })
             .collect::<staged_compute::Result<_>>()?;
-        Ok(ResidentObjects { values })
+        Ok(ResidentObjects {
+            values,
+            kernels: Vec::new(),
+        })
     });
     let compute = Definition::input(input)
         .prepare(context)

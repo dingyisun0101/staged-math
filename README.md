@@ -20,6 +20,10 @@ The [API index](docs/PUBLIC-API.md) inventories exported signatures. Begin with
 the [declaration](docs/DECLARATION.md), [effects](docs/EFFECTS.md) and
 [numerical](docs/NUMERICAL-CONTRACT.md) contracts.
 
+Authors of physical and numerical libraries can use the checked
+[resident-kernel interface](docs/RESIDENT-KERNELS.md) for coupled native updates
+over the same mathematical owners. Ordinary applications retain the existing API.
+
 Start mathematical modules with the feature-aware prelude:
 
 ```rust
@@ -55,8 +59,7 @@ Omit the representation requirement when no width is prescribed. Real components
 normally select f32; decimal representability requirements can require f64.
 Integer lifetime bounds select a sufficient representation.
 
-Already typed data uses the same declaration: attach
-`value` or `values` through
+Already typed data uses the same declaration: attach a native scalar or `Vec<R>` directly through
 `with_initializer`. Its native ABI must match the object's representation;
 conflicts error without casting. Raw native input does not select that
 representation: add `with_representation` when the default does not match.

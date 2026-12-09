@@ -119,7 +119,8 @@ impl PreparedRetained {
             let values = program
                 .restoration
                 .evaluate(&program.plan, context, &owners)?;
-            Ok(ResidentObjects { values })
+            let kernels = program.initialize_kernels(context, &values)?;
+            Ok(ResidentObjects { values, kernels })
         });
         self.compute
             .restore(source, completed_steps)

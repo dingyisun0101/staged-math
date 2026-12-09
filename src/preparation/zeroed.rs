@@ -2,10 +2,9 @@
 //! Callers reserve the complete payload through compute before allocating it.
 use crate::scalar::{ComplexValue, Representation};
 use staged_compute::Phase;
-use std::{
-    alloc::{Layout, alloc_zeroed},
-    any::TypeId,
-};
+#[cfg(feature = "tensor")]
+use std::alloc::{Layout, alloc_zeroed};
+use std::any::TypeId;
 
 /// Only primitive integers, IEEE components, Boolean false and the two-component
 /// complex aggregates below have an established all-zero validity proof.
@@ -31,9 +30,23 @@ fn registered<R: Representation>() -> bool {
         ComplexValue<f64>
     )
 }
+/// Allocation-free canonical background for the same closed zero-valid registry.
+pub(super) fn value<R: Representation>() -> staged_compute::Result<R> {
+    if !registered::<R>() {
+        return Err(staged_compute::Error::new(
+            Phase::Backend,
+            "native background requires a registered zero-valid representation",
+        ));
+    }
+    // SAFETY: registered admits only the primitive integers, IEEE components,
+    // Boolean false and paired complex components documented above. Each has
+    // a valid all-zero representation; external implementations are sealed out.
+    Ok(unsafe { std::mem::zeroed() })
+}
 /// Returns initialized canonical +0/false entries or an allocation error.
 /// Future representations are refused until their zero-bit validity is reviewed.
 /// The resulting ordinary Vec retains exact native layout, ownership and drop.
+#[cfg(feature = "tensor")]
 pub(super) fn values<R: Representation>(length: usize) -> staged_compute::Result<Vec<R>> {
     if !registered::<R>() {
         return Err(staged_compute::Error::new(

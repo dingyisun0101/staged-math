@@ -85,3 +85,28 @@ The [release receipt](verification/registry-release.json) records exact commands
 registry checksums and enforced limits. All source, included Rustdoc guides and
 RealFFT's MIT notice were checked in the package inventory. See
 [releasing](RELEASING.md) for archive verification and publication order.
+
+## Resident-library-kernel boundary
+
+The physics–math boundary adds sixteen public-consumer contracts for coupled
+updates, all seventeen native representations, late joint binding, ordered and
+simultaneous reads, compact labels/wider counts, strict Real-to-Boolean decisions,
+moving spatial caches, sparse/reversed/compact storage, permanent alias bounds,
+ABI/write-once checks, lifecycle exclusion, allocation failure and independent
+checkpoint restoration. These are small correctness fixtures using project
+operation patterns; they are not a full project migration or scientific campaign.
+
+All twenty-one qualification commands passed on the final source: 506 combined
+CPU tests, 104 combined doctests, scalar-only checks, all ten feature builds,
+strict all-feature/CUDA Clippy and rustdoc, and the complete public API/effect,
+operation-route, layer/dependency and local-link audits. The inventories contain
+224 exports, 2,694 own signatures and 2,713 classified effect items; all 1,835
+previous typed completion routes remain. All nineteen frozen baseline assets
+still match their checksums. No historical producer or expectation was regenerated.
+
+The [compact receipt](verification/resident-kernel-boundary.json) records source
+and consumer-fixture hashes, exact commands and enforced 30% CPU/RAM limits.
+Peak charged memory was approximately 7.00 GiB under the nine-CPU-equivalent/8 GiB
+cap. Scheduling and admission were not changed. The native port uses existing
+mixed-mode coherence; custom CUDA lowering, real-device execution, performance
+measurements and complete physics/project migration remain outside this qualification.

@@ -475,7 +475,7 @@ pub(crate) fn failure(error: Error) -> staged_compute::Error {
 }
 
 /// Result bounds remain enforceable across explicit conversions and mixed domains.
-fn validate_bounds(
+pub(super) fn validate_bounds(
     context: &staged_compute::KernelContext<'_>,
     storage: &ResidentStorage,
     metadata: &ObjectMetadata,

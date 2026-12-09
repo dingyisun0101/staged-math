@@ -32,7 +32,7 @@ pub use input_schema::{
 };
 #[cfg(any(feature = "algorithms", feature = "structures"))]
 pub(crate) use live::with_object_state;
-pub(crate) use live::{CollectionOwner, materialize_collection};
+pub(crate) use live::{CollectionOwner, materialize_collection, materialize_collection_with_reads};
 pub(crate) use live::{
     MaterializationRole, ReadyObject, ensure_unmaterialized, materializable_role,
     materialize_object, observe_object,
@@ -50,4 +50,5 @@ pub use staged_compute::{
     ExecutionMode, ExecutionReport, ExecutionTarget, PlacementReport,
 };
 pub use state::{PreparedStateProgram, StateProgram, StateProgramInstance};
+pub(crate) use updates::UpdateKind;
 pub use updates::{Update, UpdatePlan, UpdateSequence};

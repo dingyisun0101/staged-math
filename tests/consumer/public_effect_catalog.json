@@ -1,34 +1,36 @@
 {
   "format": "staged-math.public-effects.v1",
   "scope": "all-feature exported items; own methods include generated overloads and compute re-exports; inherited MathematicalOperations methods inventoried once on their defining trait; standard blanket/num-complex methods delegated",
-  "source_catalog_sha256": "7362c3583c22a6792382ffbad28ae03c247611c9b5e3aec2501d82342d1becae",
-  "exported_items": 212,
-  "signatures_and_associated_items": 2659,
-  "classified": 2659,
+  "source_catalog_sha256": "8bfa0c463b0aa3662e5676ef530dc41d9b28860ee59d371fbc783ec93dc03a9d",
+  "exported_items": 224,
+  "signatures_and_associated_items": 2713,
+  "classified": 2713,
   "effect_counts": {
     "allocate_workspace_or_buffer": 6,
     "associated_metadata": 464,
     "capture_independent_observation": 49,
     "capture_preparation_or_io_plan": 82,
     "change_existing_receiver": 35,
-    "change_explicit_mutable_argument": 22,
+    "change_explicit_mutable_argument": 23,
     "complete_explicit_destination_operation": 1,
     "configure_pending_mathematical_operation": 1,
     "construct_descriptor_or_deferred_value": 117,
-    "construct_value_or_evaluate_native_capability": 422,
+    "construct_value_or_evaluate_native_capability": 424,
     "consume_and_transfer_or_convert": 24,
-    "consume_descriptor_request_or_value": 109,
+    "consume_descriptor_request_or_value": 110,
     "create_independent_instance": 17,
     "create_independent_result": 30,
+    "declare_kernel_dependency_or_binding": 3,
     "describe_mathematical_operation": 113,
     "describe_or_borrow_selected_access": 25,
     "evaluate_represented_value": 160,
     "explicit_domain_or_representation_conversion": 340,
     "external_io_or_synchronization": 1,
+    "fill_private_validated_kernel_result": 1,
     "initialize_existing_receiver": 20,
-    "inspect_existing_value_or_evaluate_readonly_request": 228,
-    "inspect_or_extract_value": 30,
-    "language_protocol": 334,
+    "inspect_existing_value_or_evaluate_readonly_request": 264,
+    "inspect_or_extract_value": 31,
+    "language_protocol": 343,
     "read_external_source": 1,
     "readonly_traversal_with_user_callback": 4,
     "serde_protocol": 24
@@ -601,6 +603,54 @@
     },
     {
       "item": "input/trait.EncodedRepresentation.html",
+      "declarations_and_data": 0
+    },
+    {
+      "item": "kernel/enum.Storage.html",
+      "declarations_and_data": 9
+    },
+    {
+      "item": "kernel/struct.HostAllocation.html",
+      "declarations_and_data": 0
+    },
+    {
+      "item": "kernel/struct.KernelArgument.html",
+      "declarations_and_data": 0
+    },
+    {
+      "item": "kernel/struct.KernelBinding.html",
+      "declarations_and_data": 0
+    },
+    {
+      "item": "kernel/struct.KernelContext.html",
+      "declarations_and_data": 0
+    },
+    {
+      "item": "kernel/struct.KernelInputs.html",
+      "declarations_and_data": 0
+    },
+    {
+      "item": "kernel/struct.KernelOutputs.html",
+      "declarations_and_data": 0
+    },
+    {
+      "item": "kernel/struct.KernelPort.html",
+      "declarations_and_data": 0
+    },
+    {
+      "item": "kernel/struct.KernelUpdate.html",
+      "declarations_and_data": 0
+    },
+    {
+      "item": "kernel/struct.KernelValues.html",
+      "declarations_and_data": 0
+    },
+    {
+      "item": "kernel/struct.PreparedKernel.html",
+      "declarations_and_data": 0
+    },
+    {
+      "item": "kernel/trait.KernelObject.html",
       "declarations_and_data": 0
     },
     {
@@ -8556,6 +8606,384 @@
       "signature": " :: fn encode_element(self, output: &mut [u8]) -> Result<()>",
       "effect": "change_explicit_mutable_argument",
       "returned_value": "unit_status_or_meaningful_receipt"
+    },
+    {
+      "item": "kernel/enum.Storage.html",
+      "member": "method.clone",
+      "signature": "impl Clone for Storage :: fn clone(&self) -> Storage",
+      "effect": "language_protocol",
+      "returned_value": "standard_trait_contract"
+    },
+    {
+      "item": "kernel/enum.Storage.html",
+      "member": "method.default",
+      "signature": "impl Default for Storage :: fn default() -> Storage",
+      "effect": "language_protocol",
+      "returned_value": "standard_trait_contract"
+    },
+    {
+      "item": "kernel/enum.Storage.html",
+      "member": "method.eq",
+      "signature": "impl PartialEq for Storage :: fn eq(&self, other: &Storage) -> bool",
+      "effect": "language_protocol",
+      "returned_value": "standard_trait_contract"
+    },
+    {
+      "item": "kernel/enum.Storage.html",
+      "member": "method.fmt",
+      "signature": "impl Debug for Storage :: fn fmt(&self, f: &mut Formatter<'_>) -> Result",
+      "effect": "language_protocol",
+      "returned_value": "standard_trait_contract"
+    },
+    {
+      "item": "kernel/enum.Storage.html",
+      "member": "method.name",
+      "signature": "impl Storage :: pub fn name(self) -> &'static str",
+      "effect": "inspect_or_extract_value",
+      "returned_value": "metadata_or_represented_value"
+    },
+    {
+      "item": "kernel/struct.HostAllocation.html",
+      "member": "method.byte_len",
+      "signature": "impl<T> HostAllocation<T> :: pub fn byte_len(&self) -> usize",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelArgument.html",
+      "member": "method.axes",
+      "signature": "impl KernelArgument :: pub fn axes(&self) -> &[Axis]",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelArgument.html",
+      "member": "method.clone",
+      "signature": "impl Clone for KernelArgument :: fn clone(&self) -> KernelArgument",
+      "effect": "language_protocol",
+      "returned_value": "standard_trait_contract"
+    },
+    {
+      "item": "kernel/struct.KernelArgument.html",
+      "member": "method.fmt",
+      "signature": "impl Debug for KernelArgument :: fn fmt(&self, f: &mut Formatter<'_>) -> Result",
+      "effect": "language_protocol",
+      "returned_value": "standard_trait_contract"
+    },
+    {
+      "item": "kernel/struct.KernelArgument.html",
+      "member": "method.has_representation",
+      "signature": "impl KernelArgument :: pub fn has_representation<R: Representation>(&self) -> bool",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelArgument.html",
+      "member": "method.integer_bounds",
+      "signature": "impl KernelArgument :: pub fn integer_bounds(&self) -> Option<&IntegerBounds>",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelArgument.html",
+      "member": "method.representation_name",
+      "signature": "impl KernelArgument :: pub fn representation_name(&self) -> &'static str",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelArgument.html",
+      "member": "method.storage",
+      "signature": "impl KernelArgument :: pub fn storage(&self) -> Storage",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelBinding.html",
+      "member": "method.argument",
+      "signature": "impl KernelBinding :: pub fn argument(&self, port: &KernelPort) -> Result<&KernelArgument>",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelContext.html",
+      "member": "method.allocate",
+      "signature": "impl<'a> KernelContext<'a> :: pub fn allocate(&self, bytes: usize) -> Result<Buffer, Error>",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelContext.html",
+      "member": "method.allocate_host",
+      "signature": "impl KernelContext<'_> :: pub fn allocate_host<T>( &self, bytes: usize, initialize: impl FnOnce() -> Result<T, Error>, ) -> Result<HostAllocation<T>, Error>",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelContext.html",
+      "member": "method.buffer_is_resident",
+      "signature": "impl KernelContext<'_> :: pub fn buffer_is_resident( &self, buffer: &Buffer, target: ExecutionTarget, ) -> Result<bool, Error>",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelContext.html",
+      "member": "method.complete_pending",
+      "signature": "impl<'a> KernelContext<'a> :: pub fn complete_pending(&self) -> Result<(), Error>",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelContext.html",
+      "member": "method.cpu_scope",
+      "signature": "impl KernelContext<'_> :: pub fn cpu_scope<'env, F, R>(&self, operation: F) -> Result<R, Error>where F: for<'scope> FnOnce(&'scope Scope<'scope, 'env>) -> R,",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelContext.html",
+      "member": "method.cuda_library_available",
+      "signature": "impl KernelContext<'_> :: pub fn cuda_library_available(&self, library: CudaLibrary) -> bool",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelContext.html",
+      "member": "method.edit_range",
+      "signature": "impl KernelContext<'_> :: pub fn edit_range<T>( &self, buffer: &Buffer, range: Range<usize>, edit: impl FnOnce(&mut [u8]) -> Result<T, Error>, ) -> Result<T, Error>",
+      "effect": "change_explicit_mutable_argument",
+      "returned_value": "unit_status_or_meaningful_receipt"
+    },
+    {
+      "item": "kernel/struct.KernelContext.html",
+      "member": "method.gpu_capabilities",
+      "signature": "impl KernelContext<'_> :: pub fn gpu_capabilities(&self) -> Option<DeviceCapabilities>",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelContext.html",
+      "member": "method.gpu_payload_limit",
+      "signature": "impl KernelContext<'_> :: pub fn gpu_payload_limit(&self) -> Option<usize>",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelContext.html",
+      "member": "method.host",
+      "signature": "impl KernelContext<'_> :: pub fn host<'value, T>( &self, allocation: &'value HostAllocation<T>, ) -> Result<&'value T, Error>",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelContext.html",
+      "member": "method.host_mut",
+      "signature": "impl KernelContext<'_> :: pub fn host_mut<'value, T>( &self, allocation: &'value mut HostAllocation<T>, ) -> Result<&'value mut T, Error>",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelContext.html",
+      "member": "method.launch",
+      "signature": "impl<'a> KernelContext<'a> :: pub unsafe fn launch( &self, inputs: &[&Buffer], outputs: &[&Buffer], launch: impl FnOnce(&Client, &[Handle], &[Handle]) -> Result<(), Error>, ) -> Result<(), Error>",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelContext.html",
+      "member": "method.launch_access",
+      "signature": "impl KernelContext<'_> :: pub unsafe fn launch_access( &self, accesses: &[BufferAccess<'_>], launch: impl FnOnce(&Client, &[Handle]) -> Result<(), Error>, ) -> Result<(), Error>",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelContext.html",
+      "member": "method.launch_cuda_access",
+      "signature": "impl KernelContext<'_> :: pub unsafe fn launch_cuda_access<T>( &self, accesses: &[BufferAccess<'_>], launch: impl FnOnce(&[u64], usize) -> Result<T, Error>, ) -> Result<T, Error>",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelContext.html",
+      "member": "method.on_cpu",
+      "signature": "impl KernelContext<'_> :: pub fn on_cpu<T>( &self, operation: impl FnOnce(&KernelContext<'_>) -> Result<T, Error>, ) -> Result<T, Error>",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelContext.html",
+      "member": "method.on_target",
+      "signature": "impl KernelContext<'_> :: pub fn on_target<T>( &self, target: ExecutionTarget, operation: impl FnOnce(&KernelContext<'_>) -> Result<T, Error>, ) -> Result<T, Error>",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelContext.html",
+      "member": "method.placement_for",
+      "signature": "impl KernelContext<'_> :: pub fn placement_for(&self, profile: ExecutionProfile) -> PlacementReport",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelContext.html",
+      "member": "method.read",
+      "signature": "impl<'a> KernelContext<'a> :: pub fn read(&self, buffer: &Buffer) -> Result<Vec<u8>, Error>",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelContext.html",
+      "member": "method.read_range",
+      "signature": "impl<'a> KernelContext<'a> :: pub fn read_range( &self, buffer: &Buffer, range: Range<usize>, ) -> Result<Vec<u8>, Error>",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelContext.html",
+      "member": "method.target",
+      "signature": "impl KernelContext<'_> :: pub fn target(&self) -> ExecutionTarget",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelContext.html",
+      "member": "method.upload",
+      "signature": "impl<'a> KernelContext<'a> :: pub fn upload(&self, bytes: &[u8]) -> Result<Buffer, Error>",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelContext.html",
+      "member": "method.write_range",
+      "signature": "impl KernelContext<'_> :: pub fn write_range( &self, buffer: &Buffer, offset: usize, bytes: &[u8], ) -> Result<(), Error>",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelInputs.html",
+      "member": "method.context",
+      "signature": "impl KernelInputs<'_> :: pub fn context(&self) -> &KernelContext<'_>",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelInputs.html",
+      "member": "method.read",
+      "signature": "impl KernelInputs<'_> :: pub fn read<R: Representation>( &self, port: &KernelPort, ) -> Result<KernelValues<'_, R>>",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelOutputs.html",
+      "member": "method.argument",
+      "signature": "impl KernelOutputs<'_> :: pub fn argument(&self, port: &KernelPort) -> Result<&KernelArgument>",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelOutputs.html",
+      "member": "method.write",
+      "signature": "impl KernelOutputs<'_> :: pub fn write<R: Representation>( &mut self, port: &KernelPort, fill: impl FnOnce(&mut [R]) -> Result<()>, ) -> Result<()>",
+      "effect": "fill_private_validated_kernel_result",
+      "returned_value": "unit_status_before_coupled_publication"
+    },
+    {
+      "item": "kernel/struct.KernelPort.html",
+      "member": "method.clone",
+      "signature": "impl Clone for KernelPort :: fn clone(&self) -> KernelPort",
+      "effect": "language_protocol",
+      "returned_value": "standard_trait_contract"
+    },
+    {
+      "item": "kernel/struct.KernelPort.html",
+      "member": "method.fmt",
+      "signature": "impl Debug for KernelPort :: fn fmt(&self, f: &mut Formatter<'_>) -> Result",
+      "effect": "language_protocol",
+      "returned_value": "standard_trait_contract"
+    },
+    {
+      "item": "kernel/struct.KernelUpdate.html",
+      "member": "method.declare",
+      "signature": "impl KernelUpdate :: pub fn declare(name: impl Into<String>) -> Result<Self>",
+      "effect": "construct_value_or_evaluate_native_capability",
+      "returned_value": "new_descriptor_or_native_value"
+    },
+    {
+      "item": "kernel/struct.KernelUpdate.html",
+      "member": "method.read",
+      "signature": "impl KernelUpdate :: pub fn read<O: KernelObject + ?Sized>(&mut self, object: &O) -> KernelPort",
+      "effect": "declare_kernel_dependency_or_binding",
+      "returned_value": "argument_capability_or_unit_status"
+    },
+    {
+      "item": "kernel/struct.KernelUpdate.html",
+      "member": "method.require_same_representation",
+      "signature": "impl KernelUpdate :: pub fn require_same_representation( &mut self, left: &KernelPort, right: &KernelPort, ) -> Result<()>",
+      "effect": "declare_kernel_dependency_or_binding",
+      "returned_value": "argument_capability_or_unit_status"
+    },
+    {
+      "item": "kernel/struct.KernelUpdate.html",
+      "member": "method.with_implementation",
+      "signature": "impl KernelUpdate :: pub fn with_implementation( self, prepare: impl Fn(&KernelBinding) -> Result<PreparedKernel> + Send + Sync + 'static, ) -> Result<Update>",
+      "effect": "consume_descriptor_request_or_value",
+      "returned_value": "replacement_descriptor_request_or_result"
+    },
+    {
+      "item": "kernel/struct.KernelUpdate.html",
+      "member": "method.write_result_to",
+      "signature": "impl KernelUpdate :: pub fn write_result_to<O: KernelObject + ?Sized>( &mut self, object: &mut O, ) -> KernelPort",
+      "effect": "declare_kernel_dependency_or_binding",
+      "returned_value": "argument_capability_or_unit_status"
+    },
+    {
+      "item": "kernel/struct.KernelValues.html",
+      "member": "method.contiguous_values",
+      "signature": "impl<R: Representation> KernelValues<'_, R> :: pub fn contiguous_values(&self) -> Option<&[R]>",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelValues.html",
+      "member": "method.get",
+      "signature": "impl<R: Representation> KernelValues<'_, R> :: pub fn get(&self, ordinal: usize) -> Result<R>",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelValues.html",
+      "member": "method.is_empty",
+      "signature": "impl<R: Representation> KernelValues<'_, R> :: pub fn is_empty(&self) -> bool",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelValues.html",
+      "member": "method.iter",
+      "signature": "impl<R: Representation> KernelValues<'_, R> :: pub fn iter(&self) -> impl ExactSizeIterator<Item = R> + '_",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.KernelValues.html",
+      "member": "method.len",
+      "signature": "impl<R: Representation> KernelValues<'_, R> :: pub fn len(&self) -> usize",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "kernel/struct.PreparedKernel.html",
+      "member": "method.clone",
+      "signature": "impl Clone for PreparedKernel :: fn clone(&self) -> PreparedKernel",
+      "effect": "language_protocol",
+      "returned_value": "standard_trait_contract"
+    },
+    {
+      "item": "kernel/struct.PreparedKernel.html",
+      "member": "method.new",
+      "signature": "impl PreparedKernel :: pub fn new<F, K>(initialize: F) -> Selfwhere F: Fn(&KernelInputs<'_>) -> Result<K> + Send + Sync + 'static, K: FnMut(&KernelInputs<'_>, &mut KernelOutputs<'_>) -> Result<()> + Send + 'static,",
+      "effect": "construct_value_or_evaluate_native_capability",
+      "returned_value": "new_descriptor_or_native_value"
     },
     {
       "item": "scalar/struct.ComplexValue.html",

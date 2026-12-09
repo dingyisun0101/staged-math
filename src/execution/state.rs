@@ -131,10 +131,15 @@ impl StateProgram {
             roots.extend(self.transition.retained.iter().cloned());
             roots
         };
-        super::materialize_collection(&self.materialized, &roots, || {
-            self.prepare(context)
-                .and_then(|prepared| prepared.instantiate())
-        })
+        super::materialize_collection_with_reads(
+            &self.materialized,
+            &roots,
+            &self.transition.kernel_reads(),
+            || {
+                self.prepare(context)
+                    .and_then(|prepared| prepared.instantiate())
+            },
+        )
     }
 }
 

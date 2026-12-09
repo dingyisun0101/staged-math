@@ -1,0 +1,298 @@
+{
+  "format": "staged-math.resident-kernel-boundary.v1",
+  "date_utc": "2026-12-09T01:13:07.757668+00:00",
+  "base_revision": "44ddd777587b3f2971436bc2273250bbf04b9f4d",
+  "branch": "codex/physics-math-boundary",
+  "source_sha256": "3e02e93ecd877254c2d40f9adffdf6b42b4c86bf6bcd4b2dd0da2ce443bb5174",
+  "source_sha256_method": "SHA256 of compact sorted JSON mapping repository-relative src/**/*.rs paths to SHA256 bytes; excludes tests/docs/generated inventories",
+  "scope": "physics-math resident-kernel boundary only; no compute resource, scheduler, physics model, downstream manifest or numerical dependency changes",
+  "qualification": [
+    {
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--workspace",
+        "--features",
+        "cpu,sparse,serde,structures,algorithms,formulations,transforms,random-streams"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--no-default-features"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "staged-math-consumer",
+        "--no-default-features",
+        "--features",
+        "scalar-cpu",
+        "--test",
+        "scalar_sources"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--no-default-features",
+        "--features",
+        "deferred"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--no-default-features",
+        "--features",
+        "tensor"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--no-default-features",
+        "--features",
+        "cpu"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--no-default-features",
+        "--features",
+        "sparse"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--no-default-features",
+        "--features",
+        "serde"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--no-default-features",
+        "--features",
+        "structures"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--no-default-features",
+        "--features",
+        "algorithms"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--no-default-features",
+        "--features",
+        "formulations"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--no-default-features",
+        "--features",
+        "transforms"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--no-default-features",
+        "--features",
+        "random-streams"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "--workspace",
+        "--all-features",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "doc",
+        "--locked",
+        "-p",
+        "staged-math",
+        "--all-features",
+        "--no-deps"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/home/acht/micromamba/bin/python3",
+        "tools/audit_public_api.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/home/acht/micromamba/bin/python3",
+        "tools/audit_effects.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/home/acht/micromamba/bin/python3",
+        "tools/audit_operation_completion.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/home/acht/micromamba/bin/python3",
+        "tools/check_boundaries.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/home/acht/micromamba/bin/python3",
+        "tools/check_docs.py"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "checks": {
+    "unique_cpu_tests": 506,
+    "combined_doctests": 104,
+    "resident_kernel_contracts": 16,
+    "independent_feature_builds": 10,
+    "scalar_only_unit_tests": 20,
+    "scalar_only_doctests": 43,
+    "scalar_execution_fixture_tests": 6,
+    "public_exports": 224,
+    "public_own_signatures": 2694,
+    "classified_effect_items": 2713,
+    "typed_operation_completion_routes": 1835,
+    "all_19_frozen_baseline_assets_match_manifest": true
+  },
+  "resource_limits": {
+    "resource_fraction": 0.3,
+    "allowed_cpus": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "cpu_equivalents": 9,
+    "memory_limit_bytes": 8589934592,
+    "verified": {
+      "cpu.max": [
+        900000,
+        100000
+      ],
+      "memory.max": 8589934592,
+      "cgroup": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/staged-verification-20261209T010850242453Z.scope"
+    },
+    "usage": {
+      "cpu.stat": "usage_usec 215646110\nuser_usec 175163906\nsystem_usec 40482204\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 1991\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0",
+      "memory.peak": "7518441472",
+      "memory.events": "low 0\nhigh 6007\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0"
+    },
+    "exit_code": 0
+  },
+  "limits": [
+    "Custom kernels use native CPU execution in CPU or mixed mode; no custom CUDA lowering or real-device execution was qualified.",
+    "No production-project cutover, performance benchmark or stress campaign was run.",
+    "Provider equations, integer intermediates, payload declarations and hidden external effects remain trusted library responsibilities; authoritative state must use declared mathematical owners."
+  ],
+  "consumer_fixture_sha256": "6b308f6aed0c49758b8f1a510f90f57ca6e08d2a9f99ff070873264ee4228177"
+}

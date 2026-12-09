@@ -197,8 +197,10 @@ fn shared_late_source_does_not_alias_distinct_declared_owners() {
             .unwrap(),
     ];
     let update = crate::execution::Update {
-        destination: CapturedObject::new(first),
-        values: CapturedObject::new(native(99_i16)),
+        kind: crate::execution::UpdateKind::Assignment {
+            destination: CapturedObject::new(first),
+            values: CapturedObject::new(native(99_i16)),
+        },
     };
     let plan = crate::execution::UpdatePlan::ordered((update,));
     let prepared = super::prepare_retained(&roots, &plan, &context).unwrap();

@@ -176,6 +176,7 @@ macro_rules! ranked_container {
 
 
         }
+        impl crate::kernel::KernelObject for $definition {}
 
         /// Reusable preparation with the container's order and numerical bindings fixed.
         #[repr(transparent)]

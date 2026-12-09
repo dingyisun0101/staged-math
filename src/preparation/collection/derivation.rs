@@ -99,6 +99,9 @@ pub(crate) fn convert_roots<R: Representation>(
                 })
             })
             .collect::<staged_compute::Result<Vec<_>>>()?;
-        Ok(ResidentObjects { values })
+        Ok(ResidentObjects {
+            values,
+            kernels: Vec::new(),
+        })
     })
 }

@@ -9,7 +9,7 @@ The [tutorial](TUTORIAL.md) explains each family and links runnable specialist
 lessons; [coverage](COVERAGE.md) states actual support. Build `cargo doc` to
 read the complete signatures, trait bounds and per-method contracts.
 
-Public modules: `algorithm`, `domain`, `execution`, `formulation`, `initialization`, `input`, `prelude`, `scalar`, `serialization`, `structure`, `tensor`.
+Public modules: `algorithm`, `domain`, `execution`, `formulation`, `initialization`, `input`, `kernel`, `prelude`, `scalar`, `serialization`, `structure`, `tensor`.
 
 Standard Rust trait implementations follow their standard contracts.
 `ComplexValue` delegates its native interoperability API to num-complex;
@@ -159,6 +159,18 @@ our checked numerical capability implementations are inventoried here.
 | `input::EncodedInput` | [9. Observation, sparse traversal and persistence](TUTORIAL.md#9-observation-sparse-traversal-and-persistence) | `clone`, `convert_as`, `convert_exact_as`, `define`, `define_operand`, `fmt`, `from`, `is_empty`, `len` |
 | `input::EncodedObject` | [9. Observation, sparse traversal and persistence](TUTORIAL.md#9-observation-sparse-traversal-and-persistence) | `axes`, `clone`, `compact_storage`, `convert_as`, `convert_exact_as`, `define`, `define_operand`, `deserialize`, `encoded_bytes`, `fmt`, `from`, `from_compact_parts`, `from_parts`, `from_sparse_parts`, `integer_bounds`, `is_sparse`, `schema_version`, `serialize`, `source_representation` |
 | `input::EncodedRepresentation` | [9. Observation, sparse traversal and persistence](TUTORIAL.md#9-observation-sparse-traversal-and-persistence) | `ELEMENT_BYTES`, `decode_element`, `encode_element` |
+| `kernel::Storage` | [18. Resident kernels for physical libraries](TUTORIAL.md#18-resident-kernels-for-physical-libraries) | `Antisymmetric`, `Dense`, `Diagonal`, `LowerTriangular`, `Sparse`, `StrictLowerTriangular`, `StrictUpperTriangular`, `Symmetric`, `UpperTriangular`, `clone`, `default`, `eq`, `fmt`, `name` |
+| `kernel::HostAllocation` | [18. Resident kernels for physical libraries](TUTORIAL.md#18-resident-kernels-for-physical-libraries) | `byte_len` |
+| `kernel::KernelArgument` | [18. Resident kernels for physical libraries](TUTORIAL.md#18-resident-kernels-for-physical-libraries) | `axes`, `clone`, `fmt`, `has_representation`, `integer_bounds`, `representation_name`, `storage` |
+| `kernel::KernelBinding` | [18. Resident kernels for physical libraries](TUTORIAL.md#18-resident-kernels-for-physical-libraries) | `argument` |
+| `kernel::KernelContext` | [18. Resident kernels for physical libraries](TUTORIAL.md#18-resident-kernels-for-physical-libraries) | `allocate`, `allocate_host`, `buffer_is_resident`, `complete_pending`, `cpu_scope`, `cuda_library_available`, `edit_range`, `gpu_capabilities`, `gpu_payload_limit`, `host`, `host_mut`, `launch`, `launch_access`, `launch_cuda_access`, `on_cpu`, `on_target`, `placement_for`, `read`, `read_range`, `target`, `upload`, `write_range` |
+| `kernel::KernelInputs` | [18. Resident kernels for physical libraries](TUTORIAL.md#18-resident-kernels-for-physical-libraries) | `context`, `read` |
+| `kernel::KernelOutputs` | [18. Resident kernels for physical libraries](TUTORIAL.md#18-resident-kernels-for-physical-libraries) | `argument`, `write` |
+| `kernel::KernelPort` | [18. Resident kernels for physical libraries](TUTORIAL.md#18-resident-kernels-for-physical-libraries) | `clone`, `fmt` |
+| `kernel::KernelUpdate` | [18. Resident kernels for physical libraries](TUTORIAL.md#18-resident-kernels-for-physical-libraries) | `declare`, `read`, `require_same_representation`, `with_implementation`, `write_result_to` |
+| `kernel::KernelValues` | [18. Resident kernels for physical libraries](TUTORIAL.md#18-resident-kernels-for-physical-libraries) | `contiguous_values`, `get`, `is_empty`, `iter`, `len` |
+| `kernel::PreparedKernel` | [18. Resident kernels for physical libraries](TUTORIAL.md#18-resident-kernels-for-physical-libraries) | `clone`, `new` |
+| `kernel::KernelObject` | [18. Resident kernels for physical libraries](TUTORIAL.md#18-resident-kernels-for-physical-libraries) | Marker, role bound, free function, macro or constant; see its public rustdoc contract. |
 | `integer` | [3. Definitions, initializers and source data](TUTORIAL.md#3-definitions-initializers-and-source-data) | Marker, role bound, free function, macro or constant; see its public rustdoc contract. |
 | `real` | [3. Definitions, initializers and source data](TUTORIAL.md#3-definitions-initializers-and-source-data) | Marker, role bound, free function, macro or constant; see its public rustdoc contract. |
 | `scalar::ComplexValue` | [2. Scalar-only programs](TUTORIAL.md#2-scalar-only-programs) | `Domain`, `ELEMENT_BYTES`, `Output`, `Real`, `addition`, `additive_identity`, `conjugation`, `convert_explicitly`, `decode_element`, `define`, `division`, `embed`, `embed_in_domain`, `encode_element`, `ieee_addition`, `ieee_conjugation`, `ieee_division`, `ieee_multiplication`, `ieee_negation`, `ieee_square_root`, `ieee_subtraction`, `im`, `magnitude`, `multiplication`, `multiplicative_identity`, `negation`, `re`, `square_root`, `subtraction`, `validate`, `validate_ieee` |

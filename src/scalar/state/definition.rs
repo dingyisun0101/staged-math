@@ -135,6 +135,7 @@ impl crate::execution::object::NumericalObservation for Scalar {
 impl crate::execution::MathematicalObject for Scalar {
     type Observation = ScalarObservation;
 }
+impl crate::kernel::KernelObject for Scalar {}
 impl crate::execution::InitializableObject for Scalar {
     type InitialValues = Self;
 }

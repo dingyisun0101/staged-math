@@ -27,6 +27,8 @@ pub mod initialization;
 #[cfg(feature = "deferred")]
 pub mod input;
 #[cfg(feature = "deferred")]
+pub mod kernel;
+#[cfg(feature = "deferred")]
 mod object;
 #[cfg(feature = "deferred")]
 mod preparation;

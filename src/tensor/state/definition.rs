@@ -199,6 +199,7 @@ impl crate::execution::object::NumericalObservation for crate::tensor::Tensor {
 impl crate::execution::MathematicalObject for crate::tensor::Tensor {
     type Observation = TensorObservation;
 }
+impl crate::kernel::KernelObject for crate::tensor::Tensor {}
 impl ReadyTensorView<'_> {
     /// Copies only this region into an independent host observation.
     pub fn observe(&self) -> Result<TensorObservation> {

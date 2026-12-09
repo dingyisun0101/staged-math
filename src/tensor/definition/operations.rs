@@ -812,8 +812,10 @@ impl From<TensorUpdate> for crate::execution::Update {
     fn from(update: TensorUpdate) -> Self {
         use crate::execution::object::Sealed;
         Self {
-            destination: update.destination.capture(),
-            values: update.values.capture(),
+            kind: crate::execution::UpdateKind::Assignment {
+                destination: update.destination.capture(),
+                values: update.values.capture(),
+            },
         }
     }
 }

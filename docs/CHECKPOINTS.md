@@ -61,3 +61,10 @@ checkpoint envelope. Mathematical transitions do not impose a physical timestep.
 The application/Workflow owns files, atomic replacement, receipts, scientific
 schema migration and checkpoint selection. No scheduler or persistence service
 is added to the math crate.
+
+Resident library kernels use the same canonical owners and program revision.
+Their per-run factories are called after restored values are available, rebuilding
+only derived caches. Kernel code, physical parameters and any changed scientific
+meaning must be covered by the program revision. Authoritative clocks, RNG
+coordinates and mutable topology must be declared objects; hidden closure state
+is not checkpointed. See [resident kernels](RESIDENT-KERNELS.md).

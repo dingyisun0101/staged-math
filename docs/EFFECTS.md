@@ -159,3 +159,10 @@ The [crate-wide effect audit](../tools/audit_effects.py) records the reviewed fa
 the complete generated signature ledger. The [declaration contract](DECLARATION.md)
 owns initializer identity and numerical binding rules; the numerical and
 ownership guides retain the operation-specific failure guarantees.
+
+The library-author [resident-kernel interface](RESIDENT-KERNELS.md) distinguishes
+declaring argument dependencies from filling private numerical results.
+`KernelUpdate::read` and `write_result_to` modify the declaration and return a
+port capability; they perform no numerical access. `KernelOutputs::write` fills
+a prevalidated private result, while the ordinary retained plan owns publication
+of the complete coupled update. The effect inventory records these separately.

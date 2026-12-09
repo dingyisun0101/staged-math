@@ -41,6 +41,15 @@ pub(super) fn bind_with_equalities(
     equalities: &[(CapturedObject, CapturedObject)],
     force_general: bool,
 ) -> Result<BoundGraph> {
+    bind_with_constraints(roots, equalities, &[], force_general)
+}
+/// Representation relationships do not imply equality of logical argument axes.
+pub(super) fn bind_with_constraints(
+    roots: &[CapturedObject],
+    equalities: &[(CapturedObject, CapturedObject)],
+    representations: &[(CapturedObject, CapturedObject)],
+    force_general: bool,
+) -> Result<BoundGraph> {
     let configuration = crate::object::configuration_snapshot();
     if roots.is_empty() {
         return Err(Error::new(
@@ -52,7 +61,7 @@ pub(super) fn bind_with_equalities(
     for root in roots {
         root.install_sources(&mut collector)?;
     }
-    for (destination, values) in equalities {
+    for (destination, values) in equalities.iter().chain(representations) {
         destination.install_sources(&mut collector)?;
         values.install_sources(&mut collector)?;
     }
@@ -66,10 +75,13 @@ pub(super) fn bind_with_equalities(
     }
     let constraints = equalities
         .iter()
-        .map(|(destination, values)| {
+        .map(|pair| (pair, true))
+        .chain(representations.iter().map(|pair| (pair, false)))
+        .map(|((destination, values), matching_axes)| {
             Ok((
                 destination.gather(&mut collector)?,
                 values.gather(&mut collector)?,
+                matching_axes,
             ))
         })
         .collect::<Result<Vec<_>>>()?;
@@ -90,11 +102,13 @@ pub(super) fn bind_with_equalities(
             parents[left.max(right)] = left.min(right);
         }
     }
-    for (destination, values) in constraints {
-        crate::domain::compatible_axes(
-            &instructions[destination].axes,
-            &instructions[values].axes,
-        )?;
+    for (destination, values, matching_axes) in constraints {
+        if matching_axes {
+            crate::domain::compatible_axes(
+                &instructions[destination].axes,
+                &instructions[values].axes,
+            )?;
+        }
         let left = representative(&mut parents, destination);
         let right = representative(&mut parents, values);
         parents[left.max(right)] = left.min(right);

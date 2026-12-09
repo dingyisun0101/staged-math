@@ -3426,6 +3426,261 @@
         ]
       }
     },
+    "kernel/enum.Storage.html": {
+      "chapter": "18. Resident kernels for physical libraries",
+      "declaration": "pub enum Storage { Dense, Sparse, Diagonal, UpperTriangular, StrictUpperTriangular, LowerTriangular, StrictLowerTriangular, Symmetric, Antisymmetric, }",
+      "fields_and_variants": [
+        "variant.Antisymmetric",
+        "variant.Dense",
+        "variant.Diagonal",
+        "variant.LowerTriangular",
+        "variant.Sparse",
+        "variant.StrictLowerTriangular",
+        "variant.StrictUpperTriangular",
+        "variant.Symmetric",
+        "variant.UpperTriangular"
+      ],
+      "methods": {
+        "method.clone": [
+          "impl Clone for Storage :: fn clone(&self) -> Storage"
+        ],
+        "method.default": [
+          "impl Default for Storage :: fn default() -> Storage"
+        ],
+        "method.eq": [
+          "impl PartialEq for Storage :: fn eq(&self, other: &Storage) -> bool"
+        ],
+        "method.fmt": [
+          "impl Debug for Storage :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
+        ],
+        "method.name": [
+          "impl Storage :: pub fn name(self) -> &'static str"
+        ]
+      }
+    },
+    "kernel/struct.HostAllocation.html": {
+      "chapter": "18. Resident kernels for physical libraries",
+      "declaration": "pub struct HostAllocation<T> { /* private fields */ }",
+      "fields_and_variants": [],
+      "methods": {
+        "method.byte_len": [
+          "impl<T> HostAllocation<T> :: pub fn byte_len(&self) -> usize"
+        ]
+      }
+    },
+    "kernel/struct.KernelArgument.html": {
+      "chapter": "18. Resident kernels for physical libraries",
+      "declaration": "pub struct KernelArgument { /* private fields */ }",
+      "fields_and_variants": [],
+      "methods": {
+        "method.axes": [
+          "impl KernelArgument :: pub fn axes(&self) -> &[Axis]"
+        ],
+        "method.clone": [
+          "impl Clone for KernelArgument :: fn clone(&self) -> KernelArgument"
+        ],
+        "method.fmt": [
+          "impl Debug for KernelArgument :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
+        ],
+        "method.has_representation": [
+          "impl KernelArgument :: pub fn has_representation<R: Representation>(&self) -> bool"
+        ],
+        "method.integer_bounds": [
+          "impl KernelArgument :: pub fn integer_bounds(&self) -> Option<&IntegerBounds>"
+        ],
+        "method.representation_name": [
+          "impl KernelArgument :: pub fn representation_name(&self) -> &'static str"
+        ],
+        "method.storage": [
+          "impl KernelArgument :: pub fn storage(&self) -> Storage"
+        ]
+      }
+    },
+    "kernel/struct.KernelBinding.html": {
+      "chapter": "18. Resident kernels for physical libraries",
+      "declaration": "pub struct KernelBinding { /* private fields */ }",
+      "fields_and_variants": [],
+      "methods": {
+        "method.argument": [
+          "impl KernelBinding :: pub fn argument(&self, port: &KernelPort) -> Result<&KernelArgument>"
+        ]
+      }
+    },
+    "kernel/struct.KernelContext.html": {
+      "chapter": "18. Resident kernels for physical libraries",
+      "declaration": "pub struct KernelContext<'a> { /* private fields */ }",
+      "fields_and_variants": [],
+      "methods": {
+        "method.allocate": [
+          "impl<'a> KernelContext<'a> :: pub fn allocate(&self, bytes: usize) -> Result<Buffer, Error>"
+        ],
+        "method.allocate_host": [
+          "impl KernelContext<'_> :: pub fn allocate_host<T>( &self, bytes: usize, initialize: impl FnOnce() -> Result<T, Error>, ) -> Result<HostAllocation<T>, Error>"
+        ],
+        "method.buffer_is_resident": [
+          "impl KernelContext<'_> :: pub fn buffer_is_resident( &self, buffer: &Buffer, target: ExecutionTarget, ) -> Result<bool, Error>"
+        ],
+        "method.complete_pending": [
+          "impl<'a> KernelContext<'a> :: pub fn complete_pending(&self) -> Result<(), Error>"
+        ],
+        "method.cpu_scope": [
+          "impl KernelContext<'_> :: pub fn cpu_scope<'env, F, R>(&self, operation: F) -> Result<R, Error>where F: for<'scope> FnOnce(&'scope Scope<'scope, 'env>) -> R,"
+        ],
+        "method.cuda_library_available": [
+          "impl KernelContext<'_> :: pub fn cuda_library_available(&self, library: CudaLibrary) -> bool"
+        ],
+        "method.edit_range": [
+          "impl KernelContext<'_> :: pub fn edit_range<T>( &self, buffer: &Buffer, range: Range<usize>, edit: impl FnOnce(&mut [u8]) -> Result<T, Error>, ) -> Result<T, Error>"
+        ],
+        "method.gpu_capabilities": [
+          "impl KernelContext<'_> :: pub fn gpu_capabilities(&self) -> Option<DeviceCapabilities>"
+        ],
+        "method.gpu_payload_limit": [
+          "impl KernelContext<'_> :: pub fn gpu_payload_limit(&self) -> Option<usize>"
+        ],
+        "method.host": [
+          "impl KernelContext<'_> :: pub fn host<'value, T>( &self, allocation: &'value HostAllocation<T>, ) -> Result<&'value T, Error>"
+        ],
+        "method.host_mut": [
+          "impl KernelContext<'_> :: pub fn host_mut<'value, T>( &self, allocation: &'value mut HostAllocation<T>, ) -> Result<&'value mut T, Error>"
+        ],
+        "method.launch": [
+          "impl<'a> KernelContext<'a> :: pub unsafe fn launch( &self, inputs: &[&Buffer], outputs: &[&Buffer], launch: impl FnOnce(&Client, &[Handle], &[Handle]) -> Result<(), Error>, ) -> Result<(), Error>"
+        ],
+        "method.launch_access": [
+          "impl KernelContext<'_> :: pub unsafe fn launch_access( &self, accesses: &[BufferAccess<'_>], launch: impl FnOnce(&Client, &[Handle]) -> Result<(), Error>, ) -> Result<(), Error>"
+        ],
+        "method.launch_cuda_access": [
+          "impl KernelContext<'_> :: pub unsafe fn launch_cuda_access<T>( &self, accesses: &[BufferAccess<'_>], launch: impl FnOnce(&[u64], usize) -> Result<T, Error>, ) -> Result<T, Error>"
+        ],
+        "method.on_cpu": [
+          "impl KernelContext<'_> :: pub fn on_cpu<T>( &self, operation: impl FnOnce(&KernelContext<'_>) -> Result<T, Error>, ) -> Result<T, Error>"
+        ],
+        "method.on_target": [
+          "impl KernelContext<'_> :: pub fn on_target<T>( &self, target: ExecutionTarget, operation: impl FnOnce(&KernelContext<'_>) -> Result<T, Error>, ) -> Result<T, Error>"
+        ],
+        "method.placement_for": [
+          "impl KernelContext<'_> :: pub fn placement_for(&self, profile: ExecutionProfile) -> PlacementReport"
+        ],
+        "method.read": [
+          "impl<'a> KernelContext<'a> :: pub fn read(&self, buffer: &Buffer) -> Result<Vec<u8>, Error>"
+        ],
+        "method.read_range": [
+          "impl<'a> KernelContext<'a> :: pub fn read_range( &self, buffer: &Buffer, range: Range<usize>, ) -> Result<Vec<u8>, Error>"
+        ],
+        "method.target": [
+          "impl KernelContext<'_> :: pub fn target(&self) -> ExecutionTarget"
+        ],
+        "method.upload": [
+          "impl<'a> KernelContext<'a> :: pub fn upload(&self, bytes: &[u8]) -> Result<Buffer, Error>"
+        ],
+        "method.write_range": [
+          "impl KernelContext<'_> :: pub fn write_range( &self, buffer: &Buffer, offset: usize, bytes: &[u8], ) -> Result<(), Error>"
+        ]
+      }
+    },
+    "kernel/struct.KernelInputs.html": {
+      "chapter": "18. Resident kernels for physical libraries",
+      "declaration": "pub struct KernelInputs<'scope> { /* private fields */ }",
+      "fields_and_variants": [],
+      "methods": {
+        "method.context": [
+          "impl KernelInputs<'_> :: pub fn context(&self) -> &KernelContext<'_>"
+        ],
+        "method.read": [
+          "impl KernelInputs<'_> :: pub fn read<R: Representation>( &self, port: &KernelPort, ) -> Result<KernelValues<'_, R>>"
+        ]
+      }
+    },
+    "kernel/struct.KernelOutputs.html": {
+      "chapter": "18. Resident kernels for physical libraries",
+      "declaration": "pub struct KernelOutputs<'scope> { /* private fields */ }",
+      "fields_and_variants": [],
+      "methods": {
+        "method.argument": [
+          "impl KernelOutputs<'_> :: pub fn argument(&self, port: &KernelPort) -> Result<&KernelArgument>"
+        ],
+        "method.write": [
+          "impl KernelOutputs<'_> :: pub fn write<R: Representation>( &mut self, port: &KernelPort, fill: impl FnOnce(&mut [R]) -> Result<()>, ) -> Result<()>"
+        ]
+      }
+    },
+    "kernel/struct.KernelPort.html": {
+      "chapter": "18. Resident kernels for physical libraries",
+      "declaration": "pub struct KernelPort { /* private fields */ }",
+      "fields_and_variants": [],
+      "methods": {
+        "method.clone": [
+          "impl Clone for KernelPort :: fn clone(&self) -> KernelPort"
+        ],
+        "method.fmt": [
+          "impl Debug for KernelPort :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
+        ]
+      }
+    },
+    "kernel/struct.KernelUpdate.html": {
+      "chapter": "18. Resident kernels for physical libraries",
+      "declaration": "pub struct KernelUpdate { /* private fields */ }",
+      "fields_and_variants": [],
+      "methods": {
+        "method.declare": [
+          "impl KernelUpdate :: pub fn declare(name: impl Into<String>) -> Result<Self>"
+        ],
+        "method.read": [
+          "impl KernelUpdate :: pub fn read<O: KernelObject + ?Sized>(&mut self, object: &O) -> KernelPort"
+        ],
+        "method.require_same_representation": [
+          "impl KernelUpdate :: pub fn require_same_representation( &mut self, left: &KernelPort, right: &KernelPort, ) -> Result<()>"
+        ],
+        "method.with_implementation": [
+          "impl KernelUpdate :: pub fn with_implementation( self, prepare: impl Fn(&KernelBinding) -> Result<PreparedKernel> + Send + Sync + 'static, ) -> Result<Update>"
+        ],
+        "method.write_result_to": [
+          "impl KernelUpdate :: pub fn write_result_to<O: KernelObject + ?Sized>( &mut self, object: &mut O, ) -> KernelPort"
+        ]
+      }
+    },
+    "kernel/struct.KernelValues.html": {
+      "chapter": "18. Resident kernels for physical libraries",
+      "declaration": "pub struct KernelValues<'scope, R: Representation> { /* private fields */ }",
+      "fields_and_variants": [],
+      "methods": {
+        "method.contiguous_values": [
+          "impl<R: Representation> KernelValues<'_, R> :: pub fn contiguous_values(&self) -> Option<&[R]>"
+        ],
+        "method.get": [
+          "impl<R: Representation> KernelValues<'_, R> :: pub fn get(&self, ordinal: usize) -> Result<R>"
+        ],
+        "method.is_empty": [
+          "impl<R: Representation> KernelValues<'_, R> :: pub fn is_empty(&self) -> bool"
+        ],
+        "method.iter": [
+          "impl<R: Representation> KernelValues<'_, R> :: pub fn iter(&self) -> impl ExactSizeIterator<Item = R> + '_"
+        ],
+        "method.len": [
+          "impl<R: Representation> KernelValues<'_, R> :: pub fn len(&self) -> usize"
+        ]
+      }
+    },
+    "kernel/struct.PreparedKernel.html": {
+      "chapter": "18. Resident kernels for physical libraries",
+      "declaration": "pub struct PreparedKernel { /* private fields */ }",
+      "fields_and_variants": [],
+      "methods": {
+        "method.clone": [
+          "impl Clone for PreparedKernel :: fn clone(&self) -> PreparedKernel"
+        ],
+        "method.new": [
+          "impl PreparedKernel :: pub fn new<F, K>(initialize: F) -> Selfwhere F: Fn(&KernelInputs<'_>) -> Result<K> + Send + Sync + 'static, K: FnMut(&KernelInputs<'_>, &mut KernelOutputs<'_>) -> Result<()> + Send + 'static,"
+        ]
+      }
+    },
+    "kernel/trait.KernelObject.html": {
+      "chapter": "18. Resident kernels for physical libraries",
+      "declaration": "pub trait KernelObject: MathematicalObject { }",
+      "fields_and_variants": [],
+      "methods": {}
+    },
     "macro.integer.html": {
       "chapter": "3. Definitions, initializers and source data",
       "declaration": "macro_rules! integer { ([$($entry:tt)*]) => { ... }; ($value:literal) => { ... }; }",
@@ -6779,6 +7034,7 @@
     "formulation",
     "initialization",
     "input",
+    "kernel",
     "prelude",
     "scalar",
     "serialization",

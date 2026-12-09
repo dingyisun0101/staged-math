@@ -4,16 +4,26 @@ use crate::{execution::object::Sealed, preparation::CapturedObject};
 #[must_use = "include this update in an UpdatePlan"]
 #[derive(Clone)]
 pub struct Update {
-    /// Existing mathematical destination, including its alias mapping.
-    pub(crate) destination: CapturedObject,
-    /// Deferred values evaluated against the transition's declared read state.
-    pub(crate) values: CapturedObject,
+    pub(crate) kind: UpdateKind,
+}
+/// Ordinary assignments and coupled library kernels share one effect ordering.
+#[derive(Clone)]
+pub(crate) enum UpdateKind {
+    /// Existing destination and deferred values, including regular aliases.
+    Assignment {
+        destination: CapturedObject,
+        values: CapturedObject,
+    },
+    /// Multiple independently represented results of one native operation.
+    Kernel(crate::kernel::definition::KernelDefinition),
 }
 impl From<crate::scalar::ScalarUpdate> for Update {
     fn from(update: crate::scalar::ScalarUpdate) -> Self {
         Self {
-            destination: update.destination().capture(),
-            values: update.values().capture(),
+            kind: UpdateKind::Assignment {
+                destination: update.destination().capture(),
+                values: update.values().capture(),
+            },
         }
     }
 }
@@ -79,12 +89,34 @@ impl UpdatePlan {
         self.collection().prepare_from(sources, context)
     }
 
+    /// Captures non-DAG kernel reads for ordinary in-place lifecycle exclusion.
+    pub(super) fn kernel_reads(&self) -> Vec<CapturedObject> {
+        self.updates
+            .iter()
+            .flat_map(|update| match &update.kind {
+                UpdateKind::Kernel(kernel) => kernel.inputs.iter(),
+                UpdateKind::Assignment { .. } => [].iter(),
+            })
+            .cloned()
+            .collect()
+    }
+
     /// Owner capture is shared by ordinary and late-source preparation paths.
     pub(super) fn collection(&self) -> super::StateProgram {
         let mut roots = Vec::with_capacity(self.updates.len() * 2);
         for update in &self.updates {
-            roots.push(update.destination.owner());
-            roots.push(update.destination.clone());
+            match &update.kind {
+                UpdateKind::Assignment { destination, .. } => {
+                    roots.push(destination.owner());
+                    roots.push(destination.clone());
+                }
+                UpdateKind::Kernel(kernel) => {
+                    for destination in &kernel.outputs {
+                        roots.push(destination.owner());
+                        roots.push(destination.clone());
+                    }
+                }
+            }
         }
         super::StateProgram {
             materialized: Default::default(),
@@ -160,10 +192,15 @@ impl UpdatePlan {
             roots.extend(self.retained.iter().cloned());
             roots
         };
-        super::materialize_collection(&self.materialized, &roots, || {
-            self.prepare(context)
-                .and_then(|prepared| prepared.instantiate())
-        })
+        super::materialize_collection_with_reads(
+            &self.materialized,
+            &roots,
+            &self.kernel_reads(),
+            || {
+                self.prepare(context)
+                    .and_then(|prepared| prepared.instantiate())
+            },
+        )
     }
 }
 

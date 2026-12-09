@@ -206,6 +206,16 @@ pub(crate) fn materialize_collection<S: CollectionOwner>(
     roots: &[crate::preparation::CapturedObject],
     initialize: impl FnOnce() -> Result<S>,
 ) -> Result<()> {
+    materialize_collection_with_reads(owner, roots, &[], initialize)
+}
+/// Kernel dependencies participate in the same lifecycle reservation without
+/// turning a computed read expression into an immutable retained output.
+pub(crate) fn materialize_collection_with_reads<S: CollectionOwner>(
+    owner: &Materialization<S>,
+    roots: &[crate::preparation::CapturedObject],
+    reads: &[crate::preparation::CapturedObject],
+    initialize: impl FnOnce() -> Result<S>,
+) -> Result<()> {
     let mut owner_reservation = owner.reserve()?;
     let mut selected = std::collections::BTreeMap::new();
     for root in roots {
@@ -216,7 +226,7 @@ pub(crate) fn materialize_collection<S: CollectionOwner>(
     let mut reserved = {
         let _configuration = crate::object::configuration_snapshot();
         let mut cells = std::collections::BTreeMap::new();
-        for root in roots {
+        for root in roots.iter().chain(reads) {
             root.collect_materializations(&mut cells);
         }
         cells

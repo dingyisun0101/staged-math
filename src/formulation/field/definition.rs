@@ -202,6 +202,7 @@ impl crate::execution::object::NumericalObservation for Field {
 impl MathematicalObject for Field {
     type Observation = TensorObservation;
 }
+impl crate::kernel::KernelObject for Field {}
 impl crate::execution::InitializableObject for Field {
     type InitialValues = Tensor;
 }

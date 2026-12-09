@@ -89,6 +89,7 @@ mod composite;
 pub(crate) use checkpoint::CheckpointObservation;
 #[cfg(feature = "structures")]
 pub(crate) use composite::CompositeBinding;
+pub(crate) mod custom;
 mod retained;
 pub(crate) use retained::{PreparedRetained, prepare_retained};
 mod collector;
@@ -133,7 +134,7 @@ mod native_data;
 #[cfg(feature = "cpu")]
 mod reuse;
 pub(crate) mod runtime;
-#[cfg(all(feature = "cpu", feature = "tensor"))]
+#[cfg(feature = "cpu")]
 mod zeroed;
 pub(crate) use ready::{assign as ready_assign, binary as ready_binary, unary as ready_unary};
 mod storage;

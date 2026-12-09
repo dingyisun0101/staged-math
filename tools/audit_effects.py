@@ -83,6 +83,10 @@ def classify(signature, parts):
     source_type, destination_type = writer if writer else (None, None)
     if re.search(r'\bimpl\b.*\b(?:Debug|Display|Error|Clone|Copy|PartialEq|Eq|Hash|PartialOrd|Ord|Iterator|ExactSizeIterator|FusedIterator|From|TryFrom|AsRef|Borrow|Default)\b.*\bfor\b', signature.split(' :: ')[0]):
         return 'language_protocol', 'standard_trait_contract'
+    if 'KernelUpdate' in signature and name in {'read', 'write_result_to', 'require_same_representation'}:
+        return 'declare_kernel_dependency_or_binding', 'argument_capability_or_unit_status'
+    if 'KernelOutputs' in signature and name == 'write':
+        return 'fill_private_validated_kernel_result', 'unit_status_before_coupled_publication'
     if name == 'materialize':
         return 'initialize_existing_receiver', 'unit_status'
     if name in {'instantiate', 'instantiate_from_checkpoint'}:

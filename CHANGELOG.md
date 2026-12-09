@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+Added a checked resident-kernel boundary for numerical and physical libraries:
+multi-object native reads and coupled results, first-binding constraints,
+per-run derived workspaces, alias validation and checkpoint reconstruction.
+The interface uses ordinary UpdatePlan/model initialization and does not change
+resource admission, workflow scheduling or existing mathematical algorithms.
+
 ## 0.1.0
 
 Initial MIT release of checked native scalar capabilities, deferred mathematical
