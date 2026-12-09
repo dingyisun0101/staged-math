@@ -1,6 +1,17 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
+
+The optional canonical persistence dependency is pinned to unyanked Serde 1.0.230
+so new consumers can resolve it without a pre-existing lockfile. Numerical
+algorithms and canonical object schemas are unchanged by this dependency update.
+
+Retained graph programs now include the graph's immutable weights among their
+checkpoint owners. This changes the prepared program schema; older graph-program
+checkpoints require their original definition or an explicit application migration.
+The library rejects incompatible owner schemas instead of silently reconstructing
+weights from a possibly changed initializer. The pre-1.0 minor version marks this
+persistence boundary; ordinary declaration and execution signatures are preserved.
 
 Deferred neighborhood expressions now share one immutable graph cache per launch.
 Retained execution and checkpoint restoration use the same snapshot machinery as

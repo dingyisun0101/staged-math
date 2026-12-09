@@ -53,6 +53,13 @@ that version, the program revision, completed count and encoded owners.
 those fields without numerical decoding. Optional `serde` uses the same validated
 constructor and rejects unknown fields.
 
+Since 0.2.0, a retained neighborhood expression includes its immutable weights
+among the checkpoint owners. This is a prepared-program schema change, independent
+of the unchanged checkpoint header version. A checkpoint from the earlier graph
+program cannot be restored against a different owner schema; retain its original
+definition or provide an explicit application migration. Never silently fill
+missing weights from today's initializer.
+
 All authoritative mutable numerical and stochastic state must be included in the
 retained collection. Host callback interiors, external RNG objects, filesystem
 paths and scientific clocks are not automatically captured. Put the necessary

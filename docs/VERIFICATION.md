@@ -110,3 +110,19 @@ Peak charged memory was approximately 7.00 GiB under the nine-CPU-equivalent/8 G
 cap. Scheduling and admission were not changed. The native port uses existing
 mixed-mode coherence; custom CUDA lowering, real-device execution, performance
 measurements and complete physics/project migration remain outside this qualification.
+
+## 0.2.0 dependency and packaging qualification
+
+All 21 qualification commands pass with the optional Serde pin moved from yanked
+1.0.229 to unyanked 1.0.230. Only Serde, serde_core and serde_derive changed in the
+external lock graph. The numerical Rust sources are identical to the checked
+resident-kernel/retained-graph revision. Workspace CPU tests and doctests, isolated
+features, scalar-only use, strict all-target Clippy, all-feature rustdoc and every
+public-API/effect/boundary/documentation audit pass. The API inventory is unchanged.
+See [the receipt](verification/release-0.2.0.json) for commands, source hashes,
+registry metadata and the verified 30% resource ceiling.
+
+The minor version marks the retained graph checkpoint owner-schema change described
+in [checkpoints](CHECKPOINTS.md); canonical object/header formats are unchanged.
+These checks do not establish new custom CUDA execution or production Workflow
+cutover. The archive and registry consumer are verified by the release procedure.

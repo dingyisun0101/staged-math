@@ -1,6 +1,6 @@
 [package]
 name = "staged-math"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.97"
 description = "Representation-independent mathematical definitions and native scalar arithmetic"
@@ -28,7 +28,7 @@ transforms = ["algorithms", "dep:rustfft"]
 cuda = ["cpu", "staged-compute/cuda", "dep:cubecl", "cubecl/cuda", "dep:cudarc"]
 
 [dependencies]
-serde = { version = "=1.0.229", features = ["derive", "rc"], optional = true }
+serde = { version = "=1.0.230", features = ["derive", "rc"], optional = true }
 serde_json = { version = "=1.0.154", features = ["float_roundtrip"], optional = true }
 staged-compute = { version = "=0.1.0", optional = true }
 nalgebra = { version = "=0.35.0", default-features = false, features = ["std"], optional = true }
