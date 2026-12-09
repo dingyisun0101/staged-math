@@ -1240,6 +1240,13 @@ assert_eq!(restored_graph.representation_name(), "f32");
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
+Graph expressions on one declaration share an immutable, admitted adjacency cache
+within each initialized run. Preparing fills no weights. Independent launches build
+independent caches; retained updates reuse theirs. Checkpoint restoration rebuilds
+the cache from canonical saved weights without rerunning the original source.
+Neighbor selections and field values remain live inputs; caching weights does not
+freeze a changing field. No explicit cache-management API is required.
+
 ## 14. Coordinate maps and numerical bases
 
 Enable both `algorithms` and `structures`. `CoordinateSpace` is an ordered

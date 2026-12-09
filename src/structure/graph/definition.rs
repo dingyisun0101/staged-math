@@ -17,6 +17,8 @@ pub struct NeighborGraph {
     pub(super) nodes: Axis,
     pub(super) edges: Arc<[[usize; 2]]>,
     pub(super) weights: Tensor,
+    /// Shared immutable numerical dependency; each independent launch builds its own cache.
+    snapshot: InferredDefinition,
 }
 /// Metadata and first-binding choices; preparing does not fill weights or build numerical caches.
 pub struct PreparedNeighborGraph {
@@ -30,6 +32,31 @@ pub struct NeighborGraphState {
     pub(super) nodes: Axis,
 }
 impl NeighborGraph {
+    /// Builds one shared snapshot definition without filling weights or allocating a cache.
+    pub(super) fn from_parts(
+        nodes: Axis,
+        edges: Arc<[[usize; 2]]>,
+        weights: Tensor,
+    ) -> Result<Self> {
+        let snapshot = Self::snapshot_definition(&nodes, &edges, &weights)?;
+        Ok(Self {
+            nodes,
+            edges,
+            weights,
+            snapshot,
+        })
+    }
+    fn snapshot_definition(
+        nodes: &Axis,
+        edges: &Arc<[[usize; 2]]>,
+        weights: &Tensor,
+    ) -> Result<InferredDefinition> {
+        InferredDefinition::primitive(
+            weights.axes().to_vec().into(),
+            vec![CapturedObject::new(weights.definition.clone())],
+            kernel::GraphSnapshotPrimitive::new(nodes.clone(), Arc::clone(edges)),
+        )
+    }
     /// Declares nodes and ordered undirected edges; a later recipe receives a one-based edge axis.
     pub fn declare<I: Into<Index>>(
         nodes: Axis,
@@ -58,6 +85,7 @@ impl NeighborGraph {
     pub fn with_representation<R: Representation>(mut self) -> Result<Self> {
         crate::execution::ensure_unmaterialized(&self)?;
         self.weights = self.weights.with_representation::<R>()?;
+        self.snapshot = Self::snapshot_definition(&self.nodes, &self.edges, &self.weights)?;
         Ok(self)
     }
     /// Resolves weights and resource placement without creating a numerical graph.
@@ -90,7 +118,7 @@ impl NeighborGraph {
         Ok(Tensor::from_definition(InferredDefinition::primitive(
             Arc::from([self.nodes.clone()]),
             vec![
-                CapturedObject::new(self.weights.definition.clone()),
+                CapturedObject::new(self.snapshot.clone()),
                 CapturedObject::new(source.definition.clone()),
             ],
             kernel::GraphPrimitive::new(self.nodes.clone(), Arc::clone(&self.edges), operation),

@@ -68,10 +68,10 @@ impl NeighborGraphBuilder {
     }
     /// Both completion routes impose the same numeric-domain rule without changing source identity.
     fn finish(self, weights: Tensor) -> Result<NeighborGraph> {
-        Ok(NeighborGraph {
-            nodes: self.nodes,
-            edges: self.edges,
-            weights: Tensor::from_definition(weights.definition.with_domains(DomainSet::NUMERIC)?),
-        })
+        NeighborGraph::from_parts(
+            self.nodes,
+            self.edges,
+            Tensor::from_definition(weights.definition.with_domains(DomainSet::NUMERIC)?),
+        )
     }
 }

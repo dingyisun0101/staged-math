@@ -6,9 +6,9 @@ pub(crate) use output::produce_sparse_canonical;
 #[cfg(any(feature = "algorithms", feature = "structures"))]
 pub(crate) use output::produce_values;
 mod allocation;
-#[cfg(feature = "algorithms")]
+#[cfg(any(feature = "algorithms", feature = "structures"))]
 mod snapshot;
-#[cfg(feature = "algorithms")]
+#[cfg(any(feature = "algorithms", feature = "structures"))]
 pub(crate) use snapshot::RunSnapshot;
 mod arithmetic;
 #[cfg(feature = "cpu")]

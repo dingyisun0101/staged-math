@@ -24,7 +24,7 @@ pub(super) struct GeneralPlan {
 }
 impl GeneralPlan {
     /// Reconstructs an immutable dependency from its own saved canonical input.
-    #[cfg(feature = "algorithms")]
+    #[cfg(any(feature = "algorithms", feature = "structures"))]
     pub(super) fn restore_snapshot(
         &self,
         context: &staged_compute::KernelContext<'_>,

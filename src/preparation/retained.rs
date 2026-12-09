@@ -62,7 +62,7 @@ pub(super) struct RetainedProgram {
     /// Reconstructs aliases from supplied canonical owners, pruning every original initializer.
     pub(super) restoration: GeneralSelection,
     /// Canonical snapshot owners are rebuilt from their saved source, never current operators.
-    #[cfg(feature = "algorithms")]
+    #[cfg(any(feature = "algorithms", feature = "structures"))]
     pub(super) snapshots: Vec<(usize, usize)>,
 }
 /// Reusable compute preparation plus the public included-object lookup contract.
@@ -219,7 +219,7 @@ pub(crate) fn prepare_retained(
             }
         }
     }
-    #[cfg(feature = "algorithms")]
+    #[cfg(any(feature = "algorithms", feature = "structures"))]
     let snapshots = instructions
         .iter()
         .enumerate()
@@ -400,7 +400,7 @@ pub(crate) fn prepare_retained(
         metadata: state_metadata.clone(),
         simultaneous: updates.simultaneous,
         restoration,
-        #[cfg(feature = "algorithms")]
+        #[cfg(any(feature = "algorithms", feature = "structures"))]
         snapshots,
     });
     let initial_program = Arc::clone(&program);

@@ -100,7 +100,7 @@ pub(crate) trait Primitive: Send + Sync + std::fmt::Debug {
     }
     /// An immutable numerical dependency retained once per initialized run.
     /// Its snapshot is a canonical source accepted by this unary operation to rebuild it.
-    #[cfg(feature = "algorithms")]
+    #[cfg(any(feature = "algorithms", feature = "structures"))]
     fn is_run_snapshot(&self) -> bool {
         false
     }

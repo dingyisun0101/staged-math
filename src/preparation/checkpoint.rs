@@ -97,7 +97,7 @@ impl PreparedRetained {
         }
         let loader = GeneralPlan::compile(&graph)?;
         let program = Arc::clone(&self.program);
-        #[cfg(feature = "algorithms")]
+        #[cfg(any(feature = "algorithms", feature = "structures"))]
         let owner_slots = Arc::clone(&self.owner_slots);
         let source = Input::deferred(program.metadata.clone(), move |context| {
             #[allow(
@@ -105,7 +105,7 @@ impl PreparedRetained {
                 reason = "algorithm snapshots are reconstructed only when that layer is enabled"
             )]
             let mut owners = loader.instantiate(context)?;
-            #[cfg(feature = "algorithms")]
+            #[cfg(any(feature = "algorithms", feature = "structures"))]
             for (slot, node) in &program.snapshots {
                 let input = owner_slots
                     .iter()

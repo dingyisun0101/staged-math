@@ -501,21 +501,6 @@ impl GraphPrimitive {
     }
 }
 impl Primitive for GraphPrimitive {
-    #[cfg(feature = "cuda")]
-    fn cuda_lower(
-        &self,
-        output: &ObjectMetadata,
-        inputs: &[ObjectMetadata],
-    ) -> Result<Option<crate::preparation::PreparedCudaPrimitive>> {
-        super::cuda::prepare(
-            output,
-            inputs,
-            self.nodes.len(),
-            Arc::clone(&self.edges),
-            self.operation,
-        )
-    }
-
     fn result_domains(&self) -> crate::domain::DomainSet {
         if matches!(self.operation, Operation::SelectedMean) {
             crate::domain::DomainSet::FIELD
@@ -570,39 +555,12 @@ impl Primitive for GraphPrimitive {
                 "selected graph operations require a Boolean field",
             ));
         }
-        let metadata = GraphMetadata {
-            nodes: self.nodes.clone(),
-            edges: Arc::clone(&self.edges),
-            weights: inputs[0].clone(),
-        };
         let output = output.clone();
         let operation = self.operation;
-        macro_rules! select {($($native:ty),*)=>{$(if output.representation==std::any::type_name::<$native>() {return Ok(Box::new(move|context,inputs| {
-            let graph=build::<$native>(context,inputs[0],&metadata)?;
-            graph.payload.apply(context,inputs[1],&output,operation)
-        }));})*};}
-        select!(
-            i8,
-            i16,
-            i32,
-            i64,
-            i128,
-            isize,
-            u8,
-            u16,
-            u32,
-            u64,
-            u128,
-            usize,
-            f32,
-            f64,
-            ComplexValue<f32>,
-            ComplexValue<f64>
-        );
-        Err(Error::new(
-            ErrorKind::Domain,
-            "unregistered graph reduction representation",
-        ))
+        Ok(Box::new(move |context, inputs| {
+            let graph = inputs[0].storage.run_snapshot::<GraphValue>()?;
+            graph.payload.apply(context, inputs[1], &output, operation)
+        }))
     }
 }
 
@@ -624,3 +582,93 @@ pub(super) fn weight_tensor(graph: &Instance<GraphValue>) -> Result<TensorState>
 #[cfg(all(test, feature = "cuda"))]
 #[path = "cuda/tests.rs"]
 mod cuda_tests;
+
+/// Immutable adjacency/weight dependency, shared by all expressions on a declaration.
+/// It is retained once per run and rebuilt from canonical weights during restoration.
+#[derive(Debug)]
+pub(super) struct GraphSnapshotPrimitive {
+    nodes: Axis,
+    edges: Arc<[[usize; 2]]>,
+}
+impl GraphSnapshotPrimitive {
+    pub(super) fn new(nodes: Axis, edges: Arc<[[usize; 2]]>) -> Self {
+        Self { nodes, edges }
+    }
+}
+impl crate::preparation::RunSnapshot for GraphValue {
+    fn source_snapshot(
+        &self,
+        context: &KernelContext<'_>,
+    ) -> staged_compute::Result<crate::preparation::value::NativeSnapshot> {
+        self.payload
+            .weights(context, &self.metadata.weights)?
+            .snapshot(context)
+    }
+}
+impl Primitive for GraphSnapshotPrimitive {
+    fn name(&self) -> &'static str {
+        "immutable neighborhood graph snapshot"
+    }
+    fn binding(&self) -> BindingRelation {
+        BindingRelation::SameRepresentation
+    }
+    fn result_domains(&self) -> crate::domain::DomainSet {
+        crate::domain::DomainSet::NUMERIC
+    }
+    fn storage(&self) -> crate::object::StorageRule {
+        crate::object::StorageRule::Input(0)
+    }
+    fn integer_bounds(&self, inputs: &[Option<IntegerBounds>]) -> Option<IntegerBounds> {
+        inputs[0]
+    }
+    fn is_run_snapshot(&self) -> bool {
+        true
+    }
+    fn lower(
+        &self,
+        output: &ObjectMetadata,
+        inputs: &[ObjectMetadata],
+    ) -> Result<PreparedPrimitive> {
+        if inputs.len() != 1
+            || inputs[0].axes.len() != 1
+            || inputs[0].axes[0].len() != self.edges.len()
+            || output.representation != inputs[0].representation
+        {
+            return Err(Error::new(
+                ErrorKind::Representation,
+                "graph snapshot requires its fixed edge-weight representation and cardinality",
+            ));
+        }
+        let metadata = GraphMetadata {
+            nodes: self.nodes.clone(),
+            edges: Arc::clone(&self.edges),
+            weights: output.clone(),
+        };
+        let length = self.edges.len();
+        macro_rules! select {($($native:ty),*)=>{$(if output.representation==std::any::type_name::<$native>() { return Ok(Box::new(move |context,inputs| {
+            Ok(ResidentStorage::from_run_snapshot(build::<$native>(context,inputs[0],&metadata)?,length))
+        }));})*};}
+        select!(
+            i8,
+            i16,
+            i32,
+            i64,
+            i128,
+            isize,
+            u8,
+            u16,
+            u32,
+            u64,
+            u128,
+            usize,
+            f32,
+            f64,
+            ComplexValue<f32>,
+            ComplexValue<f64>
+        );
+        Err(Error::new(
+            ErrorKind::Domain,
+            "unregistered graph snapshot representation",
+        ))
+    }
+}

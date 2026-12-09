@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+Deferred neighborhood expressions now share one immutable graph cache per launch.
+Retained execution and checkpoint restoration use the same snapshot machinery as
+weighted distributions; graph sources remain independent between runs. No public
+mathematical signature changes. The API audit also recognizes registry backend
+re-exports when rustdoc omits their local source links.
+
 Added a checked resident-kernel boundary for numerical and physical libraries:
 multi-object native reads and coupled results, first-binding constraints,
 per-run derived workspaces, alias validation and checkpoint reconstruction.

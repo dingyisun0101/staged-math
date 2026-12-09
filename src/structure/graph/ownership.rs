@@ -7,13 +7,13 @@ use crate::{
 impl ResultWriter<&NeighborGraph, NewObject> {
     /// Copies edge-weight initialization into an independent definition with identical topology.
     pub fn independent_copy(self) -> Result<NeighborGraph> {
-        Ok(NeighborGraph {
-            nodes: self.source.nodes.clone(),
-            edges: self.source.edges.clone(),
-            weights: (&self.source.weights)
+        NeighborGraph::from_parts(
+            self.source.nodes.clone(),
+            self.source.edges.clone(),
+            (&self.source.weights)
                 .write_result_to(NewObject)
                 .independent_copy()?,
-        })
+        )
     }
 }
 impl ResultWriter<&NeighborGraphState, NewObject> {

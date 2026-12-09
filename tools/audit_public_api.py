@@ -16,6 +16,15 @@ DOCS = Path(os.environ.get('CARGO_TARGET_DIR', ROOT / 'target')) / 'doc/staged_m
 CATALOG = ROOT / 'tests/consumer/public_api_catalog.json'
 INDEX = ROOT / 'docs/PUBLIC-API.md'
 
+# Registry re-exports may have no local source links in --no-deps rustdoc.
+# Resolve their owner from the actual facade declarations, not a permissive
+# exception for every method without provenance.
+COMPUTE_EXPORTS = set()
+for facade in ['execution.rs', 'kernel.rs']:
+    text = (ROOT / 'src' / facade).read_text()
+    for block in re.findall(r'pub use staged_compute::\{([^}]+)\}', text, re.S):
+        COMPUTE_EXPORTS.update(re.findall(r'\b[A-Z]\w*\b', block))
+
 
 class ExportLinks(HTMLParser):
     """Read rustdoc's exported-item inventory rather than private source modules."""
@@ -39,6 +48,7 @@ class Members(HTMLParser):
     def __init__(self, page):
         super().__init__()
         self.page = page
+        self.item_name = page.rsplit('/', 1)[-1].split('.')[1]
         self.member = None
         self.implementation = ''
         self.header = None
@@ -84,7 +94,8 @@ class Members(HTMLParser):
             if self.section and self.section.startswith('impl-'):
                 self.implementation = signature
             elif (self.member
-                  and any('/' + crate + '/' in self.source for crate in ['staged_math', 'staged_compute'])
+                  and (any('/' + crate + '/' in self.source for crate in ['staged_math', 'staged_compute'])
+                       or self.registry_compute_implementation())
                   and (self.page == 'trait.MathematicalOperations.html'
                        or '/destination/descriptions.rs.html' not in self.source)):
                 name = re.sub(r'-\d+$', '', self.member)
@@ -92,6 +103,15 @@ class Members(HTMLParser):
             self.header = None
         if tag == 'section':
             self.section = self.member = None
+
+    def registry_compute_implementation(self):
+        """Recognize implementations on explicit backend re-exports, not blanket T impls."""
+        if self.source or self.item_name not in COMPUTE_EXPORTS:
+            return False
+        target = self.implementation.rsplit(' for ', 1)[-1]
+        if target == self.implementation:
+            target = re.sub(r"^impl(?:<.*?>)?\s+", '', target)
+        return re.match(re.escape(self.item_name) + r"(?:<|\s|$)", target) is not None
 
 
 def chapter(page):

@@ -75,11 +75,11 @@ fn restore(record: Record, convert: fn(&EncodedObject) -> Result<Tensor>) -> Res
     }
     // Canonical loading must preserve the constructor's one-based edge-index invariant.
     crate::domain::compatible_axes(&[Axis::with_length(edges.len())?], weights.axes())?;
-    Ok(NeighborGraph {
-        nodes: descriptor.nodes,
-        edges: edges.into(),
-        weights: Tensor::from_definition(weights.definition.with_domains(DomainSet::NUMERIC)?),
-    })
+    NeighborGraph::from_parts(
+        descriptor.nodes,
+        edges.into(),
+        Tensor::from_definition(weights.definition.with_domains(DomainSet::NUMERIC)?),
+    )
 }
 
 /// Portable files cannot silently truncate an endpoint on a narrower host.
