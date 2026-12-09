@@ -19,7 +19,7 @@ RANK = {"domain": 0, "scalar": 1, "object": 1, "preparation": 1,
 def dependency_names(features):
     """Inspect Cargo's selected feature graph, not a handwritten dependency list."""
     environment = os.environ.copy()
-    command = ["cargo", "+1.97.0", "tree", "--offline", "-p", "staged-math",
+    command = ["cargo", "tree", "--locked", "--offline", "-p", "staged-math",
                "--no-default-features", "--prefix", "none", "--format", "{p}"]
     if features:
         command += ["--features", features]

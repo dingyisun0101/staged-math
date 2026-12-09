@@ -23,6 +23,7 @@ def main():
     for feature in ['deferred', 'tensor', 'cpu', 'sparse', 'serde', 'structures', 'algorithms', 'formulations', 'transforms', 'random-streams']:
         commands.append(['cargo', 'check', '--locked', '-p', 'staged-math', '--no-default-features', '--features', feature])
     commands += [
+        ['cargo', '+1.97.0', 'check', '--locked', '-p', 'staged-math', '--features', CPU_FEATURES],
         ['cargo', 'clippy', '--locked', '--workspace', '--all-features', '--all-targets', '--', '-D', 'warnings'],
         ['cargo', 'doc', '--locked', '-p', 'staged-math', '--all-features', '--no-deps'],
         [sys.executable, 'tools/audit_public_api.py'],

@@ -1,10 +1,10 @@
 {
   "format": "staged-math.public-effects.v1",
   "scope": "all-feature exported items; own methods include generated overloads and compute re-exports; inherited MathematicalOperations methods inventoried once on their defining trait; standard blanket/num-complex methods delegated",
-  "source_catalog_sha256": "8bfa0c463b0aa3662e5676ef530dc41d9b28860ee59d371fbc783ec93dc03a9d",
+  "source_catalog_sha256": "e6c9898bd15737967d7291c67d4002f4c792c3134971a67107d25ac4db8f75f9",
   "exported_items": 224,
-  "signatures_and_associated_items": 2713,
-  "classified": 2713,
+  "signatures_and_associated_items": 2714,
+  "classified": 2714,
   "effect_counts": {
     "allocate_workspace_or_buffer": 6,
     "associated_metadata": 464,
@@ -30,7 +30,7 @@
     "initialize_existing_receiver": 20,
     "inspect_existing_value_or_evaluate_readonly_request": 264,
     "inspect_or_extract_value": 31,
-    "language_protocol": 343,
+    "language_protocol": 344,
     "read_external_source": 1,
     "readonly_traversal_with_user_callback": 4,
     "serde_protocol": 24
@@ -938,14 +938,14 @@
     {
       "item": "algorithm/categorical/enum.LabelError.html",
       "member": "method.clone",
-      "signature": "impl Clone for LabelError :: fn clone(&self) -> LabelError",
+      "signature": "impl Clone for LabelError :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
     {
       "item": "algorithm/categorical/enum.LabelError.html",
       "member": "method.eq",
-      "signature": "impl PartialEq for LabelError :: fn eq(&self, other: &LabelError) -> bool",
+      "signature": "impl PartialEq for LabelError :: fn eq(&self, other: &Self) -> bool",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -987,14 +987,14 @@
     {
       "item": "algorithm/categorical/struct.LabelChange.html",
       "member": "method.clone",
-      "signature": "impl<L: Clone> Clone for LabelChange<L> :: fn clone(&self) -> LabelChange<L>",
+      "signature": "impl<L: Clone> Clone for LabelChange<L> :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
     {
       "item": "algorithm/categorical/struct.LabelChange.html",
       "member": "method.eq",
-      "signature": "impl<L: PartialEq> PartialEq for LabelChange<L> :: fn eq(&self, other: &LabelChange<L>) -> bool",
+      "signature": "impl<L: PartialEq> PartialEq for LabelChange<L> :: fn eq(&self, other: &Self) -> bool",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -1008,7 +1008,7 @@
     {
       "item": "algorithm/categorical/struct.NativeCountedLabels.html",
       "member": "method.clone",
-      "signature": "impl<L: Clone, C: Clone> Clone for NativeCountedLabels<L, C> :: fn clone(&self) -> NativeCountedLabels<L, C>",
+      "signature": "impl<L: Clone, C: Clone> Clone for NativeCountedLabels<L, C> :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -1022,7 +1022,7 @@
     {
       "item": "algorithm/categorical/struct.NativeCountedLabels.html",
       "member": "method.eq",
-      "signature": "impl<L: PartialEq, C: PartialEq> PartialEq for NativeCountedLabels<L, C> :: fn eq(&self, other: &NativeCountedLabels<L, C>) -> bool",
+      "signature": "impl<L: PartialEq, C: PartialEq> PartialEq for NativeCountedLabels<L, C> :: fn eq(&self, other: &Self) -> bool",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -1085,7 +1085,7 @@
     {
       "item": "algorithm/coordinates/struct.Basis.html",
       "member": "method.clone",
-      "signature": "impl Clone for Basis :: fn clone(&self) -> Basis",
+      "signature": "impl Clone for Basis :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -1211,7 +1211,7 @@
     {
       "item": "algorithm/coordinates/struct.LinearMap.html",
       "member": "method.clone",
-      "signature": "impl Clone for LinearMap :: fn clone(&self) -> LinearMap",
+      "signature": "impl Clone for LinearMap :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -1344,7 +1344,7 @@
     {
       "item": "algorithm/coordinates/struct.MetricTensor.html",
       "member": "method.clone",
-      "signature": "impl Clone for MetricTensor :: fn clone(&self) -> MetricTensor",
+      "signature": "impl Clone for MetricTensor :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -1519,14 +1519,14 @@
     {
       "item": "algorithm/fourier/enum.FourierNormalization.html",
       "member": "method.clone",
-      "signature": "impl Clone for FourierNormalization :: fn clone(&self) -> FourierNormalization",
+      "signature": "impl Clone for FourierNormalization :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
     {
       "item": "algorithm/fourier/enum.FourierNormalization.html",
       "member": "method.eq",
-      "signature": "impl PartialEq for FourierNormalization :: fn eq(&self, other: &FourierNormalization) -> bool",
+      "signature": "impl PartialEq for FourierNormalization :: fn eq(&self, other: &Self) -> bool",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -1638,14 +1638,14 @@
     {
       "item": "algorithm/random/enum.NativeDistribution.html",
       "member": "method.clone",
-      "signature": "impl<R: Clone> Clone for NativeDistribution<R> :: fn clone(&self) -> NativeDistribution<R>",
+      "signature": "impl<R: Clone> Clone for NativeDistribution<R> :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
     {
       "item": "algorithm/random/enum.NativeDistribution.html",
       "member": "method.eq",
-      "signature": "impl<R: PartialEq> PartialEq for NativeDistribution<R> :: fn eq(&self, other: &NativeDistribution<R>) -> bool",
+      "signature": "impl<R: PartialEq> PartialEq for NativeDistribution<R> :: fn eq(&self, other: &Self) -> bool",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -1659,14 +1659,14 @@
     {
       "item": "algorithm/random/enum.RandomStreamLayout.html",
       "member": "method.clone",
-      "signature": "impl Clone for RandomStreamLayout :: fn clone(&self) -> RandomStreamLayout",
+      "signature": "impl Clone for RandomStreamLayout :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
     {
       "item": "algorithm/random/enum.RandomStreamLayout.html",
       "member": "method.eq",
-      "signature": "impl PartialEq for RandomStreamLayout :: fn eq(&self, other: &RandomStreamLayout) -> bool",
+      "signature": "impl PartialEq for RandomStreamLayout :: fn eq(&self, other: &Self) -> bool",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -1680,14 +1680,14 @@
     {
       "item": "algorithm/random/enum.RngError.html",
       "member": "method.clone",
-      "signature": "impl Clone for RngError :: fn clone(&self) -> RngError",
+      "signature": "impl Clone for RngError :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
     {
       "item": "algorithm/random/enum.RngError.html",
       "member": "method.eq",
-      "signature": "impl PartialEq for RngError :: fn eq(&self, other: &RngError) -> bool",
+      "signature": "impl PartialEq for RngError :: fn eq(&self, other: &Self) -> bool",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -1715,7 +1715,7 @@
     {
       "item": "algorithm/random/enum.RngMethod.html",
       "member": "method.clone",
-      "signature": "impl Clone for RngMethod :: fn clone(&self) -> RngMethod",
+      "signature": "impl Clone for RngMethod :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -1729,7 +1729,7 @@
     {
       "item": "algorithm/random/enum.RngMethod.html",
       "member": "method.eq",
-      "signature": "impl PartialEq for RngMethod :: fn eq(&self, other: &RngMethod) -> bool",
+      "signature": "impl PartialEq for RngMethod :: fn eq(&self, other: &Self) -> bool",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -1820,7 +1820,7 @@
     {
       "item": "algorithm/random/struct.IndexedBernoulli.html",
       "member": "method.clone",
-      "signature": "impl Clone for IndexedBernoulli :: fn clone(&self) -> IndexedBernoulli",
+      "signature": "impl Clone for IndexedBernoulli :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -1904,7 +1904,7 @@
     {
       "item": "algorithm/random/struct.IndexedNormal.html",
       "member": "method.clone",
-      "signature": "impl Clone for IndexedNormal :: fn clone(&self) -> IndexedNormal",
+      "signature": "impl Clone for IndexedNormal :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -1995,7 +1995,7 @@
     {
       "item": "algorithm/random/struct.IndexedRng.html",
       "member": "method.clone",
-      "signature": "impl Clone for IndexedRng :: fn clone(&self) -> IndexedRng",
+      "signature": "impl Clone for IndexedRng :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -2009,7 +2009,7 @@
     {
       "item": "algorithm/random/struct.IndexedRng.html",
       "member": "method.eq",
-      "signature": "impl PartialEq for IndexedRng :: fn eq(&self, other: &IndexedRng) -> bool",
+      "signature": "impl PartialEq for IndexedRng :: fn eq(&self, other: &Self) -> bool",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -2072,7 +2072,7 @@
     {
       "item": "algorithm/random/struct.IndexedUniform.html",
       "member": "method.clone",
-      "signature": "impl Clone for IndexedUniform :: fn clone(&self) -> IndexedUniform",
+      "signature": "impl Clone for IndexedUniform :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -2163,7 +2163,7 @@
     {
       "item": "algorithm/random/struct.NativeRandomStream.html",
       "member": "method.clone",
-      "signature": "impl<R: Clone + RandomSample> Clone for NativeRandomStream<R> :: fn clone(&self) -> NativeRandomStream<R>",
+      "signature": "impl<R: Clone + RandomSample> Clone for NativeRandomStream<R> :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -2212,14 +2212,14 @@
     {
       "item": "algorithm/random/struct.RandomCoordinates.html",
       "member": "method.clone",
-      "signature": "impl Clone for RandomCoordinates :: fn clone(&self) -> RandomCoordinates",
+      "signature": "impl Clone for RandomCoordinates :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
     {
       "item": "algorithm/random/struct.RandomCoordinates.html",
       "member": "method.eq",
-      "signature": "impl PartialEq for RandomCoordinates :: fn eq(&self, other: &RandomCoordinates) -> bool",
+      "signature": "impl PartialEq for RandomCoordinates :: fn eq(&self, other: &Self) -> bool",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -2247,7 +2247,7 @@
     {
       "item": "algorithm/random/struct.ResolvedRng.html",
       "member": "method.clone",
-      "signature": "impl Clone for ResolvedRng :: fn clone(&self) -> ResolvedRng",
+      "signature": "impl Clone for ResolvedRng :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -2275,7 +2275,7 @@
     {
       "item": "algorithm/random/struct.ResolvedRng.html",
       "member": "method.eq",
-      "signature": "impl PartialEq for ResolvedRng :: fn eq(&self, other: &ResolvedRng) -> bool",
+      "signature": "impl PartialEq for ResolvedRng :: fn eq(&self, other: &Self) -> bool",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -2331,7 +2331,7 @@
     {
       "item": "algorithm/random/struct.SeededBernoulli.html",
       "member": "method.clone",
-      "signature": "impl Clone for SeededBernoulli :: fn clone(&self) -> SeededBernoulli",
+      "signature": "impl Clone for SeededBernoulli :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -2394,7 +2394,7 @@
     {
       "item": "algorithm/random/struct.SeededNormal.html",
       "member": "method.clone",
-      "signature": "impl Clone for SeededNormal :: fn clone(&self) -> SeededNormal",
+      "signature": "impl Clone for SeededNormal :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -2464,7 +2464,7 @@
     {
       "item": "algorithm/random/struct.SeededUniform.html",
       "member": "method.clone",
-      "signature": "impl Clone for SeededUniform :: fn clone(&self) -> SeededUniform",
+      "signature": "impl Clone for SeededUniform :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -2534,7 +2534,7 @@
     {
       "item": "algorithm/random/struct.SeededUniformInteger.html",
       "member": "method.clone",
-      "signature": "impl Clone for SeededUniformInteger :: fn clone(&self) -> SeededUniformInteger",
+      "signature": "impl Clone for SeededUniformInteger :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -2618,14 +2618,14 @@
     {
       "item": "algorithm/sampling/struct.DistributionSummary.html",
       "member": "method.clone",
-      "signature": "impl Clone for DistributionSummary :: fn clone(&self) -> DistributionSummary",
+      "signature": "impl Clone for DistributionSummary :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
     {
       "item": "algorithm/sampling/struct.DistributionSummary.html",
       "member": "method.eq",
-      "signature": "impl PartialEq for DistributionSummary :: fn eq(&self, other: &DistributionSummary) -> bool",
+      "signature": "impl PartialEq for DistributionSummary :: fn eq(&self, other: &Self) -> bool",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -2639,14 +2639,14 @@
     {
       "item": "algorithm/sampling/struct.NativeWeightedIndex.html",
       "member": "method.clone",
-      "signature": "impl<C: Clone + PrimInt> Clone for NativeWeightedIndex<C> :: fn clone(&self) -> NativeWeightedIndex<C>",
+      "signature": "impl<C: Clone + PrimInt> Clone for NativeWeightedIndex<C> :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
     {
       "item": "algorithm/sampling/struct.NativeWeightedIndex.html",
       "member": "method.eq",
-      "signature": "impl<C: PartialEq + PrimInt> PartialEq for NativeWeightedIndex<C> :: fn eq(&self, other: &NativeWeightedIndex<C>) -> bool",
+      "signature": "impl<C: PartialEq + PrimInt> PartialEq for NativeWeightedIndex<C> :: fn eq(&self, other: &Self) -> bool",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -2779,7 +2779,7 @@
     {
       "item": "algorithm/sampling/struct.SampledIndex.html",
       "member": "method.clone",
-      "signature": "impl Clone for SampledIndex :: fn clone(&self) -> SampledIndex",
+      "signature": "impl Clone for SampledIndex :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -2856,7 +2856,7 @@
     {
       "item": "algorithm/sampling/struct.SamplingCoordinates.html",
       "member": "method.clone",
-      "signature": "impl Clone for SamplingCoordinates :: fn clone(&self) -> SamplingCoordinates",
+      "signature": "impl Clone for SamplingCoordinates :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -2870,7 +2870,7 @@
     {
       "item": "algorithm/sampling/struct.SamplingCoordinates.html",
       "member": "method.eq",
-      "signature": "impl PartialEq for SamplingCoordinates :: fn eq(&self, other: &SamplingCoordinates) -> bool",
+      "signature": "impl PartialEq for SamplingCoordinates :: fn eq(&self, other: &Self) -> bool",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -2905,7 +2905,7 @@
     {
       "item": "algorithm/sampling/struct.WeightedDistribution.html",
       "member": "method.clone",
-      "signature": "impl Clone for WeightedDistribution :: fn clone(&self) -> WeightedDistribution",
+      "signature": "impl Clone for WeightedDistribution :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -3052,7 +3052,7 @@
     {
       "item": "algorithm/struct.CholeskyFactorization.html",
       "member": "method.clone",
-      "signature": "impl Clone for CholeskyFactorization :: fn clone(&self) -> CholeskyFactorization",
+      "signature": "impl Clone for CholeskyFactorization :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -3066,7 +3066,7 @@
     {
       "item": "algorithm/struct.FactorSummary.html",
       "member": "method.clone",
-      "signature": "impl Clone for FactorSummary :: fn clone(&self) -> FactorSummary",
+      "signature": "impl Clone for FactorSummary :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -3080,7 +3080,7 @@
     {
       "item": "algorithm/struct.Factorization.html",
       "member": "method.clone",
-      "signature": "impl<A: Clone + FactorizationAlgorithm> Clone for Factorization<A> :: fn clone(&self) -> Factorization<A>",
+      "signature": "impl<A: Clone + FactorizationAlgorithm> Clone for Factorization<A> :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -3192,7 +3192,7 @@
     {
       "item": "algorithm/struct.GeneralEigendecomposition.html",
       "member": "method.clone",
-      "signature": "impl Clone for GeneralEigendecomposition :: fn clone(&self) -> GeneralEigendecomposition",
+      "signature": "impl Clone for GeneralEigendecomposition :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -3206,7 +3206,7 @@
     {
       "item": "algorithm/struct.HermitianEigendecomposition.html",
       "member": "method.clone",
-      "signature": "impl Clone for HermitianEigendecomposition :: fn clone(&self) -> HermitianEigendecomposition",
+      "signature": "impl Clone for HermitianEigendecomposition :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -3220,7 +3220,7 @@
     {
       "item": "algorithm/struct.HouseholderQr.html",
       "member": "method.clone",
-      "signature": "impl Clone for HouseholderQr :: fn clone(&self) -> HouseholderQr",
+      "signature": "impl Clone for HouseholderQr :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -3234,7 +3234,7 @@
     {
       "item": "algorithm/struct.PivotedLu.html",
       "member": "method.clone",
-      "signature": "impl Clone for PivotedLu :: fn clone(&self) -> PivotedLu",
+      "signature": "impl Clone for PivotedLu :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -3262,7 +3262,7 @@
     {
       "item": "algorithm/struct.SchurDecomposition.html",
       "member": "method.clone",
-      "signature": "impl Clone for SchurDecomposition :: fn clone(&self) -> SchurDecomposition",
+      "signature": "impl Clone for SchurDecomposition :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -3276,7 +3276,7 @@
     {
       "item": "algorithm/struct.SingularValueDecomposition.html",
       "member": "method.clone",
-      "signature": "impl Clone for SingularValueDecomposition :: fn clone(&self) -> SingularValueDecomposition",
+      "signature": "impl Clone for SingularValueDecomposition :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -3290,14 +3290,14 @@
     {
       "item": "domain/enum.AxisSelector.html",
       "member": "method.clone",
-      "signature": "impl Clone for AxisSelector :: fn clone(&self) -> AxisSelector",
+      "signature": "impl Clone for AxisSelector :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
     {
       "item": "domain/enum.AxisSelector.html",
       "member": "method.eq",
-      "signature": "impl PartialEq for AxisSelector :: fn eq(&self, other: &AxisSelector) -> bool",
+      "signature": "impl PartialEq for AxisSelector :: fn eq(&self, other: &Self) -> bool",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -3409,14 +3409,14 @@
     {
       "item": "domain/enum.Index.html",
       "member": "method.clone",
-      "signature": "impl Clone for Index :: fn clone(&self) -> Index",
+      "signature": "impl Clone for Index :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
     {
       "item": "domain/enum.Index.html",
       "member": "method.eq",
-      "signature": "impl PartialEq for Index :: fn eq(&self, other: &Index) -> bool",
+      "signature": "impl PartialEq for Index :: fn eq(&self, other: &Self) -> bool",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -3500,7 +3500,7 @@
     {
       "item": "domain/enum.IndexSet.html",
       "member": "method.clone",
-      "signature": "impl Clone for IndexSet :: fn clone(&self) -> IndexSet",
+      "signature": "impl Clone for IndexSet :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -3514,7 +3514,7 @@
     {
       "item": "domain/enum.IndexSet.html",
       "member": "method.eq",
-      "signature": "impl PartialEq for IndexSet :: fn eq(&self, other: &IndexSet) -> bool",
+      "signature": "impl PartialEq for IndexSet :: fn eq(&self, other: &Self) -> bool",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -3549,7 +3549,7 @@
     {
       "item": "domain/struct.Axis.html",
       "member": "method.clone",
-      "signature": "impl Clone for Axis :: fn clone(&self) -> Axis",
+      "signature": "impl Clone for Axis :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -3563,7 +3563,7 @@
     {
       "item": "domain/struct.Axis.html",
       "member": "method.eq",
-      "signature": "impl PartialEq for Axis :: fn eq(&self, other: &Axis) -> bool",
+      "signature": "impl PartialEq for Axis :: fn eq(&self, other: &Self) -> bool",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -3661,14 +3661,14 @@
     {
       "item": "domain/struct.Boolean.html",
       "member": "method.clone",
-      "signature": "impl Clone for Boolean :: fn clone(&self) -> Boolean",
+      "signature": "impl Clone for Boolean :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
     {
       "item": "domain/struct.Boolean.html",
       "member": "method.eq",
-      "signature": "impl PartialEq for Boolean :: fn eq(&self, other: &Boolean) -> bool",
+      "signature": "impl PartialEq for Boolean :: fn eq(&self, other: &Self) -> bool",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -4165,7 +4165,7 @@
     {
       "item": "domain/struct.Complex.html",
       "member": "method.clone",
-      "signature": "impl Clone for Complex :: fn clone(&self) -> Complex",
+      "signature": "impl Clone for Complex :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -4648,7 +4648,7 @@
     {
       "item": "domain/struct.Complex.html",
       "member": "method.eq",
-      "signature": "impl PartialEq for Complex :: fn eq(&self, other: &Complex) -> bool",
+      "signature": "impl PartialEq for Complex :: fn eq(&self, other: &Self) -> bool",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -4753,7 +4753,7 @@
     {
       "item": "domain/struct.Integer.html",
       "member": "method.clone",
-      "signature": "impl Clone for Integer :: fn clone(&self) -> Integer",
+      "signature": "impl Clone for Integer :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -4844,7 +4844,7 @@
     {
       "item": "domain/struct.Integer.html",
       "member": "method.eq",
-      "signature": "impl PartialEq for Integer :: fn eq(&self, other: &Integer) -> bool",
+      "signature": "impl PartialEq for Integer :: fn eq(&self, other: &Self) -> bool",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -5383,7 +5383,7 @@
     {
       "item": "domain/struct.Real.html",
       "member": "method.clone",
-      "signature": "impl Clone for Real :: fn clone(&self) -> Real",
+      "signature": "impl Clone for Real :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -5908,7 +5908,7 @@
     {
       "item": "domain/struct.Real.html",
       "member": "method.eq",
-      "signature": "impl PartialEq for Real :: fn eq(&self, other: &Real) -> bool",
+      "signature": "impl PartialEq for Real :: fn eq(&self, other: &Self) -> bool",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -5922,14 +5922,14 @@
     {
       "item": "domain/struct.Selection.html",
       "member": "method.clone",
-      "signature": "impl Clone for Selection :: fn clone(&self) -> Selection",
+      "signature": "impl Clone for Selection :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
     {
       "item": "domain/struct.Selection.html",
       "member": "method.default",
-      "signature": "impl Default for Selection :: fn default() -> Selection",
+      "signature": "impl Default for Selection :: fn default() -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -6006,14 +6006,14 @@
     {
       "item": "enum.ErrorKind.html",
       "member": "method.clone",
-      "signature": "impl Clone for ErrorKind :: fn clone(&self) -> ErrorKind",
+      "signature": "impl Clone for ErrorKind :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
     {
       "item": "enum.ErrorKind.html",
       "member": "method.eq",
-      "signature": "impl PartialEq for ErrorKind :: fn eq(&self, other: &ErrorKind) -> bool",
+      "signature": "impl PartialEq for ErrorKind :: fn eq(&self, other: &Self) -> bool",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -6160,7 +6160,7 @@
     {
       "item": "execution/struct.BindingReport.html",
       "member": "method.clone",
-      "signature": "impl Clone for BindingReport :: fn clone(&self) -> BindingReport",
+      "signature": "impl Clone for BindingReport :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -6370,14 +6370,14 @@
     {
       "item": "execution/struct.Initializers.html",
       "member": "method.clone",
-      "signature": "impl Clone for Initializers :: fn clone(&self) -> Initializers",
+      "signature": "impl Clone for Initializers :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
     {
       "item": "execution/struct.Initializers.html",
       "member": "method.default",
-      "signature": "impl Default for Initializers :: fn default() -> Initializers",
+      "signature": "impl Default for Initializers :: fn default() -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -6398,7 +6398,7 @@
     {
       "item": "execution/struct.ModelInputBatch.html",
       "member": "method.clone",
-      "signature": "impl Clone for ModelInputBatch :: fn clone(&self) -> ModelInputBatch",
+      "signature": "impl Clone for ModelInputBatch :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -6447,7 +6447,7 @@
     {
       "item": "execution/struct.ModelInputSchema.html",
       "member": "method.clone",
-      "signature": "impl Clone for ModelInputSchema :: fn clone(&self) -> ModelInputSchema",
+      "signature": "impl Clone for ModelInputSchema :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -6503,7 +6503,7 @@
     {
       "item": "execution/struct.ObjectBinding.html",
       "member": "method.clone",
-      "signature": "impl Clone for ObjectBinding :: fn clone(&self) -> ObjectBinding",
+      "signature": "impl Clone for ObjectBinding :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -6517,7 +6517,7 @@
     {
       "item": "execution/struct.OperationPlacement.html",
       "member": "method.clone",
-      "signature": "impl Clone for OperationPlacement :: fn clone(&self) -> OperationPlacement",
+      "signature": "impl Clone for OperationPlacement :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -6685,7 +6685,7 @@
     {
       "item": "execution/struct.StateCheckpoint.html",
       "member": "method.clone",
-      "signature": "impl Clone for StateCheckpoint :: fn clone(&self) -> StateCheckpoint",
+      "signature": "impl Clone for StateCheckpoint :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -6888,7 +6888,7 @@
     {
       "item": "execution/struct.Update.html",
       "member": "method.clone",
-      "signature": "impl Clone for Update :: fn clone(&self) -> Update",
+      "signature": "impl Clone for Update :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -6930,7 +6930,7 @@
     {
       "item": "execution/struct.UpdatePlan.html",
       "member": "method.clone",
-      "signature": "impl Clone for UpdatePlan :: fn clone(&self) -> UpdatePlan",
+      "signature": "impl Clone for UpdatePlan :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -7056,14 +7056,14 @@
     {
       "item": "execution/struct.WorkingStorageRequirement.html",
       "member": "method.clone",
-      "signature": "impl Clone for WorkingStorageRequirement :: fn clone(&self) -> WorkingStorageRequirement",
+      "signature": "impl Clone for WorkingStorageRequirement :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
     {
       "item": "execution/struct.WorkingStorageRequirement.html",
       "member": "method.eq",
-      "signature": "impl PartialEq for WorkingStorageRequirement :: fn eq(&self, other: &WorkingStorageRequirement) -> bool",
+      "signature": "impl PartialEq for WorkingStorageRequirement :: fn eq(&self, other: &Self) -> bool",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -7238,7 +7238,7 @@
     {
       "item": "formulation/struct.Field.html",
       "member": "method.clone",
-      "signature": "impl Clone for Field :: fn clone(&self) -> Field",
+      "signature": "impl Clone for Field :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -7469,7 +7469,7 @@
     {
       "item": "initialization/struct.ArithmeticProgression.html",
       "member": "method.clone",
-      "signature": "impl Clone for ArithmeticProgression :: fn clone(&self) -> ArithmeticProgression",
+      "signature": "impl Clone for ArithmeticProgression :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -7539,7 +7539,7 @@
     {
       "item": "initialization/struct.CanonicalEntries.html",
       "member": "method.clone",
-      "signature": "impl<Recipe: Clone> Clone for CanonicalEntries<Recipe> :: fn clone(&self) -> CanonicalEntries<Recipe>",
+      "signature": "impl<Recipe: Clone> Clone for CanonicalEntries<Recipe> :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -7644,7 +7644,7 @@
     {
       "item": "initialization/struct.Initializer.html",
       "member": "method.clone",
-      "signature": "impl Clone for Initializer :: fn clone(&self) -> Initializer",
+      "signature": "impl Clone for Initializer :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -7931,7 +7931,7 @@
     {
       "item": "input/enum.SourceRepresentation.html",
       "member": "method.clone",
-      "signature": "impl Clone for SourceRepresentation :: fn clone(&self) -> SourceRepresentation",
+      "signature": "impl Clone for SourceRepresentation :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -7959,7 +7959,7 @@
     {
       "item": "input/enum.SourceRepresentation.html",
       "member": "method.eq",
-      "signature": "impl PartialEq for SourceRepresentation :: fn eq(&self, other: &SourceRepresentation) -> bool",
+      "signature": "impl PartialEq for SourceRepresentation :: fn eq(&self, other: &Self) -> bool",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -7987,7 +7987,7 @@
     {
       "item": "input/struct.EncodedInput.html",
       "member": "method.clone",
-      "signature": "impl<R: Clone + EncodedRepresentation> Clone for EncodedInput<R> :: fn clone(&self) -> EncodedInput<R>",
+      "signature": "impl<R: Clone + EncodedRepresentation> Clone for EncodedInput<R> :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -8085,7 +8085,7 @@
     {
       "item": "input/struct.EncodedObject.html",
       "member": "method.clone",
-      "signature": "impl Clone for EncodedObject :: fn clone(&self) -> EncodedObject",
+      "signature": "impl Clone for EncodedObject :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -8610,21 +8610,21 @@
     {
       "item": "kernel/enum.Storage.html",
       "member": "method.clone",
-      "signature": "impl Clone for Storage :: fn clone(&self) -> Storage",
+      "signature": "impl Clone for Storage :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
     {
       "item": "kernel/enum.Storage.html",
       "member": "method.default",
-      "signature": "impl Default for Storage :: fn default() -> Storage",
+      "signature": "impl Default for Storage :: fn default() -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
     {
       "item": "kernel/enum.Storage.html",
       "member": "method.eq",
-      "signature": "impl PartialEq for Storage :: fn eq(&self, other: &Storage) -> bool",
+      "signature": "impl PartialEq for Storage :: fn eq(&self, other: &Self) -> bool",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -8659,7 +8659,7 @@
     {
       "item": "kernel/struct.KernelArgument.html",
       "member": "method.clone",
-      "signature": "impl Clone for KernelArgument :: fn clone(&self) -> KernelArgument",
+      "signature": "impl Clone for KernelArgument :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -8890,7 +8890,7 @@
     {
       "item": "kernel/struct.KernelPort.html",
       "member": "method.clone",
-      "signature": "impl Clone for KernelPort :: fn clone(&self) -> KernelPort",
+      "signature": "impl Clone for KernelPort :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -8974,7 +8974,7 @@
     {
       "item": "kernel/struct.PreparedKernel.html",
       "member": "method.clone",
-      "signature": "impl Clone for PreparedKernel :: fn clone(&self) -> PreparedKernel",
+      "signature": "impl Clone for PreparedKernel :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -10535,7 +10535,7 @@
     {
       "item": "scalar/struct.IntegerBounds.html",
       "member": "method.clone",
-      "signature": "impl Clone for IntegerBounds :: fn clone(&self) -> IntegerBounds",
+      "signature": "impl Clone for IntegerBounds :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -10556,7 +10556,7 @@
     {
       "item": "scalar/struct.IntegerBounds.html",
       "member": "method.eq",
-      "signature": "impl PartialEq for IntegerBounds :: fn eq(&self, other: &IntegerBounds) -> bool",
+      "signature": "impl PartialEq for IntegerBounds :: fn eq(&self, other: &Self) -> bool",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -10591,7 +10591,7 @@
     {
       "item": "scalar/struct.Literal.html",
       "member": "method.clone",
-      "signature": "impl Clone for Literal :: fn clone(&self) -> Literal",
+      "signature": "impl Clone for Literal :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -10640,7 +10640,7 @@
     {
       "item": "scalar/struct.Scalar.html",
       "member": "method.clone",
-      "signature": "impl Clone for Scalar :: fn clone(&self) -> Scalar",
+      "signature": "impl Clone for Scalar :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -11011,7 +11011,7 @@
     {
       "item": "scalar/struct.ScalarUpdate.html",
       "member": "method.clone",
-      "signature": "impl Clone for ScalarUpdate :: fn clone(&self) -> ScalarUpdate",
+      "signature": "impl Clone for ScalarUpdate :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -16296,14 +16296,14 @@
     {
       "item": "struct.Error.html",
       "member": "method.clone",
-      "signature": "impl Clone for Error :: fn clone(&self) -> Error",
+      "signature": "impl Clone for Error :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
     {
       "item": "struct.Error.html",
       "member": "method.eq",
-      "signature": "impl PartialEq for Error :: fn eq(&self, other: &Error) -> bool",
+      "signature": "impl PartialEq for Error :: fn eq(&self, other: &Self) -> bool",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -16366,7 +16366,7 @@
     {
       "item": "struct.NewObject.html",
       "member": "method.clone",
-      "signature": "impl Clone for NewObject :: fn clone(&self) -> NewObject",
+      "signature": "impl Clone for NewObject :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -16408,6 +16408,13 @@
     {
       "item": "struct.OperationFailure.html",
       "member": "method.from",
+      "signature": "impl<Source> From<Box<OperationFailure<Source>>> for Error :: fn from(failure: Box<OperationFailure<Source>>) -> Self",
+      "effect": "language_protocol",
+      "returned_value": "standard_trait_contract"
+    },
+    {
+      "item": "struct.OperationFailure.html",
+      "member": "method.from",
       "signature": "impl<Source> From<OperationFailure<Source>> for Error :: fn from(failure: OperationFailure<Source>) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
@@ -16443,7 +16450,7 @@
     {
       "item": "struct.ThisObject.html",
       "member": "method.clone",
-      "signature": "impl Clone for ThisObject :: fn clone(&self) -> ThisObject",
+      "signature": "impl Clone for ThisObject :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -16457,14 +16464,14 @@
     {
       "item": "structure/enum.SpatialIndexError.html",
       "member": "method.clone",
-      "signature": "impl Clone for SpatialIndexError :: fn clone(&self) -> SpatialIndexError",
+      "signature": "impl Clone for SpatialIndexError :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
     {
       "item": "structure/enum.SpatialIndexError.html",
       "member": "method.eq",
-      "signature": "impl PartialEq for SpatialIndexError :: fn eq(&self, other: &SpatialIndexError) -> bool",
+      "signature": "impl PartialEq for SpatialIndexError :: fn eq(&self, other: &Self) -> bool",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -16492,7 +16499,7 @@
     {
       "item": "structure/struct.CartesianLattice.html",
       "member": "method.clone",
-      "signature": "impl Clone for CartesianLattice :: fn clone(&self) -> CartesianLattice",
+      "signature": "impl Clone for CartesianLattice :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -16583,7 +16590,7 @@
     {
       "item": "structure/struct.CoordinateSpace.html",
       "member": "method.clone",
-      "signature": "impl Clone for CoordinateSpace :: fn clone(&self) -> CoordinateSpace",
+      "signature": "impl Clone for CoordinateSpace :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -16618,7 +16625,7 @@
     {
       "item": "structure/struct.CoordinateSpace.html",
       "member": "method.eq",
-      "signature": "impl PartialEq for CoordinateSpace :: fn eq(&self, other: &CoordinateSpace) -> bool",
+      "signature": "impl PartialEq for CoordinateSpace :: fn eq(&self, other: &Self) -> bool",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -16653,7 +16660,7 @@
     {
       "item": "structure/struct.NativeNeighborGraph.html",
       "member": "method.clone",
-      "signature": "impl<W: Clone + GraphWeight> Clone for NativeNeighborGraph<W> :: fn clone(&self) -> NativeNeighborGraph<W>",
+      "signature": "impl<W: Clone + GraphWeight> Clone for NativeNeighborGraph<W> :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -16751,7 +16758,7 @@
     {
       "item": "structure/struct.NativeSpatialIndex.html",
       "member": "method.clone",
-      "signature": "impl<F: Clone + SpatialReal> Clone for NativeSpatialIndex<F> :: fn clone(&self) -> NativeSpatialIndex<F>",
+      "signature": "impl<F: Clone + SpatialReal> Clone for NativeSpatialIndex<F> :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -16842,7 +16849,7 @@
     {
       "item": "structure/struct.NeighborGraph.html",
       "member": "method.clone",
-      "signature": "impl Clone for NeighborGraph :: fn clone(&self) -> NeighborGraph",
+      "signature": "impl Clone for NeighborGraph :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -17010,7 +17017,7 @@
     {
       "item": "structure/struct.SpatialIndex.html",
       "member": "method.clone",
-      "signature": "impl Clone for SpatialIndex :: fn clone(&self) -> SpatialIndex",
+      "signature": "impl Clone for SpatialIndex :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -17150,21 +17157,21 @@
     {
       "item": "tensor/enum.Storage.html",
       "member": "method.clone",
-      "signature": "impl Clone for Storage :: fn clone(&self) -> Storage",
+      "signature": "impl Clone for Storage :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
     {
       "item": "tensor/enum.Storage.html",
       "member": "method.default",
-      "signature": "impl Default for Storage :: fn default() -> Storage",
+      "signature": "impl Default for Storage :: fn default() -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
     {
       "item": "tensor/enum.Storage.html",
       "member": "method.eq",
-      "signature": "impl PartialEq for Storage :: fn eq(&self, other: &Storage) -> bool",
+      "signature": "impl PartialEq for Storage :: fn eq(&self, other: &Self) -> bool",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -17213,7 +17220,7 @@
     {
       "item": "tensor/struct.Matrix.html",
       "member": "method.clone",
-      "signature": "impl Clone for Matrix :: fn clone(&self) -> Matrix",
+      "signature": "impl Clone for Matrix :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -17710,7 +17717,7 @@
     {
       "item": "tensor/struct.MatrixUpdate.html",
       "member": "method.clone",
-      "signature": "impl Clone for MatrixUpdate :: fn clone(&self) -> MatrixUpdate",
+      "signature": "impl Clone for MatrixUpdate :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -17885,7 +17892,7 @@
     {
       "item": "tensor/struct.StoredEntry.html",
       "member": "method.clone",
-      "signature": "impl<R: Clone + Representation> Clone for StoredEntry<R> :: fn clone(&self) -> StoredEntry<R>",
+      "signature": "impl<R: Clone + Representation> Clone for StoredEntry<R> :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -17934,7 +17941,7 @@
     {
       "item": "tensor/struct.Tensor.html",
       "member": "method.clone",
-      "signature": "impl Clone for Tensor :: fn clone(&self) -> Tensor",
+      "signature": "impl Clone for Tensor :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -18508,7 +18515,7 @@
     {
       "item": "tensor/struct.TensorUpdate.html",
       "member": "method.clone",
-      "signature": "impl Clone for TensorUpdate :: fn clone(&self) -> TensorUpdate",
+      "signature": "impl Clone for TensorUpdate :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -18599,7 +18606,7 @@
     {
       "item": "tensor/struct.Vector.html",
       "member": "method.clone",
-      "signature": "impl Clone for Vector :: fn clone(&self) -> Vector",
+      "signature": "impl Clone for Vector :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },
@@ -19075,7 +19082,7 @@
     {
       "item": "tensor/struct.VectorUpdate.html",
       "member": "method.clone",
-      "signature": "impl Clone for VectorUpdate :: fn clone(&self) -> VectorUpdate",
+      "signature": "impl Clone for VectorUpdate :: fn clone(&self) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
     },

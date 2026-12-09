@@ -16,10 +16,10 @@
       ],
       "methods": {
         "method.clone": [
-          "impl Clone for LabelError :: fn clone(&self) -> LabelError"
+          "impl Clone for LabelError :: fn clone(&self) -> Self"
         ],
         "method.eq": [
-          "impl PartialEq for LabelError :: fn eq(&self, other: &LabelError) -> bool"
+          "impl PartialEq for LabelError :: fn eq(&self, other: &Self) -> bool"
         ],
         "method.fmt": [
           "impl Debug for LabelError :: fn fmt(&self, f: &mut Formatter<'_>) -> Result",
@@ -54,10 +54,10 @@
       ],
       "methods": {
         "method.clone": [
-          "impl<L: Clone> Clone for LabelChange<L> :: fn clone(&self) -> LabelChange<L>"
+          "impl<L: Clone> Clone for LabelChange<L> :: fn clone(&self) -> Self"
         ],
         "method.eq": [
-          "impl<L: PartialEq> PartialEq for LabelChange<L> :: fn eq(&self, other: &LabelChange<L>) -> bool"
+          "impl<L: PartialEq> PartialEq for LabelChange<L> :: fn eq(&self, other: &Self) -> bool"
         ],
         "method.fmt": [
           "impl<L: Debug> Debug for LabelChange<L> :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -70,13 +70,13 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl<L: Clone, C: Clone> Clone for NativeCountedLabels<L, C> :: fn clone(&self) -> NativeCountedLabels<L, C>"
+          "impl<L: Clone, C: Clone> Clone for NativeCountedLabels<L, C> :: fn clone(&self) -> Self"
         ],
         "method.counts": [
           "impl<L: PrimInt, C: PrimInt> NativeCountedLabels<L, C> :: pub fn counts(&self) -> &[C]"
         ],
         "method.eq": [
-          "impl<L: PartialEq, C: PartialEq> PartialEq for NativeCountedLabels<L, C> :: fn eq(&self, other: &NativeCountedLabels<L, C>) -> bool"
+          "impl<L: PartialEq, C: PartialEq> PartialEq for NativeCountedLabels<L, C> :: fn eq(&self, other: &Self) -> bool"
         ],
         "method.fmt": [
           "impl<L: Debug, C: Debug> Debug for NativeCountedLabels<L, C> :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -110,7 +110,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for Basis :: fn clone(&self) -> Basis"
+          "impl Clone for Basis :: fn clone(&self) -> Self"
         ],
         "method.declare": [
           "impl Basis :: pub fn declare(source: CoordinateSpace, target: CoordinateSpace) -> Result<Self>"
@@ -178,7 +178,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for LinearMap :: fn clone(&self) -> LinearMap"
+          "impl Clone for LinearMap :: fn clone(&self) -> Self"
         ],
         "method.coefficients": [
           "impl LinearMap :: pub fn coefficients(&self) -> &Matrix"
@@ -249,7 +249,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for MetricTensor :: fn clone(&self) -> MetricTensor"
+          "impl Clone for MetricTensor :: fn clone(&self) -> Self"
         ],
         "method.coefficients": [
           "impl MetricTensor :: pub fn coefficients(&self) -> &Matrix"
@@ -363,10 +363,10 @@
       ],
       "methods": {
         "method.clone": [
-          "impl Clone for FourierNormalization :: fn clone(&self) -> FourierNormalization"
+          "impl Clone for FourierNormalization :: fn clone(&self) -> Self"
         ],
         "method.eq": [
-          "impl PartialEq for FourierNormalization :: fn eq(&self, other: &FourierNormalization) -> bool"
+          "impl PartialEq for FourierNormalization :: fn eq(&self, other: &Self) -> bool"
         ],
         "method.fmt": [
           "impl Debug for FourierNormalization :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -460,10 +460,10 @@
       ],
       "methods": {
         "method.clone": [
-          "impl<R: Clone> Clone for NativeDistribution<R> :: fn clone(&self) -> NativeDistribution<R>"
+          "impl<R: Clone> Clone for NativeDistribution<R> :: fn clone(&self) -> Self"
         ],
         "method.eq": [
-          "impl<R: PartialEq> PartialEq for NativeDistribution<R> :: fn eq(&self, other: &NativeDistribution<R>) -> bool"
+          "impl<R: PartialEq> PartialEq for NativeDistribution<R> :: fn eq(&self, other: &Self) -> bool"
         ],
         "method.fmt": [
           "impl<R: Debug> Debug for NativeDistribution<R> :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -478,10 +478,10 @@
       ],
       "methods": {
         "method.clone": [
-          "impl Clone for RandomStreamLayout :: fn clone(&self) -> RandomStreamLayout"
+          "impl Clone for RandomStreamLayout :: fn clone(&self) -> Self"
         ],
         "method.eq": [
-          "impl PartialEq for RandomStreamLayout :: fn eq(&self, other: &RandomStreamLayout) -> bool"
+          "impl PartialEq for RandomStreamLayout :: fn eq(&self, other: &Self) -> bool"
         ],
         "method.fmt": [
           "impl Debug for RandomStreamLayout :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -498,10 +498,10 @@
       ],
       "methods": {
         "method.clone": [
-          "impl Clone for RngError :: fn clone(&self) -> RngError"
+          "impl Clone for RngError :: fn clone(&self) -> Self"
         ],
         "method.eq": [
-          "impl PartialEq for RngError :: fn eq(&self, other: &RngError) -> bool"
+          "impl PartialEq for RngError :: fn eq(&self, other: &Self) -> bool"
         ],
         "method.fmt": [
           "impl Debug for RngError :: fn fmt(&self, f: &mut Formatter<'_>) -> Result",
@@ -526,13 +526,13 @@
       ],
       "methods": {
         "method.clone": [
-          "impl Clone for RngMethod :: fn clone(&self) -> RngMethod"
+          "impl Clone for RngMethod :: fn clone(&self) -> Self"
         ],
         "method.deserialize": [
           "impl<'de> Deserialize<'de> for RngMethod :: fn deserialize<__D>(__deserializer: __D) -> Result<Self, __D::Error>where __D: Deserializer<'de>,"
         ],
         "method.eq": [
-          "impl PartialEq for RngMethod :: fn eq(&self, other: &RngMethod) -> bool"
+          "impl PartialEq for RngMethod :: fn eq(&self, other: &Self) -> bool"
         ],
         "method.fmt": [
           "impl Debug for RngMethod :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -593,7 +593,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for IndexedBernoulli :: fn clone(&self) -> IndexedBernoulli"
+          "impl Clone for IndexedBernoulli :: fn clone(&self) -> Self"
         ],
         "method.define": [
           "impl InitializerRecipe<Scalar> for IndexedBernoulli :: fn define(self, axes: &[Axis]) -> Result<Scalar>",
@@ -628,7 +628,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for IndexedNormal :: fn clone(&self) -> IndexedNormal"
+          "impl Clone for IndexedNormal :: fn clone(&self) -> Self"
         ],
         "method.define": [
           "impl InitializerRecipe<Scalar> for IndexedNormal :: fn define(self, axes: &[Axis]) -> Result<Scalar>",
@@ -666,13 +666,13 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for IndexedRng :: fn clone(&self) -> IndexedRng"
+          "impl Clone for IndexedRng :: fn clone(&self) -> Self"
         ],
         "method.deserialize": [
           "impl<'de> Deserialize<'de> for IndexedRng :: fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error>"
         ],
         "method.eq": [
-          "impl PartialEq for IndexedRng :: fn eq(&self, other: &IndexedRng) -> bool"
+          "impl PartialEq for IndexedRng :: fn eq(&self, other: &Self) -> bool"
         ],
         "method.fmt": [
           "impl Debug for IndexedRng :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -706,7 +706,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for IndexedUniform :: fn clone(&self) -> IndexedUniform"
+          "impl Clone for IndexedUniform :: fn clone(&self) -> Self"
         ],
         "method.define": [
           "impl InitializerRecipe<Scalar> for IndexedUniform :: fn define(self, axes: &[Axis]) -> Result<Scalar>",
@@ -744,7 +744,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl<R: Clone + RandomSample> Clone for NativeRandomStream<R> :: fn clone(&self) -> NativeRandomStream<R>"
+          "impl<R: Clone + RandomSample> Clone for NativeRandomStream<R> :: fn clone(&self) -> Self"
         ],
         "method.distribution": [
           "impl<R: RandomSample> NativeRandomStream<R> :: pub fn distribution(&self) -> NativeDistribution<R>"
@@ -777,10 +777,10 @@
       ],
       "methods": {
         "method.clone": [
-          "impl Clone for RandomCoordinates :: fn clone(&self) -> RandomCoordinates"
+          "impl Clone for RandomCoordinates :: fn clone(&self) -> Self"
         ],
         "method.eq": [
-          "impl PartialEq for RandomCoordinates :: fn eq(&self, other: &RandomCoordinates) -> bool"
+          "impl PartialEq for RandomCoordinates :: fn eq(&self, other: &Self) -> bool"
         ],
         "method.fmt": [
           "impl Debug for RandomCoordinates :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -799,7 +799,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for ResolvedRng :: fn clone(&self) -> ResolvedRng"
+          "impl Clone for ResolvedRng :: fn clone(&self) -> Self"
         ],
         "method.deserialize": [
           "impl<'de> Deserialize<'de> for ResolvedRng :: fn deserialize<__D>(__deserializer: __D) -> Result<Self, __D::Error>where __D: Deserializer<'de>,"
@@ -811,7 +811,7 @@
           "impl ResolvedRng :: pub fn ensure_supported( self, component: &'static str, supported_methods: &[RngMethod], ) -> Result<Self, RngError>"
         ],
         "method.eq": [
-          "impl PartialEq for ResolvedRng :: fn eq(&self, other: &ResolvedRng) -> bool"
+          "impl PartialEq for ResolvedRng :: fn eq(&self, other: &Self) -> bool"
         ],
         "method.fmt": [
           "impl Debug for ResolvedRng :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -842,7 +842,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for SeededBernoulli :: fn clone(&self) -> SeededBernoulli"
+          "impl Clone for SeededBernoulli :: fn clone(&self) -> Self"
         ],
         "method.define": [
           "impl InitializerRecipe<Scalar> for SeededBernoulli :: fn define(self, axes: &[Axis]) -> Result<Scalar>",
@@ -868,7 +868,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for SeededNormal :: fn clone(&self) -> SeededNormal"
+          "impl Clone for SeededNormal :: fn clone(&self) -> Self"
         ],
         "method.define": [
           "impl InitializerRecipe<Scalar> for SeededNormal :: fn define(self, axes: &[Axis]) -> Result<Scalar>",
@@ -897,7 +897,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for SeededUniform :: fn clone(&self) -> SeededUniform"
+          "impl Clone for SeededUniform :: fn clone(&self) -> Self"
         ],
         "method.define": [
           "impl InitializerRecipe<Scalar> for SeededUniform :: fn define(self, axes: &[Axis]) -> Result<Scalar>",
@@ -926,7 +926,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for SeededUniformInteger :: fn clone(&self) -> SeededUniformInteger"
+          "impl Clone for SeededUniformInteger :: fn clone(&self) -> Self"
         ],
         "method.define": [
           "impl InitializerRecipe<Scalar> for SeededUniformInteger :: fn define(self, axes: &[Axis]) -> Result<Scalar>",
@@ -985,10 +985,10 @@
       ],
       "methods": {
         "method.clone": [
-          "impl Clone for DistributionSummary :: fn clone(&self) -> DistributionSummary"
+          "impl Clone for DistributionSummary :: fn clone(&self) -> Self"
         ],
         "method.eq": [
-          "impl PartialEq for DistributionSummary :: fn eq(&self, other: &DistributionSummary) -> bool"
+          "impl PartialEq for DistributionSummary :: fn eq(&self, other: &Self) -> bool"
         ],
         "method.fmt": [
           "impl Debug for DistributionSummary :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -1001,10 +1001,10 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl<C: Clone + PrimInt> Clone for NativeWeightedIndex<C> :: fn clone(&self) -> NativeWeightedIndex<C>"
+          "impl<C: Clone + PrimInt> Clone for NativeWeightedIndex<C> :: fn clone(&self) -> Self"
         ],
         "method.eq": [
-          "impl<C: PartialEq + PrimInt> PartialEq for NativeWeightedIndex<C> :: fn eq(&self, other: &NativeWeightedIndex<C>) -> bool"
+          "impl<C: PartialEq + PrimInt> PartialEq for NativeWeightedIndex<C> :: fn eq(&self, other: &Self) -> bool"
         ],
         "method.fmt": [
           "impl<C: Debug + PrimInt> Debug for NativeWeightedIndex<C> :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -1082,7 +1082,7 @@
           "impl MathematicalObject for SampledIndex :: type Observation = Index"
         ],
         "method.clone": [
-          "impl Clone for SampledIndex :: fn clone(&self) -> SampledIndex"
+          "impl Clone for SampledIndex :: fn clone(&self) -> Self"
         ],
         "method.fmt": [
           "impl Debug for SampledIndex :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -1134,13 +1134,13 @@
       ],
       "methods": {
         "method.clone": [
-          "impl Clone for SamplingCoordinates :: fn clone(&self) -> SamplingCoordinates"
+          "impl Clone for SamplingCoordinates :: fn clone(&self) -> Self"
         ],
         "method.deserialize": [
           "impl<'de> Deserialize<'de> for SamplingCoordinates :: fn deserialize<__D>(__deserializer: __D) -> Result<Self, __D::Error>where __D: Deserializer<'de>,"
         ],
         "method.eq": [
-          "impl PartialEq for SamplingCoordinates :: fn eq(&self, other: &SamplingCoordinates) -> bool"
+          "impl PartialEq for SamplingCoordinates :: fn eq(&self, other: &Self) -> bool"
         ],
         "method.fmt": [
           "impl Debug for SamplingCoordinates :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -1162,7 +1162,7 @@
           "impl MathematicalObject for WeightedDistribution :: type Observation = DistributionObservation"
         ],
         "method.clone": [
-          "impl Clone for WeightedDistribution :: fn clone(&self) -> WeightedDistribution"
+          "impl Clone for WeightedDistribution :: fn clone(&self) -> Self"
         ],
         "method.declare": [
           "impl WeightedDistribution :: pub fn declare(items: Axis) -> Result<Self>"
@@ -1239,7 +1239,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for CholeskyFactorization :: fn clone(&self) -> CholeskyFactorization"
+          "impl Clone for CholeskyFactorization :: fn clone(&self) -> Self"
         ],
         "method.fmt": [
           "impl Debug for CholeskyFactorization :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -1258,7 +1258,7 @@
       ],
       "methods": {
         "method.clone": [
-          "impl Clone for FactorSummary :: fn clone(&self) -> FactorSummary"
+          "impl Clone for FactorSummary :: fn clone(&self) -> Self"
         ],
         "method.fmt": [
           "impl Debug for FactorSummary :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -1271,7 +1271,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl<A: Clone + FactorizationAlgorithm> Clone for Factorization<A> :: fn clone(&self) -> Factorization<A>"
+          "impl<A: Clone + FactorizationAlgorithm> Clone for Factorization<A> :: fn clone(&self) -> Self"
         ],
         "method.declare": [
           "impl<A: FactorizationAlgorithm> Factorization<A> :: pub fn declare(row: Axis, column: Axis) -> Result<Self>"
@@ -1333,7 +1333,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for GeneralEigendecomposition :: fn clone(&self) -> GeneralEigendecomposition"
+          "impl Clone for GeneralEigendecomposition :: fn clone(&self) -> Self"
         ],
         "method.fmt": [
           "impl Debug for GeneralEigendecomposition :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -1346,7 +1346,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for HermitianEigendecomposition :: fn clone(&self) -> HermitianEigendecomposition"
+          "impl Clone for HermitianEigendecomposition :: fn clone(&self) -> Self"
         ],
         "method.fmt": [
           "impl Debug for HermitianEigendecomposition :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -1359,7 +1359,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for HouseholderQr :: fn clone(&self) -> HouseholderQr"
+          "impl Clone for HouseholderQr :: fn clone(&self) -> Self"
         ],
         "method.fmt": [
           "impl Debug for HouseholderQr :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -1372,7 +1372,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for PivotedLu :: fn clone(&self) -> PivotedLu"
+          "impl Clone for PivotedLu :: fn clone(&self) -> Self"
         ],
         "method.fmt": [
           "impl Debug for PivotedLu :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -1398,7 +1398,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for SchurDecomposition :: fn clone(&self) -> SchurDecomposition"
+          "impl Clone for SchurDecomposition :: fn clone(&self) -> Self"
         ],
         "method.fmt": [
           "impl Debug for SchurDecomposition :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -1411,7 +1411,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for SingularValueDecomposition :: fn clone(&self) -> SingularValueDecomposition"
+          "impl Clone for SingularValueDecomposition :: fn clone(&self) -> Self"
         ],
         "method.fmt": [
           "impl Debug for SingularValueDecomposition :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -1457,10 +1457,10 @@
       ],
       "methods": {
         "method.clone": [
-          "impl Clone for AxisSelector :: fn clone(&self) -> AxisSelector"
+          "impl Clone for AxisSelector :: fn clone(&self) -> Self"
         ],
         "method.eq": [
-          "impl PartialEq for AxisSelector :: fn eq(&self, other: &AxisSelector) -> bool"
+          "impl PartialEq for AxisSelector :: fn eq(&self, other: &Self) -> bool"
         ],
         "method.fmt": [
           "impl Debug for AxisSelector :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -1492,10 +1492,10 @@
       ],
       "methods": {
         "method.clone": [
-          "impl Clone for Index :: fn clone(&self) -> Index"
+          "impl Clone for Index :: fn clone(&self) -> Self"
         ],
         "method.eq": [
-          "impl PartialEq for Index :: fn eq(&self, other: &Index) -> bool"
+          "impl PartialEq for Index :: fn eq(&self, other: &Self) -> bool"
         ],
         "method.fmt": [
           "impl Debug for Index :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -1529,13 +1529,13 @@
       ],
       "methods": {
         "method.clone": [
-          "impl Clone for IndexSet :: fn clone(&self) -> IndexSet"
+          "impl Clone for IndexSet :: fn clone(&self) -> Self"
         ],
         "method.deserialize": [
           "impl<'de> Deserialize<'de> for IndexSet :: fn deserialize<__D>(__deserializer: __D) -> Result<Self, __D::Error>where __D: Deserializer<'de>,"
         ],
         "method.eq": [
-          "impl PartialEq for IndexSet :: fn eq(&self, other: &IndexSet) -> bool"
+          "impl PartialEq for IndexSet :: fn eq(&self, other: &Self) -> bool"
         ],
         "method.fmt": [
           "impl Debug for IndexSet :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -1557,13 +1557,13 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for Axis :: fn clone(&self) -> Axis"
+          "impl Clone for Axis :: fn clone(&self) -> Self"
         ],
         "method.deserialize": [
           "impl<'de> Deserialize<'de> for Axis :: fn deserialize<__D>(__deserializer: __D) -> Result<Self, __D::Error>where __D: Deserializer<'de>,"
         ],
         "method.eq": [
-          "impl PartialEq for Axis :: fn eq(&self, other: &Axis) -> bool"
+          "impl PartialEq for Axis :: fn eq(&self, other: &Self) -> bool"
         ],
         "method.fmt": [
           "impl Debug for Axis :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -1612,10 +1612,10 @@
           "impl Domain for Boolean :: const NAME: &'static str = \"Boolean\""
         ],
         "method.clone": [
-          "impl Clone for Boolean :: fn clone(&self) -> Boolean"
+          "impl Clone for Boolean :: fn clone(&self) -> Self"
         ],
         "method.eq": [
-          "impl PartialEq for Boolean :: fn eq(&self, other: &Boolean) -> bool"
+          "impl PartialEq for Boolean :: fn eq(&self, other: &Self) -> bool"
         ],
         "method.fmt": [
           "impl Debug for Boolean :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -1701,7 +1701,7 @@
           "impl ScalarEmbedding<Complex> for usize :: type Output = Complex<f32>"
         ],
         "method.clone": [
-          "impl Clone for Complex :: fn clone(&self) -> Complex"
+          "impl Clone for Complex :: fn clone(&self) -> Self"
         ],
         "method.embed": [
           "impl DomainArithmetic<Complex<f32>, Complex> for f32 :: fn embed(self, right: ComplexValue<f32>) -> Result<(Self::Output, Self::Output)>",
@@ -1776,7 +1776,7 @@
           "impl ScalarEmbedding<Complex> for usize :: fn embed_in_domain(self) -> Result<Self::Output>"
         ],
         "method.eq": [
-          "impl PartialEq for Complex :: fn eq(&self, other: &Complex) -> bool"
+          "impl PartialEq for Complex :: fn eq(&self, other: &Self) -> bool"
         ],
         "method.fmt": [
           "impl Debug for Complex :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -1806,7 +1806,7 @@
           "impl ScalarEmbedding<Integer> for usize :: type Output = usize"
         ],
         "method.clone": [
-          "impl Clone for Integer :: fn clone(&self) -> Integer"
+          "impl Clone for Integer :: fn clone(&self) -> Self"
         ],
         "method.embed_in_domain": [
           "impl ScalarEmbedding<Integer> for i128 :: fn embed_in_domain(self) -> Result<Self::Output>",
@@ -1823,7 +1823,7 @@
           "impl ScalarEmbedding<Integer> for usize :: fn embed_in_domain(self) -> Result<Self::Output>"
         ],
         "method.eq": [
-          "impl PartialEq for Integer :: fn eq(&self, other: &Integer) -> bool"
+          "impl PartialEq for Integer :: fn eq(&self, other: &Self) -> bool"
         ],
         "method.fmt": [
           "impl Debug for Integer :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -1915,7 +1915,7 @@
           "impl ScalarEmbedding<Real> for usize :: type Output = f32"
         ],
         "method.clone": [
-          "impl Clone for Real :: fn clone(&self) -> Real"
+          "impl Clone for Real :: fn clone(&self) -> Self"
         ],
         "method.embed": [
           "impl DomainArithmetic<f32, Real> for i128 :: fn embed(self, right: f32) -> Result<(Self::Output, Self::Output)>",
@@ -1996,7 +1996,7 @@
           "impl ScalarEmbedding<Real> for usize :: fn embed_in_domain(self) -> Result<Self::Output>"
         ],
         "method.eq": [
-          "impl PartialEq for Real :: fn eq(&self, other: &Real) -> bool"
+          "impl PartialEq for Real :: fn eq(&self, other: &Self) -> bool"
         ],
         "method.fmt": [
           "impl Debug for Real :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -2009,10 +2009,10 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for Selection :: fn clone(&self) -> Selection"
+          "impl Clone for Selection :: fn clone(&self) -> Self"
         ],
         "method.default": [
-          "impl Default for Selection :: fn default() -> Selection"
+          "impl Default for Selection :: fn default() -> Self"
         ],
         "method.fix_index": [
           "impl Selection :: pub fn fix_index( self, axis: impl Into<AxisSelector>, index: impl Into<Index>, ) -> Result<Self>"
@@ -2086,10 +2086,10 @@
       ],
       "methods": {
         "method.clone": [
-          "impl Clone for ErrorKind :: fn clone(&self) -> ErrorKind"
+          "impl Clone for ErrorKind :: fn clone(&self) -> Self"
         ],
         "method.eq": [
-          "impl PartialEq for ErrorKind :: fn eq(&self, other: &ErrorKind) -> bool"
+          "impl PartialEq for ErrorKind :: fn eq(&self, other: &Self) -> bool"
         ],
         "method.fmt": [
           "impl Debug for ErrorKind :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -2213,7 +2213,7 @@
       ],
       "methods": {
         "method.clone": [
-          "impl Clone for BindingReport :: fn clone(&self) -> BindingReport"
+          "impl Clone for BindingReport :: fn clone(&self) -> Self"
         ],
         "method.fmt": [
           "impl Debug for BindingReport :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -2360,10 +2360,10 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for Initializers :: fn clone(&self) -> Initializers"
+          "impl Clone for Initializers :: fn clone(&self) -> Self"
         ],
         "method.default": [
-          "impl Default for Initializers :: fn default() -> Initializers"
+          "impl Default for Initializers :: fn default() -> Self"
         ],
         "method.new": [
           "impl Initializers :: pub fn new() -> Self"
@@ -2379,7 +2379,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for ModelInputBatch :: fn clone(&self) -> ModelInputBatch"
+          "impl Clone for ModelInputBatch :: fn clone(&self) -> Self"
         ],
         "method.input_keys": [
           "impl ModelInputBatch :: pub fn input_keys(&self) -> impl ExactSizeIterator<Item = &str>"
@@ -2407,7 +2407,7 @@
           "impl ModelInputSchema :: pub fn capture_from( &self, state: &StateProgramInstance, ) -> Result<ModelInputBatch>"
         ],
         "method.clone": [
-          "impl Clone for ModelInputSchema :: fn clone(&self) -> ModelInputSchema"
+          "impl Clone for ModelInputSchema :: fn clone(&self) -> Self"
         ],
         "method.initializers_from": [
           "impl ModelInputSchema :: pub fn initializers_from(&self, batch: &ModelInputBatch) -> Result<Initializers>"
@@ -2453,7 +2453,7 @@
       ],
       "methods": {
         "method.clone": [
-          "impl Clone for ObjectBinding :: fn clone(&self) -> ObjectBinding"
+          "impl Clone for ObjectBinding :: fn clone(&self) -> Self"
         ],
         "method.fmt": [
           "impl Debug for ObjectBinding :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -2472,7 +2472,7 @@
       ],
       "methods": {
         "method.clone": [
-          "impl Clone for OperationPlacement :: fn clone(&self) -> OperationPlacement"
+          "impl Clone for OperationPlacement :: fn clone(&self) -> Self"
         ],
         "method.fmt": [
           "impl Debug for OperationPlacement :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -2599,7 +2599,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for StateCheckpoint :: fn clone(&self) -> StateCheckpoint"
+          "impl Clone for StateCheckpoint :: fn clone(&self) -> Self"
         ],
         "method.completed_steps": [
           "impl StateCheckpoint :: pub fn completed_steps(&self) -> u64"
@@ -2714,7 +2714,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for Update :: fn clone(&self) -> Update"
+          "impl Clone for Update :: fn clone(&self) -> Self"
         ],
         "method.from": [
           "impl From<MatrixUpdate> for Update :: fn from(update: MatrixUpdate) -> Self",
@@ -2733,7 +2733,7 @@
           "impl UpdatePlan :: pub fn checkpoint( &self, program_revision: impl Into<String>, ) -> Result<StateCheckpoint>"
         ],
         "method.clone": [
-          "impl Clone for UpdatePlan :: fn clone(&self) -> UpdatePlan"
+          "impl Clone for UpdatePlan :: fn clone(&self) -> Self"
         ],
         "method.completed_steps": [
           "impl UpdatePlan :: pub fn completed_steps(&self) -> Result<u64>"
@@ -2808,10 +2808,10 @@
       ],
       "methods": {
         "method.clone": [
-          "impl Clone for WorkingStorageRequirement :: fn clone(&self) -> WorkingStorageRequirement"
+          "impl Clone for WorkingStorageRequirement :: fn clone(&self) -> Self"
         ],
         "method.eq": [
-          "impl PartialEq for WorkingStorageRequirement :: fn eq(&self, other: &WorkingStorageRequirement) -> bool"
+          "impl PartialEq for WorkingStorageRequirement :: fn eq(&self, other: &Self) -> bool"
         ],
         "method.fmt": [
           "impl Debug for WorkingStorageRequirement :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -2898,7 +2898,7 @@
           "impl MathematicalObject for Field :: type Observation = TensorObservation"
         ],
         "method.clone": [
-          "impl Clone for Field :: fn clone(&self) -> Field"
+          "impl Clone for Field :: fn clone(&self) -> Self"
         ],
         "method.declare": [
           "impl Field :: pub fn declare( topology: CartesianLattice, component_axes: impl IntoIterator<Item = Axis>, ) -> Result<Self>"
@@ -3045,7 +3045,7 @@
           "impl ArithmeticProgression :: pub fn along_axis(self, name: impl Into<AxisSelector>) -> Self"
         ],
         "method.clone": [
-          "impl Clone for ArithmeticProgression :: fn clone(&self) -> ArithmeticProgression"
+          "impl Clone for ArithmeticProgression :: fn clone(&self) -> Self"
         ],
         "method.common_difference": [
           "impl ArithmeticProgression :: pub fn common_difference(self, difference: impl ScalarOperand) -> Self"
@@ -3076,7 +3076,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl<Recipe: Clone> Clone for CanonicalEntries<Recipe> :: fn clone(&self) -> CanonicalEntries<Recipe>"
+          "impl<Recipe: Clone> Clone for CanonicalEntries<Recipe> :: fn clone(&self) -> Self"
         ],
         "method.define": [
           "impl<Recipe: InitializerRecipe<Tensor>> InitializerRecipe<Tensor> for CanonicalEntries<Recipe> :: fn define(self, axes: &[Axis]) -> Result<Tensor>",
@@ -3121,7 +3121,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for Initializer :: fn clone(&self) -> Initializer"
+          "impl Clone for Initializer :: fn clone(&self) -> Self"
         ],
         "method.define": [
           "impl InitializerRecipe<Scalar> for &Initializer :: fn define(self, axes: &[Axis]) -> Result<Scalar>",
@@ -3222,7 +3222,7 @@
       ],
       "methods": {
         "method.clone": [
-          "impl Clone for SourceRepresentation :: fn clone(&self) -> SourceRepresentation"
+          "impl Clone for SourceRepresentation :: fn clone(&self) -> Self"
         ],
         "method.deserialize": [
           "impl<'de> Deserialize<'de> for SourceRepresentation :: fn deserialize<__D>(__deserializer: __D) -> Result<Self, __D::Error>where __D: Deserializer<'de>,"
@@ -3234,7 +3234,7 @@
           "impl SourceRepresentation :: pub fn element_bytes(self) -> Result<usize>"
         ],
         "method.eq": [
-          "impl PartialEq for SourceRepresentation :: fn eq(&self, other: &SourceRepresentation) -> bool"
+          "impl PartialEq for SourceRepresentation :: fn eq(&self, other: &Self) -> bool"
         ],
         "method.fmt": [
           "impl Debug for SourceRepresentation :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -3256,7 +3256,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl<R: Clone + EncodedRepresentation> Clone for EncodedInput<R> :: fn clone(&self) -> EncodedInput<R>"
+          "impl<R: Clone + EncodedRepresentation> Clone for EncodedInput<R> :: fn clone(&self) -> Self"
         ],
         "method.convert_as": [
           "impl<R: EncodedRepresentation> EncodedInput<R> :: pub fn convert_as<T: Representation + ExplicitConversion<R>>( self, ) -> Initializer"
@@ -3297,7 +3297,7 @@
           "impl EncodedObject :: pub fn axes(&self) -> &[Axis]"
         ],
         "method.clone": [
-          "impl Clone for EncodedObject :: fn clone(&self) -> EncodedObject"
+          "impl Clone for EncodedObject :: fn clone(&self) -> Self"
         ],
         "method.compact_storage": [
           "impl EncodedObject :: pub fn compact_storage(&self) -> Option<Storage>"
@@ -3442,13 +3442,13 @@
       ],
       "methods": {
         "method.clone": [
-          "impl Clone for Storage :: fn clone(&self) -> Storage"
+          "impl Clone for Storage :: fn clone(&self) -> Self"
         ],
         "method.default": [
-          "impl Default for Storage :: fn default() -> Storage"
+          "impl Default for Storage :: fn default() -> Self"
         ],
         "method.eq": [
-          "impl PartialEq for Storage :: fn eq(&self, other: &Storage) -> bool"
+          "impl PartialEq for Storage :: fn eq(&self, other: &Self) -> bool"
         ],
         "method.fmt": [
           "impl Debug for Storage :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -3477,7 +3477,7 @@
           "impl KernelArgument :: pub fn axes(&self) -> &[Axis]"
         ],
         "method.clone": [
-          "impl Clone for KernelArgument :: fn clone(&self) -> KernelArgument"
+          "impl Clone for KernelArgument :: fn clone(&self) -> Self"
         ],
         "method.fmt": [
           "impl Debug for KernelArgument :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -3611,7 +3611,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for KernelPort :: fn clone(&self) -> KernelPort"
+          "impl Clone for KernelPort :: fn clone(&self) -> Self"
         ],
         "method.fmt": [
           "impl Debug for KernelPort :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -3668,7 +3668,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for PreparedKernel :: fn clone(&self) -> PreparedKernel"
+          "impl Clone for PreparedKernel :: fn clone(&self) -> Self"
         ],
         "method.new": [
           "impl PreparedKernel :: pub fn new<F, K>(initialize: F) -> Selfwhere F: Fn(&KernelInputs<'_>) -> Result<K> + Send + Sync + 'static, K: FnMut(&KernelInputs<'_>, &mut KernelOutputs<'_>) -> Result<()> + Send + 'static,"
@@ -3988,7 +3988,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for IntegerBounds :: fn clone(&self) -> IntegerBounds"
+          "impl Clone for IntegerBounds :: fn clone(&self) -> Self"
         ],
         "method.contains": [
           "impl IntegerBounds :: pub fn contains<R: IntegerArithmetic>(&self, value: R) -> bool"
@@ -3997,7 +3997,7 @@
           "impl<'de> Deserialize<'de> for IntegerBounds :: fn deserialize<__D>(__deserializer: __D) -> Result<Self, __D::Error>where __D: Deserializer<'de>,"
         ],
         "method.eq": [
-          "impl PartialEq for IntegerBounds :: fn eq(&self, other: &IntegerBounds) -> bool"
+          "impl PartialEq for IntegerBounds :: fn eq(&self, other: &Self) -> bool"
         ],
         "method.fmt": [
           "impl Debug for IntegerBounds :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -4019,7 +4019,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for Literal :: fn clone(&self) -> Literal"
+          "impl Clone for Literal :: fn clone(&self) -> Self"
         ],
         "method.fmt": [
           "impl Debug for Literal :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -4054,7 +4054,7 @@
           "impl MathematicalObject for Scalar :: type Observation = ScalarObservation"
         ],
         "method.clone": [
-          "impl Clone for Scalar :: fn clone(&self) -> Scalar"
+          "impl Clone for Scalar :: fn clone(&self) -> Self"
         ],
         "method.declare": [
           "impl Scalar :: pub fn declare() -> Result<Self>"
@@ -4200,7 +4200,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for ScalarUpdate :: fn clone(&self) -> ScalarUpdate"
+          "impl Clone for ScalarUpdate :: fn clone(&self) -> Self"
         ],
         "method.destination": [
           "impl ScalarUpdate :: pub fn destination(&self) -> &Scalar"
@@ -5256,10 +5256,10 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for Error :: fn clone(&self) -> Error"
+          "impl Clone for Error :: fn clone(&self) -> Self"
         ],
         "method.eq": [
-          "impl PartialEq for Error :: fn eq(&self, other: &Error) -> bool"
+          "impl PartialEq for Error :: fn eq(&self, other: &Self) -> bool"
         ],
         "method.fmt": [
           "impl Debug for Error :: fn fmt(&self, f: &mut Formatter<'_>) -> Result",
@@ -5285,7 +5285,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for NewObject :: fn clone(&self) -> NewObject"
+          "impl Clone for NewObject :: fn clone(&self) -> Self"
         ],
         "method.codomain": [
           "impl NewObject :: pub fn codomain<D: Domain>(self) -> CodomainDestination<Self, D>"
@@ -5308,6 +5308,7 @@
           "impl<Source> Display for OperationFailure<Source> :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
         ],
         "method.from": [
+          "impl<Source> From<Box<OperationFailure<Source>>> for Error :: fn from(failure: Box<OperationFailure<Source>>) -> Self",
           "impl<Source> From<OperationFailure<Source>> for Error :: fn from(failure: OperationFailure<Source>) -> Self"
         ],
         "method.into_source": [
@@ -5337,7 +5338,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for ThisObject :: fn clone(&self) -> ThisObject"
+          "impl Clone for ThisObject :: fn clone(&self) -> Self"
         ],
         "method.fmt": [
           "impl Debug for ThisObject :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -5364,10 +5365,10 @@
       ],
       "methods": {
         "method.clone": [
-          "impl Clone for SpatialIndexError :: fn clone(&self) -> SpatialIndexError"
+          "impl Clone for SpatialIndexError :: fn clone(&self) -> Self"
         ],
         "method.eq": [
-          "impl PartialEq for SpatialIndexError :: fn eq(&self, other: &SpatialIndexError) -> bool"
+          "impl PartialEq for SpatialIndexError :: fn eq(&self, other: &Self) -> bool"
         ],
         "method.fmt": [
           "impl Debug for SpatialIndexError :: fn fmt(&self, f: &mut Formatter<'_>) -> Result",
@@ -5384,7 +5385,7 @@
           "impl CartesianLattice :: pub fn axes(&self) -> &[Axis]"
         ],
         "method.clone": [
-          "impl Clone for CartesianLattice :: fn clone(&self) -> CartesianLattice"
+          "impl Clone for CartesianLattice :: fn clone(&self) -> Self"
         ],
         "method.declare": [
           "impl CartesianLattice :: pub fn declare( axes: impl IntoIterator<Item = Axis>, periodic: impl IntoIterator<Item = bool>, ) -> Result<Self>"
@@ -5430,7 +5431,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for CoordinateSpace :: fn clone(&self) -> CoordinateSpace"
+          "impl Clone for CoordinateSpace :: fn clone(&self) -> Self"
         ],
         "method.coordinate_axis": [
           "impl CoordinateSpace :: pub fn coordinate_axis(&self) -> &Axis"
@@ -5445,7 +5446,7 @@
           "impl CoordinateSpace :: pub fn dimension(&self) -> usize"
         ],
         "method.eq": [
-          "impl PartialEq for CoordinateSpace :: fn eq(&self, other: &CoordinateSpace) -> bool"
+          "impl PartialEq for CoordinateSpace :: fn eq(&self, other: &Self) -> bool"
         ],
         "method.fmt": [
           "impl Debug for CoordinateSpace :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -5467,7 +5468,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl<W: Clone + GraphWeight> Clone for NativeNeighborGraph<W> :: fn clone(&self) -> NativeNeighborGraph<W>"
+          "impl<W: Clone + GraphWeight> Clone for NativeNeighborGraph<W> :: fn clone(&self) -> Self"
         ],
         "method.degree": [
           "impl<W: GraphWeight> NativeNeighborGraph<W> :: pub fn degree(&self, node: usize) -> Option<usize>"
@@ -5516,7 +5517,7 @@
           "impl<F: SpatialReal> NativeSpatialIndex<F> :: pub fn clear(&mut self)"
         ],
         "method.clone": [
-          "impl<F: Clone + SpatialReal> Clone for NativeSpatialIndex<F> :: fn clone(&self) -> NativeSpatialIndex<F>"
+          "impl<F: Clone + SpatialReal> Clone for NativeSpatialIndex<F> :: fn clone(&self) -> Self"
         ],
         "method.collect_candidate_pairs": [
           "impl<F: SpatialReal> NativeSpatialIndex<F> :: pub fn collect_candidate_pairs(&self) -> Vec<(usize, usize)>"
@@ -5562,7 +5563,7 @@
           "impl MathematicalObject for NeighborGraph :: type Observation = TensorObservation"
         ],
         "method.clone": [
-          "impl Clone for NeighborGraph :: fn clone(&self) -> NeighborGraph"
+          "impl Clone for NeighborGraph :: fn clone(&self) -> Self"
         ],
         "method.declare": [
           "impl NeighborGraph :: pub fn declare<I: Into<Index>>( nodes: Axis, edges: impl IntoIterator<Item = [I; 2]>, ) -> Result<Self>"
@@ -5662,7 +5663,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for SpatialIndex :: fn clone(&self) -> SpatialIndex"
+          "impl Clone for SpatialIndex :: fn clone(&self) -> Self"
         ],
         "method.component_axis": [
           "impl SpatialIndex :: pub fn component_axis(&self) -> &Axis"
@@ -5758,13 +5759,13 @@
       ],
       "methods": {
         "method.clone": [
-          "impl Clone for Storage :: fn clone(&self) -> Storage"
+          "impl Clone for Storage :: fn clone(&self) -> Self"
         ],
         "method.default": [
-          "impl Default for Storage :: fn default() -> Storage"
+          "impl Default for Storage :: fn default() -> Self"
         ],
         "method.eq": [
-          "impl PartialEq for Storage :: fn eq(&self, other: &Storage) -> bool"
+          "impl PartialEq for Storage :: fn eq(&self, other: &Self) -> bool"
         ],
         "method.fmt": [
           "impl Debug for Storage :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -5792,7 +5793,7 @@
           "impl Matrix :: pub fn axes(&self) -> &[Axis]"
         ],
         "method.clone": [
-          "impl Clone for Matrix :: fn clone(&self) -> Matrix"
+          "impl Clone for Matrix :: fn clone(&self) -> Self"
         ],
         "method.column_axis": [
           "impl Matrix :: pub fn column_axis(&self) -> &Axis"
@@ -6016,7 +6017,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for MatrixUpdate :: fn clone(&self) -> MatrixUpdate"
+          "impl Clone for MatrixUpdate :: fn clone(&self) -> Self"
         ],
         "method.destination_axes": [
           "impl MatrixUpdate :: pub fn destination_axes(&self) -> &[Axis]"
@@ -6133,7 +6134,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl<R: Clone + Representation> Clone for StoredEntry<R> :: fn clone(&self) -> StoredEntry<R>"
+          "impl<R: Clone + Representation> Clone for StoredEntry<R> :: fn clone(&self) -> Self"
         ],
         "method.fmt": [
           "impl<R: Debug + Representation> Debug for StoredEntry<R> :: fn fmt(&self, f: &mut Formatter<'_>) -> Result"
@@ -6161,7 +6162,7 @@
           "impl Tensor :: pub fn axes(&self) -> &[Axis]"
         ],
         "method.clone": [
-          "impl Clone for Tensor :: fn clone(&self) -> Tensor"
+          "impl Clone for Tensor :: fn clone(&self) -> Self"
         ],
         "method.declare": [
           "impl Tensor :: pub fn declare(axes: impl IntoIterator<Item = Axis>) -> Result<Self>"
@@ -6376,7 +6377,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for TensorUpdate :: fn clone(&self) -> TensorUpdate"
+          "impl Clone for TensorUpdate :: fn clone(&self) -> Self"
         ],
         "method.destination_axes": [
           "impl TensorUpdate :: pub fn destination_axes(&self) -> &[Axis]"
@@ -6428,7 +6429,7 @@
           "impl Vector :: pub fn axes(&self) -> &[Axis]"
         ],
         "method.clone": [
-          "impl Clone for Vector :: fn clone(&self) -> Vector"
+          "impl Clone for Vector :: fn clone(&self) -> Self"
         ],
         "method.component_axis": [
           "impl Vector :: pub fn component_axis(&self) -> &Axis"
@@ -6643,7 +6644,7 @@
       "fields_and_variants": [],
       "methods": {
         "method.clone": [
-          "impl Clone for VectorUpdate :: fn clone(&self) -> VectorUpdate"
+          "impl Clone for VectorUpdate :: fn clone(&self) -> Self"
         ],
         "method.destination_axes": [
           "impl VectorUpdate :: pub fn destination_axes(&self) -> &[Axis]"

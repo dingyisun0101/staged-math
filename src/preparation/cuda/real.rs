@@ -378,8 +378,8 @@ fn evaluate<R: Real>(
         }));
     }
     let flags = context.read(&failure)?;
-    for (index, bytes) in flags.chunks_exact(4).enumerate() {
-        let entry = u32::from_ne_bytes(bytes.try_into().unwrap());
+    for (index, bytes) in flags.as_chunks::<4>().0.iter().enumerate() {
+        let entry = u32::from_ne_bytes(*bytes);
         if entry != u32::MAX {
             let instruction = &program.instructions[index];
             #[cfg(feature = "tensor")]

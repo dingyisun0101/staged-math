@@ -79,8 +79,8 @@ pub(super) fn squared_slice<R: Metric>(entries: &[R]) -> R::Real {
             .native_addition(squared_slice(&entries[middle..]));
     }
     let mut sums = [R::Real::zero(); 8];
-    let mut chunks = entries.chunks_exact(8);
-    for chunk in &mut chunks {
+    let (chunks, remainder) = entries.as_chunks::<8>();
+    for chunk in chunks {
         for lane in 0..8 {
             sums[lane] = sums[lane].native_addition(chunk[lane].squared_candidate());
         }
@@ -91,12 +91,9 @@ pub(super) fn squared_slice<R: Metric>(entries: &[R]) -> R::Real {
     let b = sums[4]
         .native_addition(sums[5])
         .native_addition(sums[6].native_addition(sums[7]));
-    chunks
-        .remainder()
-        .iter()
-        .fold(a.native_addition(b), |sum, value| {
-            sum.native_addition(value.squared_candidate())
-        })
+    remainder.iter().fold(a.native_addition(b), |sum, value| {
+        sum.native_addition(value.squared_candidate())
+    })
 }
 /// Ordinary scales use a balanced same-precision sum. Nonfinite/subnormal/zero
 /// sums or individually underflowing squares defer to robust scaling.
