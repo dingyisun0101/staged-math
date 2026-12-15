@@ -174,6 +174,9 @@ Inputs bind to the prepared state's exact live frontiers; previous input recipes
 are neither replayed nor retained by the measurement. `run.observe(&measurement)`
 evaluates on demand and returns independent ownership without publishing the
 update. Factories and derived caches belong to each run and initialize lazily.
+Measurement-only immutable input frontiers initialize once on that first request;
+expressions depending on retained state still reevaluate against current values.
+Restoration starts with fresh derived caches, never replaying state initialization.
 Multi-result kernels are rejected until an explicit result-selection contract is
 available. The mathematical validator still checks every produced value.
 

@@ -201,3 +201,15 @@ to 30% active threads and 7 GiB pinned memory; its daemon was stopped afterwards
 The CPU/RAM checks use verified 9-CPU/8-GiB limits. Original numerical baselines
 were neither regenerated nor changed. Application integration and representative
 performance remain separate owner receipts, not implied by these checks.
+
+### Observation lifecycle and selected admission
+
+The [follow-up receipt](verification/observation-lifecycle.json) qualifies the
+final observation implementation against compute 90f6bb9: 472 consumer tests, 46
+library tests, 100 doctests and 8 real CUDA fixtures pass under the same limits.
+This includes both public GPU examples, measurement-only parameter initialization,
+shared static branches with injected failure/retry cleanup, independent runs,
+checkpoint restoration and complete release of admitted payload. Borrowed numerical
+expressions now compose directly with prepare_observation. Selected observations
+list only their actual input buffers, and reusable scratch touches only its active
+prefix. The updated API/effect inventories and preserved operation completions pass.

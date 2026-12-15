@@ -15,6 +15,15 @@ use staged_compute::Value;
 
 impl staged_compute::Observation<ResidentObjects> for crate::execution::ObservationRequest<'_> {
     type Output = NativeObservation;
+    fn input_buffers(
+        &self,
+        state: &ResidentObjects,
+    ) -> staged_compute::Result<Vec<staged_compute::Buffer>> {
+        match self {
+            Self::Root(slot) => Ok(state.values[*slot].storage.buffers()),
+            Self::Read(plan) => plan.input_buffers(state),
+        }
+    }
     fn observe(
         &self,
         context: &staged_compute::KernelContext<'_>,
@@ -31,8 +40,16 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-/// Instance-local derived provider state; the Arc prevents identity reuse.
-pub(super) type ObservationCaches = Mutex<HashMap<usize, (Arc<()>, KernelRun)>>;
+/// Instance-local derived state; the retained identity prevents address reuse.
+pub(super) type ObservationCaches = Mutex<HashMap<usize, ObservationCache>>;
+
+/// Immutable measurement parameters and an optional lazily initialized provider.
+/// These values are derived, admitted and rebuilt independently on restoration.
+pub(super) struct ObservationCache {
+    _identity: Arc<()>,
+    constants: Vec<super::value::ResidentValue>,
+    kernel: Option<KernelRun>,
+}
 
 /// A live frontier can be lowered but never independently initialized.
 #[derive(Debug)]
@@ -62,7 +79,10 @@ impl crate::object::Primitive for LiveInput {
 pub(crate) struct ReadPlan {
     identity: Arc<()>,
     plan: GeneralPlan,
+    constants: GeneralSelection,
     selection: GeneralSelection,
+    /// Prepared addresses avoid scanning unrelated retained roots during admission.
+    live_inputs: Vec<usize>,
     kernel: Option<(KernelBinding, PreparedKernel)>,
 }
 
@@ -109,11 +129,11 @@ pub(crate) fn prepare_observation<T>(
         .expect("observation uses the general binder")
         .1;
     let plan = GeneralPlan::compile(&graph)?;
-    let frontiers = live_slots
+    let mut frontiers = live_slots
         .iter()
         .map(|(key, slot)| (graph.indices[key], *slot))
         .collect::<Vec<_>>();
-    let (selection, kernel) = if let Some(kernel) = kernel {
+    let (selected_roots, kernel) = if let Some(kernel) = kernel {
         let inputs = kernel
             .inputs
             .iter()
@@ -140,23 +160,34 @@ pub(crate) fn prepare_observation<T>(
         };
         let prepared = (kernel.prepare)(&binding)?;
         (
-            plan.select(
-                inputs.into_iter().map(|(node, _)| node).collect(),
-                &frontiers,
-            ),
+            inputs.into_iter().map(|(node, _)| node).collect(),
             Some((binding, prepared)),
         )
     } else {
-        (
-            plan.select(vec![graph.indices[&roots[0].identity.key]], &frontiers),
-            None,
-        )
+        (vec![graph.indices[&roots[0].identity.key]], None)
     };
+    let constant_roots = plan.static_frontiers(&selected_roots, &frontiers);
+    let constants = plan.select(constant_roots.clone(), &[]);
+    frontiers.extend(
+        constant_roots
+            .iter()
+            .enumerate()
+            .map(|(index, &node)| (node, bindings.metadata.len() + index)),
+    );
+    let selection = plan.select(selected_roots, &frontiers);
+    let mut live_inputs = selection
+        .live_slots()
+        .filter(|&slot| slot < bindings.metadata.len())
+        .collect::<Vec<_>>();
+    live_inputs.sort_unstable();
+    live_inputs.dedup();
     Ok(PreparedObservation {
         plan: Arc::new(ReadPlan {
             identity: Arc::new(()),
             plan,
+            constants,
             selection,
+            live_inputs,
             kernel,
         }),
         bindings: bindings.clone(),
@@ -165,12 +196,57 @@ pub(crate) fn prepare_observation<T>(
 }
 
 impl ReadPlan {
+    /// Covers only actual live dependencies and already initialized derived inputs.
+    /// New constants are admitted inside the first observation's existing scope.
+    fn input_buffers(
+        &self,
+        state: &ResidentObjects,
+    ) -> staged_compute::Result<Vec<staged_compute::Buffer>> {
+        let mut buffers = self
+            .live_inputs
+            .iter()
+            .flat_map(|&slot| state.values[slot].storage.buffers())
+            .collect::<Vec<_>>();
+        let caches = state.observations.lock().map_err(|_| {
+            super::general::failure(crate::Error::new(
+                crate::ErrorKind::Execution,
+                "observation provider cache was poisoned",
+            ))
+        })?;
+        if let Some(cache) = caches.get(&(Arc::as_ptr(&self.identity) as usize)) {
+            buffers.extend(
+                cache
+                    .constants
+                    .iter()
+                    .flat_map(|value| value.storage.buffers()),
+            );
+        }
+        Ok(buffers)
+    }
     /// Evaluates only at a requested observation; no result is published into state.
     pub(crate) fn observe(
         &self,
         context: &staged_compute::KernelContext<'_>,
         state: &ResidentObjects,
     ) -> staged_compute::Result<NativeObservation> {
+        let mut caches = state.observations.lock().map_err(|_| {
+            super::general::failure(crate::Error::new(
+                crate::ErrorKind::Execution,
+                "observation provider cache was poisoned",
+            ))
+        })?;
+        let key = Arc::as_ptr(&self.identity) as usize;
+        if let std::collections::hash_map::Entry::Vacant(entry) = caches.entry(key) {
+            let constants = self.constants.evaluate(&self.plan, context, &[])?;
+            entry.insert(ObservationCache {
+                _identity: self.identity.clone(),
+                constants,
+                kernel: None,
+            });
+        }
+        let cache = caches
+            .get_mut(&key)
+            .expect("initialized observation constants");
         let mut values = {
             let mut scratch = state.scratch.lock().map_err(|_| {
                 super::general::failure(crate::Error::new(
@@ -178,8 +254,18 @@ impl ReadPlan {
                     "observation evaluation scratch was poisoned",
                 ))
             })?;
-            self.selection
-                .evaluate_reusing(&self.plan, context, &state.values, &mut scratch)?
+            self.selection.evaluate_frontiers(
+                &self.plan,
+                context,
+                |slot| {
+                    if slot < state.values.len() {
+                        &state.values[slot]
+                    } else {
+                        &cache.constants[slot - state.values.len()]
+                    }
+                },
+                &mut scratch,
+            )?
         };
         if let Some((binding, prepared)) = &self.kernel {
             let inputs = KernelInputs {
@@ -187,26 +273,20 @@ impl ReadPlan {
                 context,
                 values: &values,
             };
-            let mut caches = state.observations.lock().map_err(|_| {
-                super::general::failure(crate::Error::new(
-                    crate::ErrorKind::Execution,
-                    "observation provider cache was poisoned",
-                ))
-            })?;
-            let key = Arc::as_ptr(&self.identity) as usize;
-            if let std::collections::hash_map::Entry::Vacant(entry) = caches.entry(key) {
-                entry.insert((
-                    self.identity.clone(),
-                    (prepared.initialize)(&inputs).map_err(super::general::failure)?,
-                ));
+            if cache.kernel.is_none() {
+                cache.kernel =
+                    Some((prepared.initialize)(&inputs).map_err(super::general::failure)?);
             }
             let mut outputs = KernelOutputs {
                 binding,
                 context,
                 values: (0..binding.outputs.len()).map(|_| None).collect(),
             };
-            (caches.get_mut(&key).expect("initialized observation").1)(&inputs, &mut outputs)
-                .map_err(super::general::failure)?;
+            (cache
+                .kernel
+                .as_mut()
+                .expect("initialized observation provider"))(&inputs, &mut outputs)
+            .map_err(super::general::failure)?;
             values = outputs
                 .values
                 .into_iter()

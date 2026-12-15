@@ -1,10 +1,10 @@
 {
   "format": "staged-math.public-effects.v1",
   "scope": "all-feature exported items; own methods include generated overloads and compute re-exports; inherited MathematicalOperations methods inventoried once on their defining trait; standard blanket/num-complex methods delegated",
-  "source_catalog_sha256": "8513186928e0ee25db417ad2a04e2bab53c0ec88189c213cb3660f826fab9c7d",
+  "source_catalog_sha256": "88dcd18d90a3679a3b6b3c699d7be10f2db06c040c06618d278d0f3bf030870b",
   "exported_items": 228,
-  "signatures_and_associated_items": 2736,
-  "classified": 2736,
+  "signatures_and_associated_items": 2737,
+  "classified": 2737,
   "effect_counts": {
     "allocate_workspace_or_buffer": 6,
     "associated_metadata": 476,
@@ -30,7 +30,7 @@
     "initialize_existing_receiver": 20,
     "inspect_existing_value_or_evaluate_readonly_request": 266,
     "inspect_or_extract_value": 31,
-    "language_protocol": 345,
+    "language_protocol": 346,
     "read_external_source": 1,
     "readonly_traversal_with_user_callback": 4,
     "serde_protocol": 24
@@ -6571,6 +6571,13 @@
       "signature": "impl<Output> ObservationDefinition<Output> :: pub fn declare<O>(update: impl Into<Update>, result: &O) -> Result<Self>where O: MathematicalObject<Observation = Output> + NumericalObservation,",
       "effect": "construct_value_or_evaluate_native_capability",
       "returned_value": "new_descriptor_or_native_value"
+    },
+    {
+      "item": "execution/struct.ObservationDefinition.html",
+      "member": "method.from",
+      "signature": "impl<O> From<&O> for ObservationDefinition<O::Observation>where O: MathematicalObject + NumericalObservation, :: fn from(object: &O) -> Self",
+      "effect": "language_protocol",
+      "returned_value": "standard_trait_contract"
     },
     {
       "item": "execution/struct.OperationPlacement.html",

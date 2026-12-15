@@ -105,6 +105,39 @@ impl GeneralPlan {
             roots,
         })
     }
+    /// Finds immutable dependency frontiers to initialize once for a read-only plan.
+    /// Live owners and every expression depending on them remain dynamic. The
+    /// returned roots retain only the static boundary, not all intermediates.
+    pub(super) fn static_frontiers(&self, roots: &[usize], live: &[(usize, usize)]) -> Vec<usize> {
+        let mut is_live = vec![false; self.kernels.len()];
+        for &(node, _) in live {
+            is_live[node] = true;
+        }
+        let mut changes = is_live.clone();
+        for node in 0..self.kernels.len() {
+            let dynamic = changes[node]
+                || self.dependencies[node]
+                    .iter()
+                    .any(|&source| changes[source]);
+            changes[node] = dynamic;
+        }
+        let mut pending = roots.to_vec();
+        let mut visited = vec![false; self.kernels.len()];
+        let mut frontiers = Vec::new();
+        while let Some(node) = pending.pop() {
+            if visited[node] || is_live[node] {
+                continue;
+            }
+            visited[node] = true;
+            if changes[node] {
+                pending.extend(self.dependencies[node].iter().copied());
+            } else {
+                frontiers.push(node);
+            }
+        }
+        frontiers.sort_unstable();
+        frontiers
+    }
     /// Prunes one executable region and stops traversal at fixed live-state inputs.
     pub(super) fn select(&self, roots: Vec<usize>, live: &[(usize, usize)]) -> GeneralSelection {
         let mut needed = vec![false; self.kernels.len()];
@@ -292,6 +325,8 @@ struct SelectionStep {
 /// Per-run descriptor scratch, shared sequentially by its prepared selections.
 #[derive(Default)]
 pub(super) struct EvaluationScratch {
+    /// Capacity follows the largest selection. Later small selections touch only
+    /// their prefix; clearing/truncating an unrelated old descriptor tail is avoided.
     values: Vec<Option<ResidentValue>>,
     #[cfg(all(feature = "cuda", feature = "tensor"))]
     bypassed: Vec<bool>,
@@ -306,6 +341,10 @@ impl Drop for ClearValues<'_> {
     }
 }
 impl GeneralSelection {
+    /// Referenced external slots only, including a live-only selection's roots.
+    pub(super) fn live_slots(&self) -> impl Iterator<Item = usize> + '_ {
+        self.inputs.iter().map(|&(_, slot)| slot)
+    }
     /// Evaluates only this selected region; live values are never initialized again.
     pub(super) fn evaluate(
         &self,
@@ -323,36 +362,50 @@ impl GeneralSelection {
         live: &[ResidentValue],
         scratch: &mut EvaluationScratch,
     ) -> staged_compute::Result<Vec<ResidentValue>> {
+        self.evaluate_frontiers(plan, context, |slot| &live[slot], scratch)
+    }
+    /// Borrows state and derived immutable inputs without concatenating their
+    /// owners or scanning the complete retained state on each observation.
+    pub(super) fn evaluate_frontiers<'a>(
+        &self,
+        plan: &GeneralPlan,
+        context: &staged_compute::KernelContext<'_>,
+        live: impl Fn(usize) -> &'a ResidentValue,
+        scratch: &mut EvaluationScratch,
+    ) -> staged_compute::Result<Vec<ResidentValue>> {
         if let Some(slots) = &self.direct_roots {
             return Ok(slots
                 .iter()
                 .map(|&slot| ResidentValue {
-                    metadata: live[slot].metadata.clone(),
-                    storage: live[slot].storage.alias(),
+                    metadata: live(slot).metadata.clone(),
+                    storage: live(slot).storage.alias(),
                 })
                 .collect());
         }
-        scratch.values.resize_with(self.slot_count, || None);
-        let clear = ClearValues(&mut scratch.values);
+        if scratch.values.len() < self.slot_count {
+            scratch.values.resize_with(self.slot_count, || None);
+        }
+        let clear = ClearValues(&mut scratch.values[..self.slot_count]);
         let values = &mut *clear.0;
         for (node, slot) in &self.inputs {
             values[*node] = Some(ResidentValue {
-                metadata: live[*slot].metadata.clone(),
-                storage: live[*slot].storage.alias(),
+                metadata: live(*slot).metadata.clone(),
+                storage: live(*slot).storage.alias(),
             });
         }
         #[cfg(all(feature = "cuda", feature = "tensor"))]
         let bypassed = {
-            scratch.bypassed.resize(
-                if self.fusion.is_empty() {
-                    0
-                } else {
-                    self.slot_count
-                },
-                false,
-            );
-            scratch.bypassed.fill(false);
-            &mut scratch.bypassed
+            let length = if self.fusion.is_empty() {
+                0
+            } else {
+                self.slot_count
+            };
+            if scratch.bypassed.len() < length {
+                scratch.bypassed.resize(length, false);
+            }
+            let bypassed = &mut scratch.bypassed[..length];
+            bypassed.fill(false);
+            bypassed
         };
         for step in &self.steps {
             let node = step.node;

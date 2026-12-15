@@ -908,12 +908,9 @@ let transition = (&mut population).scalar_addition(real!(1))
 let context = ExecutionContext::cpu_with_resources(CpuResources::bounded(2)?, None)?;
 let prepared = State::declare().include(&population)
     .with_transition(UpdatePlan::ordered((transition,))).prepare(&context)?;
-let mut doubled_population = Scalar::declare()?;
-doubled_population.with_initializer(real!(0))?;
-let calculation = (&population).scalar_multiplication(real!(2))
-    .write_result_to(&mut doubled_population)?;
-let measurement = prepared.prepare_observation(
-    ObservationDefinition::declare(calculation, &doubled_population)?)?;
+let doubled_population = (&population).scalar_multiplication(real!(2))
+    .write_result_to(NewObject)?;
+let measurement = prepared.prepare_observation(&doubled_population)?;
 let mut run = prepared.instantiate()?;
 for _ in 0..3 { run.execute()?; }
 assert_eq!(run.observe(&measurement)?.native_value::<f32>()?, 10.0);
@@ -923,11 +920,14 @@ assert_eq!(run.completed_steps(), 3);
 ```
 
 `prepare_observation` works on `PreparedState` and `PreparedStateProgram`.
-It accepts one expression assignment or single-result library kernel through
-`ObservationDefinition`; physical libraries can implement its `TryFrom` adapter.
+It accepts a borrowed numeric expression directly. For a single-result library
+kernel, use `ObservationDefinition`; physical libraries can implement its `TryFrom` adapter.
 It binds live input metadata without replaying original initialization recipes.
 Provider factories run lazily on the first observation of each independent run;
-derived workspace is reused thereafter. A measurement prepared for another state
+derived workspace is reused thereafter. Immutable parameters introduced only by
+the measurement initialize at that first request and remain cached for that run.
+Restoration rebuilds these derived values lazily without replaying state initializers.
+A measurement prepared for another state
 is rejected, even when the shapes happen to match. Observation does not advance
 the transition counter. Trusted native callbacks must remain read-only with
 respect to scientific state and external effects.

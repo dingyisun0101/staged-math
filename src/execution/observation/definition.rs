@@ -12,6 +12,26 @@ pub struct ObservationDefinition<Output> {
     pub(crate) update: Update,
     pub(crate) convert: fn(NativeObservation) -> Output,
 }
+/// A numeric expression already describes its result. No dummy destination or
+/// update command is needed to prepare it as a read-only measurement.
+#[allow(private_bounds)]
+impl<O> From<&O> for ObservationDefinition<O::Observation>
+where
+    O: MathematicalObject + super::super::object::NumericalObservation,
+{
+    fn from(object: &O) -> Self {
+        let values = object.capture();
+        Self {
+            update: Update {
+                kind: UpdateKind::Assignment {
+                    destination: values.clone(),
+                    values,
+                },
+            },
+            convert: O::from_observation,
+        }
+    }
+}
 impl<Output> ObservationDefinition<Output> {
     /// Captures one numeric result without filling it or executing its update.
     /// Multi-result kernels require an explicit result selection and are rejected

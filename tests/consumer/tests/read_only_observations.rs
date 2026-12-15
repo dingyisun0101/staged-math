@@ -8,6 +8,104 @@ use std::sync::{
 };
 
 #[test]
+fn measurement_only_initializers_run_once_per_instance_and_rebuild_after_restore() -> Result<()> {
+    let context = ExecutionContext::cpu_with_resources(CpuResources::bounded(1)?, None)?;
+    let calls = Arc::new(AtomicUsize::new(0));
+    let initialized = calls.clone();
+    let mut factor = Scalar::declare()?.with_representation::<f32>()?;
+    factor.with_initializer(generated_native(move |_| {
+        initialized.fetch_add(1, Ordering::SeqCst);
+        Ok(3_f32)
+    }))?;
+    let mut value = Scalar::declare()?;
+    value.with_initializer(real!(2))?;
+    let increment = (&mut value)
+        .scalar_addition(real!(1))
+        .write_result_to(ThisObject)?;
+    let prepared = State::declare()
+        .include(&value)
+        .with_transition(UpdatePlan::ordered((increment,)))
+        .prepare(&context)?;
+    let expression = (&value)
+        .scalar_multiplication(&factor)
+        .write_result_to(NewObject)?;
+    let measurement = prepared.prepare_observation(&expression)?;
+    let mut first = prepared.instantiate()?;
+    let second = prepared.instantiate()?;
+    assert_eq!(calls.load(Ordering::SeqCst), 0);
+    assert_eq!(first.observe(&measurement)?.native_value::<f32>()?, 6.0);
+    first.execute()?;
+    assert_eq!(first.observe(&measurement)?.native_value::<f32>()?, 9.0);
+    assert_eq!(calls.load(Ordering::SeqCst), 1);
+    assert_eq!(second.observe(&measurement)?.native_value::<f32>()?, 6.0);
+    assert_eq!(calls.load(Ordering::SeqCst), 2);
+    let checkpoint = first.checkpoint("measurement constants v1")?;
+    let restored = prepared.instantiate_from_checkpoint(&checkpoint, "measurement constants v1")?;
+    assert_eq!(calls.load(Ordering::SeqCst), 2);
+    assert_eq!(restored.observe(&measurement)?.native_value::<f32>()?, 9.0);
+    assert_eq!(calls.load(Ordering::SeqCst), 3);
+    drop((first, second, restored));
+    assert_eq!(context.resident_bytes(), 0);
+    Ok(())
+}
+
+#[test]
+fn failed_static_initialization_releases_partial_shared_branches() -> Result<()> {
+    let context = ExecutionContext::cpu_with_resources(CpuResources::bounded(1)?, None)?;
+    let first_calls = Arc::new(AtomicUsize::new(0));
+    let second_calls = Arc::new(AtomicUsize::new(0));
+    let counter = first_calls.clone();
+    let mut first = Scalar::declare()?.with_representation::<f32>()?;
+    first.with_initializer(generated_native(move |_| {
+        counter.fetch_add(1, Ordering::SeqCst);
+        Ok(3_f32)
+    }))?;
+    let counter = second_calls.clone();
+    let mut second = Scalar::declare()?.with_representation::<f32>()?;
+    second.with_initializer(generated_native(move |_| {
+        if counter.fetch_add(1, Ordering::SeqCst) == 0 {
+            return Err(Error::new(
+                ErrorKind::Domain,
+                "measurement fixture initialization failure",
+            ));
+        }
+        Ok(5_f32)
+    }))?;
+    let sum = (&first)
+        .scalar_addition(&second)
+        .write_result_to(NewObject)?;
+    let square = (&first)
+        .scalar_multiplication(&first)
+        .write_result_to(NewObject)?;
+    let factor = (&sum).scalar_addition(&square).write_result_to(NewObject)?;
+    let mut value = Scalar::declare()?;
+    value.with_initializer(real!(2))?;
+    let prepared = State::declare().include(&value).prepare(&context)?;
+    let expression = (&value)
+        .scalar_multiplication(&factor)
+        .write_result_to(NewObject)?;
+    let measurement = prepared.prepare_observation(&expression)?;
+    let run = prepared.instantiate()?;
+    let before = context.resident_bytes();
+    let error = run.observe(&measurement).unwrap_err();
+    assert_eq!(error.kind(), ErrorKind::Domain);
+    assert!(
+        error
+            .to_string()
+            .contains("measurement fixture initialization failure")
+    );
+    assert_eq!(context.resident_bytes(), before);
+    assert_eq!(run.observe(&value)?.native_value::<f32>()?, 2.0);
+    assert_eq!(run.observe(&measurement)?.native_value::<f32>()?, 34.0);
+    assert_eq!(run.observe(&measurement)?.native_value::<f32>()?, 34.0);
+    assert_eq!(first_calls.load(Ordering::SeqCst), 2);
+    assert_eq!(second_calls.load(Ordering::SeqCst), 2);
+    drop(run);
+    assert_eq!(context.resident_bytes(), 0);
+    Ok(())
+}
+
+#[test]
 fn bounded_native_observations_initialize_caches_only_on_demand() -> Result<()> {
     let context = ExecutionContext::cpu_with_resources(CpuResources::bounded(2)?, None)?;
     let factories = Arc::new(AtomicUsize::new(0));
@@ -30,26 +128,37 @@ fn bounded_native_observations_initialize_caches_only_on_demand() -> Result<()> 
     result.with_initializer(real!(0))?;
     let mut kernel = KernelUpdate::declare("sampled read-only reduction")?;
     let input = kernel.read(&value);
+    let mut factor = Scalar::declare()?;
+    factor.with_initializer(real!(2))?;
+    let factor = kernel.read(&factor);
     let output = kernel.write_result_to(&mut result);
     kernel.require_same_representation(&input, &output)?;
+    kernel.require_same_representation(&input, &factor)?;
     let factory_count = factories.clone();
     let call_count = calls.clone();
     let update = kernel.with_implementation(move |_| {
-        let (input, output, factory_count, call_count) = (
+        let (input, factor, output, factory_count, call_count) = (
             input.clone(),
+            factor.clone(),
             output.clone(),
             factory_count.clone(),
             call_count.clone(),
         );
         Ok(PreparedKernel::new(move |_| {
             factory_count.fetch_add(1, Ordering::SeqCst);
-            let (input, output, call_count) = (input.clone(), output.clone(), call_count.clone());
+            let (input, factor, output, call_count) = (
+                input.clone(),
+                factor.clone(),
+                output.clone(),
+                call_count.clone(),
+            );
             Ok(
                 move |inputs: &KernelInputs<'_>, outputs: &mut KernelOutputs<'_>| {
                     call_count.fetch_add(1, Ordering::SeqCst);
                     let value = inputs.read::<f32>(&input)?.get(0)?;
+                    let factor = inputs.read::<f32>(&factor)?.get(0)?;
                     outputs.write(&output, |values: &mut [f32]| {
-                        values[0] = value * 2.0;
+                        values[0] = value * factor;
                         Ok(())
                     })
                 },

@@ -3844,7 +3844,7 @@ checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 [[package]]
 name = "staged-compute"
 version = "0.1.0"
-source = "git+https://github.com/dingyisun0101/staged-compute?rev=15f18fbe582b9f50b23267e4ea5d849d74cc0d0d#15f18fbe582b9f50b23267e4ea5d849d74cc0d0d"
+source = "git+https://github.com/dingyisun0101/staged-compute?rev=90f6bb99d2b7d3a433ca5fc582f73a9fc490deba#90f6bb99d2b7d3a433ca5fc582f73a9fc490deba"
 dependencies = [
  "cubecl",
  "cubecl-environment",
@@ -3856,7 +3856,7 @@ dependencies = [
 [[package]]
 name = "staged-cubecl-cpu"
 version = "0.1.0"
-source = "git+https://github.com/dingyisun0101/staged-compute?rev=15f18fbe582b9f50b23267e4ea5d849d74cc0d0d#15f18fbe582b9f50b23267e4ea5d849d74cc0d0d"
+source = "git+https://github.com/dingyisun0101/staged-compute?rev=90f6bb99d2b7d3a433ca5fc582f73a9fc490deba#90f6bb99d2b7d3a433ca5fc582f73a9fc490deba"
 dependencies = [
  "bytemuck",
  "crossbeam-utils",

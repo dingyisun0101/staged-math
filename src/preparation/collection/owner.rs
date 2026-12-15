@@ -168,6 +168,12 @@ pub(crate) fn prepare_collection(
 pub(crate) struct RootObservation(pub(crate) usize);
 impl Observation<ResidentObjects> for RootObservation {
     type Output = NativeObservation;
+    fn input_buffers(
+        &self,
+        state: &ResidentObjects,
+    ) -> staged_compute::Result<Vec<staged_compute::Buffer>> {
+        Ok(state.values[self.0].storage.buffers())
+    }
     fn observe(
         &self,
         context: &KernelContext<'_>,

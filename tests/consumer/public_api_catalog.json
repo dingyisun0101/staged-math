@@ -2478,6 +2478,9 @@
       "methods": {
         "method.declare": [
           "impl<Output> ObservationDefinition<Output> :: pub fn declare<O>(update: impl Into<Update>, result: &O) -> Result<Self>where O: MathematicalObject<Observation = Output> + NumericalObservation,"
+        ],
+        "method.from": [
+          "impl<O> From<&O> for ObservationDefinition<O::Observation>where O: MathematicalObject + NumericalObservation, :: fn from(object: &O) -> Self"
         ]
       }
     },

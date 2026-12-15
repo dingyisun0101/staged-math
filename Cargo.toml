@@ -31,7 +31,7 @@ cuda = ["cpu", "staged-compute/cuda", "dep:cubecl", "cubecl/cuda", "dep:cudarc"]
 [dependencies]
 serde = { version = "=1.0.230", features = ["derive", "rc"], optional = true }
 serde_json = { version = "=1.0.154", features = ["float_roundtrip"], optional = true }
-staged-compute = { git = "https://github.com/dingyisun0101/staged-compute", rev = "15f18fbe582b9f50b23267e4ea5d849d74cc0d0d", version = "=0.1.0", optional = true }
+staged-compute = { git = "https://github.com/dingyisun0101/staged-compute", rev = "90f6bb99d2b7d3a433ca5fc582f73a9fc490deba", version = "=0.1.0", optional = true }
 nalgebra = { version = "=0.35.0", default-features = false, features = ["std"], optional = true }
 num-traits = { version = "=0.2.19", default-features = false, features = ["std"], optional = true }
 ahash = { version = "=0.8.15", optional = true }

@@ -14,6 +14,16 @@ pub(crate) struct CheckpointObservation {
 }
 impl Observation<ResidentObjects> for CheckpointObservation {
     type Output = Vec<EncodedObject>;
+    fn input_buffers(
+        &self,
+        state: &ResidentObjects,
+    ) -> staged_compute::Result<Vec<staged_compute::Buffer>> {
+        Ok(self
+            .owner_slots
+            .iter()
+            .flat_map(|&slot| state.values[slot].storage.buffers())
+            .collect())
+    }
     fn observe(
         &self,
         context: &KernelContext<'_>,

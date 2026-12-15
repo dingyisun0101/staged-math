@@ -26,6 +26,16 @@ struct SelectedRoots<'a>(&'a [usize]);
 #[cfg(feature = "serde")]
 impl Observation<ResidentObjects> for SelectedRoots<'_> {
     type Output = Vec<NativeObservation>;
+    fn input_buffers(
+        &self,
+        state: &ResidentObjects,
+    ) -> staged_compute::Result<Vec<staged_compute::Buffer>> {
+        Ok(self
+            .0
+            .iter()
+            .flat_map(|&slot| state.values[slot].storage.buffers())
+            .collect())
+    }
     fn observe(
         &self,
         context: &KernelContext<'_>,

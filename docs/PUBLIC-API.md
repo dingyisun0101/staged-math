@@ -117,7 +117,7 @@ our checked numerical capability implementations are inventoried here.
 | `execution::ModelInputSchema` | [16. Model declarations and late batch inputs](TUTORIAL.md#16-model-declarations-and-late-batch-inputs) | `capture_from`, `clone`, `initializers_from`, `input_keys`, `new`, `revision`, `with_input` |
 | `execution::ModelInputSource` | [16. Model declarations and late batch inputs](TUTORIAL.md#16-model-declarations-and-late-batch-inputs) | `from` |
 | `execution::ObjectBinding` | [5. Preparation, environment and joint binding](TUTORIAL.md#5-preparation-environment-and-joint-binding) | `axes`, `clone`, `component`, `domain`, `fmt`, `integer_bounds`, `intermediate_integer_bounds`, `object`, `representation`, `storage`, `working_storage` |
-| `execution::ObservationDefinition` | [5. Preparation, environment and joint binding](TUTORIAL.md#5-preparation-environment-and-joint-binding) | `declare` |
+| `execution::ObservationDefinition` | [5. Preparation, environment and joint binding](TUTORIAL.md#5-preparation-environment-and-joint-binding) | `declare`, `from` |
 | `execution::OperationPlacement` | [5. Preparation, environment and joint binding](TUTORIAL.md#5-preparation-environment-and-joint-binding) | `clone`, `fmt`, `gpu_available`, `gpu_implementation`, `object`, `operation`, `reason` |
 | `execution::PlacementReport` | [5. Preparation, environment and joint binding](TUTORIAL.md#5-preparation-environment-and-joint-binding) | `clone`, `estimate_sources`, `estimated_cpu`, `estimated_gpu`, `fmt`, `reason`, `target` |
 | `execution::PreparedModelInputSource` | [16. Model declarations and late batch inputs](TUTORIAL.md#16-model-declarations-and-late-batch-inputs) | `from`, `with_conversion_for`, `with_exact_conversion_for` |
