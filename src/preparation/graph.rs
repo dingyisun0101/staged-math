@@ -50,6 +50,17 @@ pub(super) fn bind_with_constraints(
     representations: &[(CapturedObject, CapturedObject)],
     force_general: bool,
 ) -> Result<BoundGraph> {
+    bind_with_live_inputs(roots, equalities, representations, force_general, &[])
+}
+
+/// Fixed live inputs are metadata-only frontiers; their old recipes are not retained.
+pub(super) fn bind_with_live_inputs(
+    roots: &[CapturedObject],
+    equalities: &[(CapturedObject, CapturedObject)],
+    representations: &[(CapturedObject, CapturedObject)],
+    force_general: bool,
+    live: &[(usize, ObjectMetadata)],
+) -> Result<BoundGraph> {
     let configuration = crate::object::configuration_snapshot();
     if roots.is_empty() {
         return Err(Error::new(
@@ -58,6 +69,9 @@ pub(super) fn bind_with_constraints(
         ));
     }
     let mut collector = Collector::default();
+    for (key, metadata) in live {
+        collector.include_live(*key, metadata)?;
+    }
     for root in roots {
         root.install_sources(&mut collector)?;
     }

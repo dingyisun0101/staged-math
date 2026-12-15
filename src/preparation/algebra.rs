@@ -65,6 +65,12 @@ impl Primitive for ProductPrimitive {
     }
 
     fn storage(&self) -> crate::object::StorageRule {
+        // A matrix action produces a vector, whose usual state representation is
+        // dense even when the operator is sparse. Explicit output requirements
+        // still take precedence in storage::resolve; neither operand is rebound.
+        if self.left == [0, 1] && self.right == [1] && self.contracted.len() == 1 {
+            return crate::object::StorageRule::Fixed(crate::object::Storage::Dense);
+        }
         let arguments = self
             .left
             .iter()

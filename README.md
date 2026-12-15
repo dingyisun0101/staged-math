@@ -1,5 +1,10 @@
 # staged-math
 
+This development branch includes coordinated execution and read-only observation
+changes beyond registry 0.2.1. Its compute dependency and downstream applications
+use exact Git revisions until the next coordinated release. The registry example
+below targets the released API; the repository tutorial describes this branch.
+
 Representation-independent mathematics with deferred initialization, explicit
 effects and reusable CPU/CUDA execution. Scalar-only native kernels remain
 independently usable without an execution runtime or tensors.

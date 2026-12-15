@@ -1,22 +1,22 @@
 {
   "format": "staged-math.public-effects.v1",
   "scope": "all-feature exported items; own methods include generated overloads and compute re-exports; inherited MathematicalOperations methods inventoried once on their defining trait; standard blanket/num-complex methods delegated",
-  "source_catalog_sha256": "e6c9898bd15737967d7291c67d4002f4c792c3134971a67107d25ac4db8f75f9",
-  "exported_items": 224,
-  "signatures_and_associated_items": 2714,
-  "classified": 2714,
+  "source_catalog_sha256": "8513186928e0ee25db417ad2a04e2bab53c0ec88189c213cb3660f826fab9c7d",
+  "exported_items": 228,
+  "signatures_and_associated_items": 2736,
+  "classified": 2736,
   "effect_counts": {
     "allocate_workspace_or_buffer": 6,
-    "associated_metadata": 464,
+    "associated_metadata": 476,
     "capture_independent_observation": 49,
-    "capture_preparation_or_io_plan": 82,
+    "capture_preparation_or_io_plan": 84,
     "change_existing_receiver": 35,
     "change_explicit_mutable_argument": 23,
     "complete_explicit_destination_operation": 1,
     "configure_pending_mathematical_operation": 1,
     "construct_descriptor_or_deferred_value": 117,
-    "construct_value_or_evaluate_native_capability": 424,
-    "consume_and_transfer_or_convert": 24,
+    "construct_value_or_evaluate_native_capability": 426,
+    "consume_and_transfer_or_convert": 27,
     "consume_descriptor_request_or_value": 110,
     "create_independent_instance": 17,
     "create_independent_result": 30,
@@ -28,9 +28,9 @@
     "external_io_or_synchronization": 1,
     "fill_private_validated_kernel_result": 1,
     "initialize_existing_receiver": 20,
-    "inspect_existing_value_or_evaluate_readonly_request": 264,
+    "inspect_existing_value_or_evaluate_readonly_request": 266,
     "inspect_or_extract_value": 31,
-    "language_protocol": 344,
+    "language_protocol": 345,
     "read_external_source": 1,
     "readonly_traversal_with_user_callback": 4,
     "serde_protocol": 24
@@ -438,6 +438,10 @@
       "declarations_and_data": 9
     },
     {
+      "item": "execution/struct.ObservationDefinition.html",
+      "declarations_and_data": 0
+    },
+    {
       "item": "execution/struct.OperationPlacement.html",
       "declarations_and_data": 5
     },
@@ -447,6 +451,10 @@
     },
     {
       "item": "execution/struct.PreparedModelInputSource.html",
+      "declarations_and_data": 0
+    },
+    {
+      "item": "execution/struct.PreparedObservation.html",
       "declarations_and_data": 0
     },
     {
@@ -511,6 +519,14 @@
     },
     {
       "item": "execution/trait.ModelInputObject.html",
+      "declarations_and_data": 0
+    },
+    {
+      "item": "execution/trait.ObservationTarget.html",
+      "declarations_and_data": 0
+    },
+    {
+      "item": "execution/trait.ResourceLease.html",
       "declarations_and_data": 0
     },
     {
@@ -2778,6 +2794,13 @@
     },
     {
       "item": "algorithm/sampling/struct.SampledIndex.html",
+      "member": "associatedtype.Observation",
+      "signature": "impl<T> ObservationTarget for Twhere T: MathematicalObject + ?Sized, :: type Observation = <T as MathematicalObject>::Observation",
+      "effect": "associated_metadata",
+      "returned_value": "metadata_or_type_contract"
+    },
+    {
+      "item": "algorithm/sampling/struct.SampledIndex.html",
       "member": "method.clone",
       "signature": "impl Clone for SampledIndex :: fn clone(&self) -> Self",
       "effect": "language_protocol",
@@ -2899,6 +2922,13 @@
       "item": "algorithm/sampling/struct.WeightedDistribution.html",
       "member": "associatedtype.Observation",
       "signature": "impl MathematicalObject for WeightedDistribution :: type Observation = DistributionObservation",
+      "effect": "associated_metadata",
+      "returned_value": "metadata_or_type_contract"
+    },
+    {
+      "item": "algorithm/sampling/struct.WeightedDistribution.html",
+      "member": "associatedtype.Observation",
+      "signature": "impl<T> ObservationTarget for Twhere T: MathematicalObject + ?Sized, :: type Observation = <T as MathematicalObject>::Observation",
       "effect": "associated_metadata",
       "returned_value": "metadata_or_type_contract"
     },
@@ -6201,6 +6231,13 @@
     },
     {
       "item": "execution/struct.CpuResources.html",
+      "member": "method.bounded",
+      "signature": "impl CpuResources :: pub fn bounded(capacity: usize) -> Result<CpuResources, Error>",
+      "effect": "construct_value_or_evaluate_native_capability",
+      "returned_value": "new_descriptor_or_native_value"
+    },
+    {
+      "item": "execution/struct.CpuResources.html",
       "member": "method.capacity",
       "signature": "impl CpuResources :: pub fn capacity(&self) -> usize",
       "effect": "inspect_existing_value_or_evaluate_readonly_request",
@@ -6226,6 +6263,13 @@
       "signature": "impl Debug for CpuResources :: fn fmt(&self, f: &mut Formatter<'_>) -> Result<(), Error>",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
+    },
+    {
+      "item": "execution/struct.CpuResources.html",
+      "member": "method.is_bounded",
+      "signature": "impl CpuResources :: pub fn is_bounded(&self) -> bool",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
     },
     {
       "item": "execution/struct.CpuResources.html",
@@ -6282,6 +6326,13 @@
       "signature": "impl ExecutionContext :: pub fn cpu() -> Result<ExecutionContext, Error>",
       "effect": "construct_value_or_evaluate_native_capability",
       "returned_value": "new_descriptor_or_native_value"
+    },
+    {
+      "item": "execution/struct.ExecutionContext.html",
+      "member": "method.cpu_scope",
+      "signature": "impl ExecutionContext :: pub fn cpu_scope<'env, F, R>(&self, operation: F) -> Result<R, Error>where F: for<'scope> FnOnce(&'scope Scope<'scope, 'env>) -> R,",
+      "effect": "inspect_existing_value_or_evaluate_readonly_request",
+      "returned_value": "borrowed_metadata_or_computed_value"
     },
     {
       "item": "execution/struct.ExecutionContext.html",
@@ -6515,6 +6566,13 @@
       "returned_value": "standard_trait_contract"
     },
     {
+      "item": "execution/struct.ObservationDefinition.html",
+      "member": "method.declare",
+      "signature": "impl<Output> ObservationDefinition<Output> :: pub fn declare<O>(update: impl Into<Update>, result: &O) -> Result<Self>where O: MathematicalObject<Observation = Output> + NumericalObservation,",
+      "effect": "construct_value_or_evaluate_native_capability",
+      "returned_value": "new_descriptor_or_native_value"
+    },
+    {
       "item": "execution/struct.OperationPlacement.html",
       "member": "method.clone",
       "signature": "impl Clone for OperationPlacement :: fn clone(&self) -> Self",
@@ -6564,6 +6622,13 @@
       "returned_value": "replacement_descriptor_request_or_result"
     },
     {
+      "item": "execution/struct.PreparedObservation.html",
+      "member": "associatedtype.Observation",
+      "signature": "impl<T> ObservationTarget for PreparedObservation<T> :: type Observation = T",
+      "effect": "associated_metadata",
+      "returned_value": "metadata_or_type_contract"
+    },
+    {
       "item": "execution/struct.PreparedState.html",
       "member": "method.binding_report",
       "signature": "impl PreparedState :: pub fn binding_report(&self) -> &BindingReport",
@@ -6576,6 +6641,13 @@
       "signature": "impl PreparedState :: pub fn instantiate(&self) -> Result<StateInstance>",
       "effect": "create_independent_instance",
       "returned_value": "new_owner"
+    },
+    {
+      "item": "execution/struct.PreparedState.html",
+      "member": "method.prepare_observation",
+      "signature": "impl PreparedState :: pub fn prepare_observation<T, O>( &self, observation: O, ) -> Result<PreparedObservation<T>>where O: TryInto<ObservationDefinition<T>>, O::Error: Into<Error>,",
+      "effect": "capture_preparation_or_io_plan",
+      "returned_value": "new_plan_or_recipe"
     },
     {
       "item": "execution/struct.PreparedState.html",
@@ -6604,6 +6676,13 @@
       "signature": "impl PreparedStateProgram :: pub fn instantiate_from_checkpoint( &self, checkpoint: &StateCheckpoint, program_revision: &str, ) -> Result<StateProgramInstance>",
       "effect": "create_independent_instance",
       "returned_value": "new_owner"
+    },
+    {
+      "item": "execution/struct.PreparedStateProgram.html",
+      "member": "method.prepare_observation",
+      "signature": "impl PreparedStateProgram :: pub fn prepare_observation<T, O>( &self, observation: O, ) -> Result<PreparedObservation<T>>where O: TryInto<ObservationDefinition<T>>, O::Error: Into<Error>,",
+      "effect": "capture_preparation_or_io_plan",
+      "returned_value": "new_plan_or_recipe"
     },
     {
       "item": "execution/struct.PreparedStateProgram.html",
@@ -6650,7 +6729,7 @@
     {
       "item": "execution/struct.State.html",
       "member": "method.observe",
-      "signature": "impl State :: pub fn observe<O: MathematicalObject + ?Sized>( &self, object: &O, ) -> Result<O::Observation>",
+      "signature": "impl State :: pub fn observe<O: ObservationTarget + ?Sized>( &self, object: &O, ) -> Result<O::Observation>",
       "effect": "capture_independent_observation",
       "returned_value": "new_snapshot_or_record"
     },
@@ -6769,7 +6848,7 @@
     {
       "item": "execution/struct.StateInstance.html",
       "member": "method.observe",
-      "signature": "impl StateInstance :: pub fn observe<O: MathematicalObject + ?Sized>( &self, object: &O, ) -> Result<O::Observation>",
+      "signature": "impl StateInstance :: pub fn observe<O: ObservationTarget + ?Sized>( &self, object: &O, ) -> Result<O::Observation>",
       "effect": "capture_independent_observation",
       "returned_value": "new_snapshot_or_record"
     },
@@ -6811,7 +6890,7 @@
     {
       "item": "execution/struct.StateProgram.html",
       "member": "method.observe",
-      "signature": "impl StateProgram :: pub fn observe<O: MathematicalObject + ?Sized>( &self, object: &O, ) -> Result<O::Observation>",
+      "signature": "impl StateProgram :: pub fn observe<O: ObservationTarget + ?Sized>( &self, object: &O, ) -> Result<O::Observation>",
       "effect": "capture_independent_observation",
       "returned_value": "new_snapshot_or_record"
     },
@@ -6874,7 +6953,7 @@
     {
       "item": "execution/struct.StateProgramInstance.html",
       "member": "method.observe",
-      "signature": "impl StateProgramInstance :: pub fn observe<O: MathematicalObject + ?Sized>( &self, object: &O, ) -> Result<O::Observation>",
+      "signature": "impl StateProgramInstance :: pub fn observe<O: ObservationTarget + ?Sized>( &self, object: &O, ) -> Result<O::Observation>",
       "effect": "capture_independent_observation",
       "returned_value": "new_snapshot_or_record"
     },
@@ -7222,6 +7301,27 @@
       "returned_value": "metadata_or_type_contract"
     },
     {
+      "item": "execution/trait.ObservationTarget.html",
+      "member": "associatedtype.Observation",
+      "signature": " :: type Observation",
+      "effect": "associated_metadata",
+      "returned_value": "metadata_or_type_contract"
+    },
+    {
+      "item": "execution/trait.ObservationTarget.html",
+      "member": "associatedtype.Observation",
+      "signature": "impl<T: MathematicalObject + ?Sized> ObservationTarget for T :: type Observation = <T as MathematicalObject>::Observation",
+      "effect": "associated_metadata",
+      "returned_value": "metadata_or_type_contract"
+    },
+    {
+      "item": "execution/trait.ObservationTarget.html",
+      "member": "associatedtype.Observation",
+      "signature": "impl<T> ObservationTarget for PreparedObservation<T> :: type Observation = T",
+      "effect": "associated_metadata",
+      "returned_value": "metadata_or_type_contract"
+    },
+    {
       "item": "formulation/struct.Field.html",
       "member": "associatedtype.InitialValues",
       "signature": "impl InitializableObject for Field :: type InitialValues = Tensor",
@@ -7232,6 +7332,13 @@
       "item": "formulation/struct.Field.html",
       "member": "associatedtype.Observation",
       "signature": "impl MathematicalObject for Field :: type Observation = TensorObservation",
+      "effect": "associated_metadata",
+      "returned_value": "metadata_or_type_contract"
+    },
+    {
+      "item": "formulation/struct.Field.html",
+      "member": "associatedtype.Observation",
+      "signature": "impl<T> ObservationTarget for Twhere T: MathematicalObject + ?Sized, :: type Observation = <T as MathematicalObject>::Observation",
       "effect": "associated_metadata",
       "returned_value": "metadata_or_type_contract"
     },
@@ -10634,6 +10741,13 @@
       "item": "scalar/struct.Scalar.html",
       "member": "associatedtype.Observation",
       "signature": "impl MathematicalObject for Scalar :: type Observation = ScalarObservation",
+      "effect": "associated_metadata",
+      "returned_value": "metadata_or_type_contract"
+    },
+    {
+      "item": "scalar/struct.Scalar.html",
+      "member": "associatedtype.Observation",
+      "signature": "impl<T> ObservationTarget for Twhere T: MathematicalObject + ?Sized, :: type Observation = <T as MathematicalObject>::Observation",
       "effect": "associated_metadata",
       "returned_value": "metadata_or_type_contract"
     },
@@ -16324,6 +16438,13 @@
     {
       "item": "struct.Error.html",
       "member": "method.from",
+      "signature": "impl From<!> for Error :: fn from(value: Infallible) -> Self",
+      "effect": "language_protocol",
+      "returned_value": "standard_trait_contract"
+    },
+    {
+      "item": "struct.Error.html",
+      "member": "method.from",
       "signature": "impl From<Error> for Error :: fn from(error: Error) -> Self",
       "effect": "language_protocol",
       "returned_value": "standard_trait_contract"
@@ -16848,6 +16969,13 @@
     },
     {
       "item": "structure/struct.NeighborGraph.html",
+      "member": "associatedtype.Observation",
+      "signature": "impl<T> ObservationTarget for Twhere T: MathematicalObject + ?Sized, :: type Observation = <T as MathematicalObject>::Observation",
+      "effect": "associated_metadata",
+      "returned_value": "metadata_or_type_contract"
+    },
+    {
+      "item": "structure/struct.NeighborGraph.html",
       "member": "method.clone",
       "signature": "impl Clone for NeighborGraph :: fn clone(&self) -> Self",
       "effect": "language_protocol",
@@ -17205,6 +17333,13 @@
     },
     {
       "item": "tensor/struct.Matrix.html",
+      "member": "associatedtype.Observation",
+      "signature": "impl<T> ObservationTarget for Twhere T: MathematicalObject + ?Sized, :: type Observation = <T as MathematicalObject>::Observation",
+      "effect": "associated_metadata",
+      "returned_value": "metadata_or_type_contract"
+    },
+    {
+      "item": "tensor/struct.Matrix.html",
       "member": "method.as_tensor",
       "signature": "impl Matrix :: pub fn as_tensor(&self) -> &Tensor",
       "effect": "inspect_existing_value_or_evaluate_readonly_request",
@@ -17489,6 +17624,13 @@
       "signature": "impl MatrixObservation :: pub fn integer_bounds(&self) -> Option<&IntegerBounds>",
       "effect": "inspect_existing_value_or_evaluate_readonly_request",
       "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "tensor/struct.MatrixObservation.html",
+      "member": "method.into_native_values",
+      "signature": "impl MatrixObservation :: pub fn into_native_values<R: Representation>(self) -> Result<Vec<R>>",
+      "effect": "consume_and_transfer_or_convert",
+      "returned_value": "moved_value_or_new_owner"
     },
     {
       "item": "tensor/struct.MatrixObservation.html",
@@ -17933,6 +18075,13 @@
     },
     {
       "item": "tensor/struct.Tensor.html",
+      "member": "associatedtype.Observation",
+      "signature": "impl<T> ObservationTarget for Twhere T: MathematicalObject + ?Sized, :: type Observation = <T as MathematicalObject>::Observation",
+      "effect": "associated_metadata",
+      "returned_value": "metadata_or_type_contract"
+    },
+    {
+      "item": "tensor/struct.Tensor.html",
       "member": "method.axes",
       "signature": "impl Tensor :: pub fn axes(&self) -> &[Axis]",
       "effect": "inspect_existing_value_or_evaluate_readonly_request",
@@ -18325,6 +18474,13 @@
     },
     {
       "item": "tensor/struct.TensorObservation.html",
+      "member": "method.into_native_values",
+      "signature": "impl TensorObservation :: pub fn into_native_values<R: Representation>(self) -> Result<Vec<R>>",
+      "effect": "consume_and_transfer_or_convert",
+      "returned_value": "moved_value_or_new_owner"
+    },
+    {
+      "item": "tensor/struct.TensorObservation.html",
       "member": "method.native_value_at",
       "signature": "impl TensorObservation :: pub fn native_value_at<R: Representation>( &self, indices: impl IntoIterator<Item = (impl Into<AxisSelector>, Index)>, ) -> Result<R>",
       "effect": "inspect_existing_value_or_evaluate_readonly_request",
@@ -18586,6 +18742,13 @@
       "item": "tensor/struct.Vector.html",
       "member": "associatedtype.Observation",
       "signature": "impl MathematicalObject for Vector :: type Observation = VectorObservation",
+      "effect": "associated_metadata",
+      "returned_value": "metadata_or_type_contract"
+    },
+    {
+      "item": "tensor/struct.Vector.html",
+      "member": "associatedtype.Observation",
+      "signature": "impl<T> ObservationTarget for Twhere T: MathematicalObject + ?Sized, :: type Observation = <T as MathematicalObject>::Observation",
       "effect": "associated_metadata",
       "returned_value": "metadata_or_type_contract"
     },
@@ -18868,6 +19031,13 @@
       "signature": "impl VectorObservation :: pub fn integer_bounds(&self) -> Option<&IntegerBounds>",
       "effect": "inspect_existing_value_or_evaluate_readonly_request",
       "returned_value": "borrowed_metadata_or_computed_value"
+    },
+    {
+      "item": "tensor/struct.VectorObservation.html",
+      "member": "method.into_native_values",
+      "signature": "impl VectorObservation :: pub fn into_native_values<R: Representation>(self) -> Result<Vec<R>>",
+      "effect": "consume_and_transfer_or_convert",
+      "returned_value": "moved_value_or_new_owner"
     },
     {
       "item": "tensor/struct.VectorObservation.html",

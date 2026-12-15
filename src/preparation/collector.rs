@@ -235,6 +235,30 @@ pub(super) struct Collector {
     resolving_sources: HashSet<usize>,
 }
 impl Collector {
+    /// Seeds an already manifested observation input. The placeholder has exact
+    /// metadata but no initializer; read-only execution stops at its live slot.
+    pub(super) fn include_live(
+        &mut self,
+        key: usize,
+        metadata: &super::value::ObjectMetadata,
+    ) -> Result<()> {
+        let domain = super::resolve::representation_domain(metadata.representation)?;
+        let index = self.instructions.len();
+        self.instructions.push(Instruction {
+            object: index,
+            domain,
+            domains: domain.admissible(),
+            required: Some(metadata.representation),
+            required_storage: Some(metadata.storage),
+            storage: metadata.storage,
+            axes: metadata.axes.clone(),
+            kind: InstructionKind::Primitive(Arc::new(super::observation::LiveInput), Vec::new()),
+            integer_bounds: metadata.integer_bounds,
+            intermediate_integer_bounds: None,
+        });
+        self.seen.insert(key, index);
+        Ok(())
+    }
     pub(super) fn gather<D: Domain>(&mut self, object: &ObjectDefinition<D>) -> Result<usize> {
         if let Some(&index) = self.seen.get(&object.key()) {
             let instruction = &mut self.instructions[index];

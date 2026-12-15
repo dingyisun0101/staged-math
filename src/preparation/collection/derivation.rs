@@ -102,6 +102,8 @@ pub(crate) fn convert_roots<R: Representation>(
         Ok(ResidentObjects {
             values,
             kernels: Vec::new(),
+            observations: Default::default(),
+            scratch: Default::default(),
         })
     })
 }

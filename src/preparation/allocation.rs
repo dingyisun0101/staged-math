@@ -1,6 +1,6 @@
 //! Shared resource admission; mathematical kernels remain in their owning layer.
 /// Reserves CPU workspace without making definition-only algorithm use require a runtime.
-#[cfg(any(feature = "algorithms", feature = "structures"))]
+#[cfg(any(feature = "matrix-products", feature = "structures"))]
 pub(crate) fn host_allocation<T>(
     context: &staged_compute::KernelContext<'_>,
     bytes: usize,

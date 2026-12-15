@@ -48,6 +48,18 @@ pub struct PreparedStateProgram {
     pub(super) prepared: PreparedRetained,
 }
 impl PreparedStateProgram {
+    /// Binds a reusable read-only measurement against this state's fixed inputs.
+    /// No initializer, provider factory, numerical callback or transfer runs here.
+    pub fn prepare_observation<T, O>(&self, observation: O) -> Result<super::PreparedObservation<T>>
+    where
+        O: TryInto<super::ObservationDefinition<T>>,
+        O::Error: Into<crate::Error>,
+    {
+        crate::preparation::prepare_observation(
+            observation.try_into().map_err(Into::into)?,
+            &self.prepared.bindings,
+        )
+    }
     /// Borrows all bindings resolved jointly for initial values and future updates.
     pub fn binding_report(&self) -> &super::BindingReport {
         &self.prepared.bindings.report
@@ -111,13 +123,13 @@ impl StateProgramInstance {
         Ok(self.bindings.metadata[slot].representation)
     }
     /// Observes only an included object; aliases never escape as mutable owners.
-    pub fn observe<O: MathematicalObject + ?Sized>(&self, object: &O) -> Result<O::Observation> {
-        let slot = self
-            .bindings
-            .slot(object.object_key(), object.object_requirements())?;
-        object.observation_from(
+    pub fn observe<O: super::ObservationTarget + ?Sized>(
+        &self,
+        object: &O,
+    ) -> Result<O::Observation> {
+        object.convert(
             self.instance
-                .observe_with(crate::preparation::RootObservation(slot))
+                .observe_with(object.request(&self.bindings)?)
                 .map_err(crate::preparation::execution_error)?,
         )
     }
@@ -145,7 +157,7 @@ impl StateProgram {
 
 impl StateProgram {
     /// Observes one included mathematical object from this materialized collection.
-    pub fn observe<O: super::MathematicalObject + ?Sized>(
+    pub fn observe<O: super::ObservationTarget + ?Sized>(
         &self,
         object: &O,
     ) -> crate::Result<O::Observation> {

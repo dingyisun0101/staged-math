@@ -151,12 +151,46 @@ impl GeneralPlan {
                 .map(|root| live_slots[*root].expect("an inactive selection root is live"))
                 .collect()
         });
+        let mut slots = vec![usize::MAX; self.kernels.len()];
+        let mut count = 0;
+        for (node, needed) in needed.iter().copied().enumerate() {
+            if needed {
+                slots[node] = count;
+                count += 1;
+            }
+        }
+        #[cfg(all(feature = "cuda", feature = "tensor"))]
+        let fusion = self.fusion.select(&active, &roots, &slots, count);
+        let steps = active
+            .into_iter()
+            .map(|node| SelectionStep {
+                node,
+                slot: slots[node],
+                dependencies: self.dependencies[node]
+                    .iter()
+                    .map(|&source| slots[source])
+                    .collect(),
+            })
+            .collect();
+        let mut compact_release = (0..count).map(|_| Vec::new()).collect::<Vec<_>>();
+        for (node, sources) in release_after.into_iter().enumerate() {
+            if needed[node] {
+                compact_release[slots[node]] =
+                    sources.into_iter().map(|source| slots[source]).collect();
+            }
+        }
         GeneralSelection {
             direct_roots,
-            active,
-            inputs,
-            release_after,
-            roots,
+            steps,
+            inputs: inputs
+                .into_iter()
+                .map(|(node, live)| (slots[node], live))
+                .collect(),
+            release_after: compact_release,
+            roots: roots.into_iter().map(|node| slots[node]).collect(),
+            slot_count: count,
+            #[cfg(all(feature = "cuda", feature = "tensor"))]
+            fusion,
         }
     }
     /// Evaluates dependencies in logical construction order and releases dead owners.
@@ -190,8 +224,6 @@ impl GeneralPlan {
                         &mut bypassed,
                     )?)
             {
-                #[cfg(feature = "cuda")]
-                context.complete_pending()?;
                 for source in &self.release_after[index] {
                     values[*source] = None;
                 }
@@ -221,8 +253,6 @@ impl GeneralPlan {
             {
                 values[index] = value;
             }
-            #[cfg(feature = "cuda")]
-            context.complete_pending()?;
             for source in &self.release_after[index] {
                 values[*source] = None;
             }
@@ -245,10 +275,35 @@ impl GeneralPlan {
 pub(super) struct GeneralSelection {
     /// Live-only selections require neither an executable scratch graph nor alias reconstruction.
     direct_roots: Option<Vec<usize>>,
-    active: Vec<usize>,
+    steps: Vec<SelectionStep>,
     inputs: Vec<(usize, usize)>,
     release_after: Vec<Vec<usize>>,
     roots: Vec<usize>,
+    slot_count: usize,
+    #[cfg(all(feature = "cuda", feature = "tensor"))]
+    fusion: super::cuda::fusion::SelectedFusionPlan,
+}
+/// Global provider identity with selection-local input/output addressing.
+struct SelectionStep {
+    node: usize,
+    slot: usize,
+    dependencies: Vec<usize>,
+}
+/// Per-run descriptor scratch, shared sequentially by its prepared selections.
+#[derive(Default)]
+pub(super) struct EvaluationScratch {
+    values: Vec<Option<ResidentValue>>,
+    #[cfg(all(feature = "cuda", feature = "tensor"))]
+    bypassed: Vec<bool>,
+}
+/// Clear aliases on success, error and unwind; scratch never retains numerical owners.
+struct ClearValues<'a>(&'a mut [Option<ResidentValue>]);
+impl Drop for ClearValues<'_> {
+    fn drop(&mut self) {
+        for value in self.0.iter_mut() {
+            *value = None;
+        }
+    }
 }
 impl GeneralSelection {
     /// Evaluates only this selected region; live values are never initialized again.
@@ -257,6 +312,16 @@ impl GeneralSelection {
         plan: &GeneralPlan,
         context: &staged_compute::KernelContext<'_>,
         live: &[ResidentValue],
+    ) -> staged_compute::Result<Vec<ResidentValue>> {
+        self.evaluate_reusing(plan, context, live, &mut EvaluationScratch::default())
+    }
+    /// All scratch work is proportional to this selection, independently of graph size.
+    pub(super) fn evaluate_reusing(
+        &self,
+        plan: &GeneralPlan,
+        context: &staged_compute::KernelContext<'_>,
+        live: &[ResidentValue],
+        scratch: &mut EvaluationScratch,
     ) -> staged_compute::Result<Vec<ResidentValue>> {
         if let Some(slots) = &self.direct_roots {
             return Ok(slots
@@ -267,8 +332,9 @@ impl GeneralSelection {
                 })
                 .collect());
         }
-        let mut values: Vec<Option<ResidentValue>> =
-            (0..plan.kernels.len()).map(|_| None).collect();
+        scratch.values.resize_with(self.slot_count, || None);
+        let clear = ClearValues(&mut scratch.values);
+        let values = &mut *clear.0;
         for (node, slot) in &self.inputs {
             values[*node] = Some(ResidentValue {
                 metadata: live[*slot].metadata.clone(),
@@ -276,62 +342,60 @@ impl GeneralSelection {
             });
         }
         #[cfg(all(feature = "cuda", feature = "tensor"))]
-        let mut bypassed = if plan.fusion.is_empty() {
-            Vec::new()
-        } else {
-            vec![false; plan.kernels.len()]
+        let bypassed = {
+            scratch.bypassed.resize(
+                if self.fusion.is_empty() {
+                    0
+                } else {
+                    self.slot_count
+                },
+                false,
+            );
+            scratch.bypassed.fill(false);
+            &mut scratch.bypassed
         };
-        #[cfg(all(feature = "cuda", feature = "tensor"))]
-        let active = {
-            let mut mask = vec![false; bypassed.len()];
-            if !mask.is_empty() {
-                for &node in &self.active {
-                    mask[node] = true;
-                }
-            }
-            mask
-        };
-        for node in &self.active {
+        for step in &self.steps {
+            let node = step.node;
+            let slot = step.slot;
             #[cfg(all(feature = "cuda", feature = "tensor"))]
-            if !active.is_empty()
-                && (bypassed[*node]
-                    || plan.fusion.execute(
-                        *node,
-                        &active,
-                        &self.roots,
-                        context,
-                        &mut values,
-                        &mut bypassed,
-                    )?)
+            if !bypassed.is_empty()
+                && (bypassed[slot]
+                    || self
+                        .fusion
+                        .execute(&plan.fusion, slot, context, values, bypassed)?)
             {
-                #[cfg(feature = "cuda")]
-                context.complete_pending()?;
-                for source in &self.release_after[*node] {
+                for source in &self.release_after[slot] {
                     values[*source] = None;
                 }
                 continue;
             }
-            let inputs = plan.dependencies[*node]
-                .iter()
-                .map(|source| {
-                    values[*source]
-                        .as_ref()
-                        .expect("prepared dependency is live")
-                })
-                .collect::<Vec<_>>();
-            let storage = plan.kernels[*node](context, &inputs)
-                .map_err(|error| plan.diagnostics[*node].execution_failure(error))?;
-            if let Some(bounds) = plan.metadata[*node].integer_bounds {
-                validate_bounds(context, &storage, &plan.metadata[*node], bounds)
-                    .map_err(|error| plan.diagnostics[*node].execution_failure(error))?;
+            let input = |source: usize| {
+                values[source]
+                    .as_ref()
+                    .expect("prepared dependency is live")
+            };
+            let storage = match step.dependencies.as_slice() {
+                [] => plan.kernels[node](context, &[]),
+                [first] => plan.kernels[node](context, &[input(*first)]),
+                [first, second] => plan.kernels[node](context, &[input(*first), input(*second)]),
+                sources => plan.kernels[node](
+                    context,
+                    &sources
+                        .iter()
+                        .map(|&source| input(source))
+                        .collect::<Vec<_>>(),
+                ),
             }
-            values[*node] = Some(ResidentValue {
-                metadata: plan.metadata[*node].clone(),
+            .map_err(|error| plan.diagnostics[node].execution_failure(error))?;
+            if let Some(bounds) = plan.metadata[node].integer_bounds {
+                validate_bounds(context, &storage, &plan.metadata[node], bounds)
+                    .map_err(|error| plan.diagnostics[node].execution_failure(error))?;
+            }
+            values[slot] = Some(ResidentValue {
+                metadata: plan.metadata[node].clone(),
                 storage,
             });
-            #[cfg(feature = "cuda")]
-            context.complete_pending()?;
-            for source in &self.release_after[*node] {
+            for source in &self.release_after[slot] {
                 values[*source] = None;
             }
         }

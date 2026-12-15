@@ -59,9 +59,14 @@ that running the operation will select GPU.
 
 Automatic choices include current replicas, full physical native-owner uploads
 for selected aliases, compressed sparse payload, host restoration after device
-writes, admitted scratch, checked dispatch, first-provider setup and a complete
-result observation when future use is unknown. Completed provider use removes
-its conservative setup estimate. Ordered folds include their serial dependency
+writes, admitted scratch, checked dispatch, first-provider setup and actual
+downstream crossings. Results remain resident until a consumer needs a
+crossing; every graph node is not charged for a hypothetical full observation.
+Completed provider use removes its conservative setup estimate. Successful CPU
+repetitions also accumulate their estimated steady GPU saving, bounded by the
+setup estimate. Once that saving pays for setup, placement may try the provider;
+CPU use itself never marks a provider as GPU-warmed. These private estimates are
+heuristics, not measured performance guarantees. Ordered folds include their serial dependency
 cost; a long scalar sum is not estimated as a parallel tree reduction. Small
 host calculations normally remain on the CPU.
 

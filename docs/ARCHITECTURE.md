@@ -1,7 +1,8 @@
 # Mathematical layers and ownership
 
-The execution engine is an exactly versioned registry dependency, maintained in
-its independent repository.
+The execution engine is maintained in its independent repository. This development
+branch pins its coordinated Git revision; the last registry release remains a
+separate reproducible artifact.
 It owns allocation, resource admission, preparation mechanics, completion and
 coherent transfers. This crate owns mathematical domains, indexing, numerical
 algorithms, initialization meaning and canonical mathematical persistence.
@@ -12,6 +13,7 @@ Neither crate owns physical laws or experiment scheduling.
 | `domain`, native `scalar` capabilities | Mathematical value sets, checked native arithmetic and explicit conversion | Default build; no execution runtime, tensors or serialization |
 | Shared deferred contracts | Object identity, domain/representation constraints, recipes, inputs, preparation, state and persistence | `deferred` can declare scalar objects without tensors or a device backend |
 | `tensor` | Ordered mathematical indices, Vector/Matrix/Tensor roles, layouts, views, storage and elementary algebra | Adds no execution backend by itself; sparse is an optional storage capability |
+| `matrix-products` provider feature | Internal optimized dense matrix contractions | Independent of higher scientific algorithms and randomness; no public provider types |
 | `structure` | Topology, coordinate spaces, graphs and spatial cell indices | Requires tensors; does not require dense factorization or physical laws |
 | `algorithm` | Linear algebra, linear maps/bases/metrics, exact weighted tools, randomness and Fourier transforms | Providers and algorithms stay private; specific families are feature gated |
 | `formulation` | Fields combining topology and one authoritative tensor identity | Requires structures; introduces no evolution equation or experiment scheduler |

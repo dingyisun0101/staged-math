@@ -70,9 +70,10 @@ pub use crate::domain::{Axis, AxisSelector, Index, IndexSet};
 pub use crate::execution::{
     BindingReport, ComputeEnvironment, CpuResources, CudaLibrary, CudaLibraryStatus, DeviceId,
     ExecutionContext, ExecutionMode, ExecutionReport, ExecutionTarget, InitializableObject,
-    Initializers, MathematicalModel, MathematicalObject, ModelInputSource, PreparedState,
-    PreparedStateProgram, PreparedUpdate, State, StateCheckpoint, StateInstance, StateProgram,
-    StateProgramInstance, Update, UpdatePlan, UpdateSequence, UpdateState,
+    Initializers, MathematicalModel, MathematicalObject, ModelInputSource, ObservationDefinition,
+    PreparedObservation, PreparedState, PreparedStateProgram, PreparedUpdate, State,
+    StateCheckpoint, StateInstance, StateProgram, StateProgramInstance, Update, UpdatePlan,
+    UpdateSequence, UpdateState,
 };
 #[cfg(feature = "deferred")]
 #[doc(no_inline)]

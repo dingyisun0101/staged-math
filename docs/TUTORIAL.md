@@ -47,6 +47,7 @@ Follow these rules:
 | Cargo feature | Adds | Does not require |
 | --- | --- | --- |
 | Default, no features | Native scalar values, domains and checked numerical capabilities | Compute, tensors, Serde, GPU |
+| `matrix-products` | Optimized native dense matrix contractions, also enabled by `algorithms` | Higher scientific tools and randomness |
 | `deferred` | Scalar definitions, initialization/input and State batches | Tensor API or an enabled device backend |
 | `tensor` | Tensor, Vector, Matrix and mathematical indexing | CPU/GPU execution support |
 | `cpu` | CPU execution for enabled definitions | Tensor API or CUDA |
@@ -889,6 +890,62 @@ is application-authored and must identify equations and owner order. The
 [checkpoint lesson](CHECKPOINTS.md) covers `StateCheckpoint`, header inspection,
 optional Serde, fixed-binding failures and external stochastic-state obligations.
 
+
+### Read-only measurements at a separate cadence
+
+An observable need not be an update of the scientific state. Prepare its
+calculation once against the state's fixed bindings, then request it only when
+needed. The result destination describes a private result; it never becomes a
+retained owner or a write to the run.
+
+```rust
+# #[cfg(feature="cpu")] {
+use staged_math::prelude::*;
+let mut population = Scalar::declare()?;
+population.with_initializer(real!(2))?;
+let transition = (&mut population).scalar_addition(real!(1))
+    .write_result_to(ThisObject)?;
+let context = ExecutionContext::cpu_with_resources(CpuResources::bounded(2)?, None)?;
+let prepared = State::declare().include(&population)
+    .with_transition(UpdatePlan::ordered((transition,))).prepare(&context)?;
+let mut doubled_population = Scalar::declare()?;
+doubled_population.with_initializer(real!(0))?;
+let calculation = (&population).scalar_multiplication(real!(2))
+    .write_result_to(&mut doubled_population)?;
+let measurement = prepared.prepare_observation(
+    ObservationDefinition::declare(calculation, &doubled_population)?)?;
+let mut run = prepared.instantiate()?;
+for _ in 0..3 { run.execute()?; }
+assert_eq!(run.observe(&measurement)?.native_value::<f32>()?, 10.0);
+assert_eq!(run.completed_steps(), 3);
+# }
+# Ok::<(), staged_math::Error>(())
+```
+
+`prepare_observation` works on `PreparedState` and `PreparedStateProgram`.
+It accepts one expression assignment or single-result library kernel through
+`ObservationDefinition`; physical libraries can implement its `TryFrom` adapter.
+It binds live input metadata without replaying original initialization recipes.
+Provider factories run lazily on the first observation of each independent run;
+derived workspace is reused thereafter. A measurement prepared for another state
+is rejected, even when the shapes happen to match. Observation does not advance
+the transition counter. Trusted native callbacks must remain read-only with
+respect to scientific state and external effects.
+
+Hand observations to a recorder in the recorder's own payload types. Scalar
+`native_value::<R>()` checks and extracts its exact ABI. Tensor, Vector and Matrix
+`into_native_values::<R>()` consume the independent snapshot and move its dense
+allocation into an owned `Vec<R>`; a mismatched ABI errors rather than casting.
+Sparse and compact snapshots explicitly expand here. This is an observation and
+recording boundary, so no mutable live-state alias escapes and no serialization
+trait or recorder dependency is required by mathematical objects.
+
+`CpuResources::bounded(capacity)` supports native CPU work shared with an external
+admission system. Clone the same `ExecutionContext` into all components and retain
+the external token through `ResourceLease`. Independent grants may overlap;
+same-grant nested numerical scopes execute inline. A bounded context rejects JIT
+buffer and GPU work before creating those runtimes. Use ordinary `cpu()` or an
+exclusive full context when the task requires those capabilities.
 
 ## 11. Random initialization and reproducible streams
 

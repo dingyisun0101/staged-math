@@ -75,6 +75,9 @@ def main():
     algorithms = dependency_names("algorithms")
     assert "nalgebra" in algorithms and "staged-compute" in algorithms
     assert not {"cubecl", "cubecl-cpu", "staged-cubecl-cpu", "rayon", "serde"} & set(algorithms), algorithms
+    matrix_products = dependency_names("matrix-products")
+    assert "nalgebra" in matrix_products and "staged-compute" in matrix_products
+    assert not {"rand", "rand_distr", "rustfft", "rayon", "serde", "ahash"} & set(matrix_products), matrix_products
     structures = dependency_names("structures")
     assert "ahash" in structures and "staged-compute" in structures
     assert not {"cubecl", "cubecl-cpu", "staged-cubecl-cpu", "rayon", "nalgebra", "serde", "rustfft", "rand"} & set(structures), structures

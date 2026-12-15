@@ -1079,7 +1079,8 @@
       "fields_and_variants": [],
       "methods": {
         "associatedtype.Observation": [
-          "impl MathematicalObject for SampledIndex :: type Observation = Index"
+          "impl MathematicalObject for SampledIndex :: type Observation = Index",
+          "impl<T> ObservationTarget for Twhere T: MathematicalObject + ?Sized, :: type Observation = <T as MathematicalObject>::Observation"
         ],
         "method.clone": [
           "impl Clone for SampledIndex :: fn clone(&self) -> Self"
@@ -1159,7 +1160,8 @@
       "fields_and_variants": [],
       "methods": {
         "associatedtype.Observation": [
-          "impl MathematicalObject for WeightedDistribution :: type Observation = DistributionObservation"
+          "impl MathematicalObject for WeightedDistribution :: type Observation = DistributionObservation",
+          "impl<T> ObservationTarget for Twhere T: MathematicalObject + ?Sized, :: type Observation = <T as MathematicalObject>::Observation"
         ],
         "method.clone": [
           "impl Clone for WeightedDistribution :: fn clone(&self) -> Self"
@@ -2246,6 +2248,9 @@
       "declaration": "pub struct CpuResources { /* private fields */ }",
       "fields_and_variants": [],
       "methods": {
+        "method.bounded": [
+          "impl CpuResources :: pub fn bounded(capacity: usize) -> Result<CpuResources, Error>"
+        ],
         "method.capacity": [
           "impl CpuResources :: pub fn capacity(&self) -> usize"
         ],
@@ -2257,6 +2262,9 @@
         ],
         "method.fmt": [
           "impl Debug for CpuResources :: fn fmt(&self, f: &mut Formatter<'_>) -> Result<(), Error>"
+        ],
+        "method.is_bounded": [
+          "impl CpuResources :: pub fn is_bounded(&self) -> bool"
         ],
         "method.memory_limit": [
           "impl CpuResources :: pub fn memory_limit(&self) -> Option<usize>"
@@ -2299,6 +2307,9 @@
         ],
         "method.cpu": [
           "impl ExecutionContext :: pub fn cpu() -> Result<ExecutionContext, Error>"
+        ],
+        "method.cpu_scope": [
+          "impl ExecutionContext :: pub fn cpu_scope<'env, F, R>(&self, operation: F) -> Result<R, Error>where F: for<'scope> FnOnce(&'scope Scope<'scope, 'env>) -> R,"
         ],
         "method.cpu_with_resources": [
           "impl ExecutionContext :: pub fn cpu_with_resources( resources: CpuResources, lease: Option<Arc<dyn ResourceLease>>, ) -> Result<ExecutionContext, Error>"
@@ -2460,6 +2471,16 @@
         ]
       }
     },
+    "execution/struct.ObservationDefinition.html": {
+      "chapter": "5. Preparation, environment and joint binding",
+      "declaration": "pub struct ObservationDefinition<Output> { /* private fields */ }",
+      "fields_and_variants": [],
+      "methods": {
+        "method.declare": [
+          "impl<Output> ObservationDefinition<Output> :: pub fn declare<O>(update: impl Into<Update>, result: &O) -> Result<Self>where O: MathematicalObject<Observation = Output> + NumericalObservation,"
+        ]
+      }
+    },
     "execution/struct.OperationPlacement.html": {
       "chapter": "5. Preparation, environment and joint binding",
       "declaration": "pub struct OperationPlacement { pub object: usize, pub operation: &'static str, pub gpu_implementation: bool, pub gpu_available: bool, pub reason: String, }",
@@ -2514,6 +2535,16 @@
         ]
       }
     },
+    "execution/struct.PreparedObservation.html": {
+      "chapter": "5. Preparation, environment and joint binding",
+      "declaration": "pub struct PreparedObservation<Output> { /* private fields */ }",
+      "fields_and_variants": [],
+      "methods": {
+        "associatedtype.Observation": [
+          "impl<T> ObservationTarget for PreparedObservation<T> :: type Observation = T"
+        ]
+      }
+    },
     "execution/struct.PreparedState.html": {
       "chapter": "5. Preparation, environment and joint binding",
       "declaration": "pub struct PreparedState { /* private fields */ }",
@@ -2524,6 +2555,9 @@
         ],
         "method.instantiate": [
           "impl PreparedState :: pub fn instantiate(&self) -> Result<StateInstance>"
+        ],
+        "method.prepare_observation": [
+          "impl PreparedState :: pub fn prepare_observation<T, O>( &self, observation: O, ) -> Result<PreparedObservation<T>>where O: TryInto<ObservationDefinition<T>>, O::Error: Into<Error>,"
         ],
         "method.representation_of": [
           "impl PreparedState :: pub fn representation_of<O: MathematicalObject + ?Sized>( &self, object: &O, ) -> Result<&'static str>"
@@ -2543,6 +2577,9 @@
         ],
         "method.instantiate_from_checkpoint": [
           "impl PreparedStateProgram :: pub fn instantiate_from_checkpoint( &self, checkpoint: &StateCheckpoint, program_revision: &str, ) -> Result<StateProgramInstance>"
+        ],
+        "method.prepare_observation": [
+          "impl PreparedStateProgram :: pub fn prepare_observation<T, O>( &self, observation: O, ) -> Result<PreparedObservation<T>>where O: TryInto<ObservationDefinition<T>>, O::Error: Into<Error>,"
         ],
         "method.representation_of": [
           "impl PreparedStateProgram :: pub fn representation_of<O: MathematicalObject + ?Sized>( &self, object: &O, ) -> Result<&'static str>"
@@ -2577,7 +2614,7 @@
           "impl State :: pub fn materialize(&mut self, context: &ExecutionContext) -> Result<()>"
         ],
         "method.observe": [
-          "impl State :: pub fn observe<O: MathematicalObject + ?Sized>( &self, object: &O, ) -> Result<O::Observation>"
+          "impl State :: pub fn observe<O: ObservationTarget + ?Sized>( &self, object: &O, ) -> Result<O::Observation>"
         ],
         "method.prepare": [
           "impl State :: pub fn prepare(&self, context: &ExecutionContext) -> Result<PreparedState>"
@@ -2642,7 +2679,7 @@
           "impl StateInstance :: pub fn binding_report(&self) -> &BindingReport"
         ],
         "method.observe": [
-          "impl StateInstance :: pub fn observe<O: MathematicalObject + ?Sized>( &self, object: &O, ) -> Result<O::Observation>"
+          "impl StateInstance :: pub fn observe<O: ObservationTarget + ?Sized>( &self, object: &O, ) -> Result<O::Observation>"
         ],
         "method.representation_of": [
           "impl StateInstance :: pub fn representation_of<O: MathematicalObject + ?Sized>( &self, object: &O, ) -> Result<&'static str>"
@@ -2667,7 +2704,7 @@
           "impl StateProgram :: pub fn materialize(&mut self, context: &ExecutionContext) -> Result<()>"
         ],
         "method.observe": [
-          "impl StateProgram :: pub fn observe<O: MathematicalObject + ?Sized>( &self, object: &O, ) -> Result<O::Observation>"
+          "impl StateProgram :: pub fn observe<O: ObservationTarget + ?Sized>( &self, object: &O, ) -> Result<O::Observation>"
         ],
         "method.prepare": [
           "impl StateProgram :: pub fn prepare( &self, context: &ExecutionContext, ) -> Result<PreparedStateProgram>"
@@ -2701,7 +2738,7 @@
           "impl StateProgramInstance :: pub fn is_failed(&self) -> bool"
         ],
         "method.observe": [
-          "impl StateProgramInstance :: pub fn observe<O: MathematicalObject + ?Sized>( &self, object: &O, ) -> Result<O::Observation>"
+          "impl StateProgramInstance :: pub fn observe<O: ObservationTarget + ?Sized>( &self, object: &O, ) -> Result<O::Observation>"
         ],
         "method.representation_of": [
           "impl StateProgramInstance :: pub fn representation_of<O: MathematicalObject + ?Sized>( &self, object: &O, ) -> Result<&'static str>"
@@ -2880,6 +2917,24 @@
       "fields_and_variants": [],
       "methods": {}
     },
+    "execution/trait.ObservationTarget.html": {
+      "chapter": "5. Preparation, environment and joint binding",
+      "declaration": "pub trait ObservationTarget: Sealed<Self::Observation> { type Observation; }",
+      "fields_and_variants": [],
+      "methods": {
+        "associatedtype.Observation": [
+          " :: type Observation",
+          "impl<T: MathematicalObject + ?Sized> ObservationTarget for T :: type Observation = <T as MathematicalObject>::Observation",
+          "impl<T> ObservationTarget for PreparedObservation<T> :: type Observation = T"
+        ]
+      }
+    },
+    "execution/trait.ResourceLease.html": {
+      "chapter": "5. Preparation, environment and joint binding",
+      "declaration": "pub trait ResourceLease: Send + Sync + 'static { }",
+      "fields_and_variants": [],
+      "methods": {}
+    },
     "execution/trait.UpdateSequence.html": {
       "chapter": "5. Preparation, environment and joint binding",
       "declaration": "pub trait UpdateSequence: Sequence { }",
@@ -2895,7 +2950,8 @@
           "impl InitializableObject for Field :: type InitialValues = Tensor"
         ],
         "associatedtype.Observation": [
-          "impl MathematicalObject for Field :: type Observation = TensorObservation"
+          "impl MathematicalObject for Field :: type Observation = TensorObservation",
+          "impl<T> ObservationTarget for Twhere T: MathematicalObject + ?Sized, :: type Observation = <T as MathematicalObject>::Observation"
         ],
         "method.clone": [
           "impl Clone for Field :: fn clone(&self) -> Self"
@@ -4051,7 +4107,8 @@
           "impl InitializableObject for Scalar :: type InitialValues = Scalar"
         ],
         "associatedtype.Observation": [
-          "impl MathematicalObject for Scalar :: type Observation = ScalarObservation"
+          "impl MathematicalObject for Scalar :: type Observation = ScalarObservation",
+          "impl<T> ObservationTarget for Twhere T: MathematicalObject + ?Sized, :: type Observation = <T as MathematicalObject>::Observation"
         ],
         "method.clone": [
           "impl Clone for Scalar :: fn clone(&self) -> Self"
@@ -5266,6 +5323,7 @@
           "impl Display for Error :: fn fmt(&self, formatter: &mut Formatter<'_>) -> Result"
         ],
         "method.from": [
+          "impl From<!> for Error :: fn from(value: Infallible) -> Self",
           "impl From<Error> for Error :: fn from(error: Error) -> Self",
           "impl From<RngError> for Error :: fn from(error: RngError) -> Self",
           "impl<Source> From<Box<OperationFailure<Source>>> for Error :: fn from(failure: Box<OperationFailure<Source>>) -> Self",
@@ -5560,7 +5618,8 @@
           "impl InitializableObject for NeighborGraph :: type InitialValues = Tensor"
         ],
         "associatedtype.Observation": [
-          "impl MathematicalObject for NeighborGraph :: type Observation = TensorObservation"
+          "impl MathematicalObject for NeighborGraph :: type Observation = TensorObservation",
+          "impl<T> ObservationTarget for Twhere T: MathematicalObject + ?Sized, :: type Observation = <T as MathematicalObject>::Observation"
         ],
         "method.clone": [
           "impl Clone for NeighborGraph :: fn clone(&self) -> Self"
@@ -5784,7 +5843,8 @@
           "impl InitializableObject for Matrix :: type InitialValues = Matrix"
         ],
         "associatedtype.Observation": [
-          "impl MathematicalObject for Matrix :: type Observation = MatrixObservation"
+          "impl MathematicalObject for Matrix :: type Observation = MatrixObservation",
+          "impl<T> ObservationTarget for Twhere T: MathematicalObject + ?Sized, :: type Observation = <T as MathematicalObject>::Observation"
         ],
         "method.as_tensor": [
           "impl Matrix :: pub fn as_tensor(&self) -> &Tensor"
@@ -5905,6 +5965,9 @@
         ],
         "method.integer_bounds": [
           "impl MatrixObservation :: pub fn integer_bounds(&self) -> Option<&IntegerBounds>"
+        ],
+        "method.into_native_values": [
+          "impl MatrixObservation :: pub fn into_native_values<R: Representation>(self) -> Result<Vec<R>>"
         ],
         "method.into_tensor": [
           "impl MatrixObservation :: pub fn into_tensor(self) -> TensorObservation"
@@ -6156,7 +6219,8 @@
           "impl InitializableObject for Tensor :: type InitialValues = Tensor"
         ],
         "associatedtype.Observation": [
-          "impl MathematicalObject for Tensor :: type Observation = TensorObservation"
+          "impl MathematicalObject for Tensor :: type Observation = TensorObservation",
+          "impl<T> ObservationTarget for Twhere T: MathematicalObject + ?Sized, :: type Observation = <T as MathematicalObject>::Observation"
         ],
         "method.axes": [
           "impl Tensor :: pub fn axes(&self) -> &[Axis]"
@@ -6280,6 +6344,9 @@
         ],
         "method.integer_bounds": [
           "impl TensorObservation :: pub fn integer_bounds(&self) -> Option<&IntegerBounds>"
+        ],
+        "method.into_native_values": [
+          "impl TensorObservation :: pub fn into_native_values<R: Representation>(self) -> Result<Vec<R>>"
         ],
         "method.native_value_at": [
           "impl TensorObservation :: pub fn native_value_at<R: Representation>( &self, indices: impl IntoIterator<Item = (impl Into<AxisSelector>, Index)>, ) -> Result<R>"
@@ -6420,7 +6487,8 @@
           "impl InitializableObject for Vector :: type InitialValues = Vector"
         ],
         "associatedtype.Observation": [
-          "impl MathematicalObject for Vector :: type Observation = VectorObservation"
+          "impl MathematicalObject for Vector :: type Observation = VectorObservation",
+          "impl<T> ObservationTarget for Twhere T: MathematicalObject + ?Sized, :: type Observation = <T as MathematicalObject>::Observation"
         ],
         "method.as_tensor": [
           "impl Vector :: pub fn as_tensor(&self) -> &Tensor"
@@ -6538,6 +6606,9 @@
         ],
         "method.integer_bounds": [
           "impl VectorObservation :: pub fn integer_bounds(&self) -> Option<&IntegerBounds>"
+        ],
+        "method.into_native_values": [
+          "impl VectorObservation :: pub fn into_native_values<R: Representation>(self) -> Result<Vec<R>>"
         ],
         "method.into_tensor": [
           "impl VectorObservation :: pub fn into_tensor(self) -> TensorObservation"

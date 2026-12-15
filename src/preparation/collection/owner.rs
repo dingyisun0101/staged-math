@@ -84,6 +84,10 @@ pub(crate) struct ResidentObjects {
     pub(in crate::preparation) values: Vec<ResidentValue>,
     /// Per-run derived provider caches; never serialized as authoritative numerical state.
     pub(in crate::preparation) kernels: Vec<std::sync::Mutex<crate::kernel::KernelRun>>,
+    /// Read-only providers retain only derived caches, independently in each run.
+    pub(in crate::preparation) observations: super::super::observation::ObservationCaches,
+    /// Descriptor scratch is reused without retaining input/result numerical owners.
+    pub(in crate::preparation) scratch: std::sync::Mutex<super::super::general::EvaluationScratch>,
 }
 impl Value for ResidentObjects {
     type Metadata = Vec<ObjectMetadata>;
@@ -142,6 +146,8 @@ pub(crate) fn prepare_collection(
         Ok(ResidentObjects {
             values,
             kernels: Vec::new(),
+            observations: Default::default(),
+            scratch: Default::default(),
         })
     });
     let compute = Definition::input(input)

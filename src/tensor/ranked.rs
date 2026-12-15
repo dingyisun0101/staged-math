@@ -328,6 +328,11 @@ macro_rules! ranked_container {
             pub fn native_values<R: crate::scalar::Representation>(&self) -> crate::Result<&[R]> {
                 self.tensor.native_values::<R>()
             }
+            /// Moves dense observed values without copying or casting. Sparse/compact
+            /// observations explicitly expand to logical order, reusing a dense cache.
+            pub fn into_native_values<R: crate::scalar::Representation>(self) -> crate::Result<Vec<R>> {
+                self.tensor.into_native_values::<R>()
+            }
             /// Counts stored values, including dense zeros and explicit sparse signed zeros.
             pub fn stored_entry_count(&self) -> usize { self.tensor.stored_entry_count() }
             /// Visits native stored entries by mathematical indices in declared argument order.

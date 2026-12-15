@@ -2,8 +2,7 @@ use super::{ExecutionContext, MathematicalObject};
 use crate::{
     Result,
     preparation::{
-        CapturedObject, CollectionBindings, PreparedCollection, ResidentObjects, observe_root,
-        prepare_collection,
+        CapturedObject, CollectionBindings, PreparedCollection, ResidentObjects, prepare_collection,
     },
 };
 use std::sync::Arc;
@@ -67,6 +66,17 @@ pub struct PreparedState {
     prepared: PreparedCollection,
 }
 impl PreparedState {
+    /// Binds a reusable read-only measurement without filling or reading values.
+    pub fn prepare_observation<T, O>(&self, observation: O) -> Result<super::PreparedObservation<T>>
+    where
+        O: TryInto<super::ObservationDefinition<T>>,
+        O::Error: Into<crate::Error>,
+    {
+        crate::preparation::prepare_observation(
+            observation.try_into().map_err(Into::into)?,
+            &self.prepared.bindings,
+        )
+    }
     /// Borrows all bindings and explicit retained output ordinals before filling.
     pub fn binding_report(&self) -> &super::BindingReport {
         &self.prepared.bindings.report
@@ -125,11 +135,15 @@ impl StateInstance {
     }
     /// Observes only the requested included object into independent host values.
     /// The original definition identifies it; this does not cast or rebind it.
-    pub fn observe<O: MathematicalObject + ?Sized>(&self, object: &O) -> Result<O::Observation> {
-        let slot = self
-            .bindings
-            .slot(object.object_key(), object.object_requirements())?;
-        object.observation_from(observe_root(&self.instance, slot)?)
+    pub fn observe<O: super::ObservationTarget + ?Sized>(
+        &self,
+        object: &O,
+    ) -> Result<O::Observation> {
+        object.convert(
+            self.instance
+                .observe_with(object.request(&self.bindings)?)
+                .map_err(crate::preparation::execution_error)?,
+        )
     }
 }
 
@@ -146,7 +160,7 @@ impl State {
 
 impl State {
     /// Observes one included mathematical object from this materialized collection.
-    pub fn observe<O: super::MathematicalObject + ?Sized>(
+    pub fn observe<O: super::ObservationTarget + ?Sized>(
         &self,
         object: &O,
     ) -> crate::Result<O::Observation> {

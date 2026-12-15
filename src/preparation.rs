@@ -6,6 +6,8 @@ pub(crate) use output::produce_sparse_canonical;
 #[cfg(any(feature = "algorithms", feature = "structures"))]
 pub(crate) use output::produce_values;
 mod allocation;
+mod observation;
+pub(crate) use observation::{ReadPlan, prepare_observation};
 #[cfg(any(feature = "algorithms", feature = "structures"))]
 mod snapshot;
 #[cfg(any(feature = "algorithms", feature = "structures"))]
@@ -42,7 +44,7 @@ mod packed;
 pub(crate) use packed::canonical::CanonicalEntries;
 #[cfg(feature = "sparse")]
 mod sparse;
-#[cfg(any(feature = "algorithms", feature = "structures"))]
+#[cfg(any(feature = "matrix-products", feature = "structures"))]
 pub(crate) use allocation::host_allocation;
 pub(crate) use constants::{CartesianComponents, ImaginaryUnit};
 #[cfg(all(feature = "tensor", feature = "cpu"))]
@@ -103,17 +105,17 @@ mod diagnostic;
 mod domain_checks;
 mod domain_resolution;
 pub(crate) use destination_unary::DestinationUnary;
-#[cfg(feature = "algorithms")]
+#[cfg(feature = "matrix-products")]
 pub(crate) use diagnostic::at_local_entry as kernel_entry_error;
 pub(crate) use domain_checks::validate_primitive_domains;
 mod element;
-#[cfg(any(feature = "algorithms", feature = "structures"))]
+#[cfg(any(feature = "matrix-products", feature = "structures"))]
 pub(crate) use element::Element as KernelElement;
 mod general;
 mod host;
 #[cfg(feature = "sparse")]
 mod indexed;
-#[cfg(any(feature = "algorithms", feature = "structures"))]
+#[cfg(any(feature = "matrix-products", feature = "structures"))]
 pub(crate) use general::failure as kernel_failure;
 pub(crate) use host::{BinaryMapping, GeneratedNative, UnaryMapping};
 #[cfg(feature = "sparse")]

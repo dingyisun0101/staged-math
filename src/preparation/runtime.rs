@@ -336,10 +336,16 @@ impl ResidentStorage {
         destination: &Self,
         metadata: &ObjectMetadata,
     ) -> staged_compute::Result<()> {
-        self.copy_with_validation(context, destination, metadata, ResultValidation::Required)
+        self.copy_with_validation(
+            context,
+            destination,
+            metadata,
+            ResultValidation::Required,
+            false,
+        )
     }
-    /// Consumes one private retained result; only checked kernel results may
-    /// replace a complete dense payload without copying numerical entries.
+    /// Consumes one private retained result. A validated, exclusively owned dense
+    /// payload can replace a complete destination without copying numerical entries.
     #[cfg(feature = "cpu")]
     pub(super) fn publish(
         self,
@@ -348,7 +354,7 @@ impl ResidentStorage {
         metadata: &ObjectMetadata,
         validation: ResultValidation,
     ) -> staged_compute::Result<()> {
-        self.copy_with_validation(context, destination, metadata, validation)
+        self.copy_with_validation(context, destination, metadata, validation, true)
     }
     /// Shared writeback implementation; the consuming entry point is the only
     /// caller that can supply the closed kernel's validation provenance.
@@ -359,6 +365,7 @@ impl ResidentStorage {
         destination: &Self,
         metadata: &ObjectMetadata,
         validation: ResultValidation,
+        consumed: bool,
     ) -> staged_compute::Result<()> {
         #[cfg(feature = "cuda")]
         if let Some(result) = super::cuda::copy_into(context, self, destination, metadata) {
@@ -370,20 +377,12 @@ impl ResidentStorage {
             destination: &ResidentStorage,
             metadata: &ObjectMetadata,
             validation: ResultValidation,
+            consumed: bool,
         ) -> staged_compute::Result<()> {
             let source_payload: &dyn std::any::Any = source.payload.as_ref();
             let destination_payload: &dyn std::any::Any = destination.payload.as_ref();
-            if matches!(validation, ResultValidation::KernelChecked)
-                && let (Some(source), Some(destination)) = (
-                    source_payload.downcast_ref::<NativeValue<R>>(),
-                    destination_payload.downcast_ref::<NativeValue<R>>(),
-                )
-                && super::publication::replace_checked(context, source, destination)?
-            {
-                return Ok(());
-            }
-            let values = source.read::<R>(context)?;
             if matches!(validation, ResultValidation::Required) {
+                let values = source.read::<R>(context)?;
                 for value in values.iter() {
                     value.validate().map_err(numerical_error)?;
                     if let Some(bounds) = metadata.integer_bounds
@@ -396,6 +395,17 @@ impl ResidentStorage {
                     }
                 }
             }
+            // Release read guards before taking either allocation's write lock.
+            if consumed
+                && let (Some(source), Some(destination)) = (
+                    source_payload.downcast_ref::<NativeValue<R>>(),
+                    destination_payload.downcast_ref::<NativeValue<R>>(),
+                )
+                && super::publication::replace_checked(context, source, destination)?
+            {
+                return Ok(());
+            }
+            let values = source.read::<R>(context)?;
             let any: &dyn std::any::Any = destination.payload.as_ref();
             if let Some(target) = any.downcast_ref::<NativeValue<R>>() {
                 if target.layout.len() != values.len() {
@@ -450,7 +460,7 @@ impl ResidentStorage {
             let snapshot = source.snapshot(context)?;
             destination.write(context, &snapshot)
         }
-        macro_rules! select{($($r:ty),*)=>{$(if metadata.representation==std::any::type_name::<$r>(){return typed::<$r>(self,context,destination,metadata,validation);})*};}
+        macro_rules! select{($($r:ty),*)=>{$(if metadata.representation==std::any::type_name::<$r>(){return typed::<$r>(self,context,destination,metadata,validation,consumed);})*};}
         select!(
             i8,
             i16,

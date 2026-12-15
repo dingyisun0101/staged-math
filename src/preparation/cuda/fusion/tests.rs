@@ -91,6 +91,42 @@ fn exclusive_chains_preserve_precision_errors_and_shared_roots() {
                     .unwrap(),
                 observed.values.native_values::<$r>().unwrap()
             );
+            // A selected region must use its compact addresses even when the
+            // complete graph begins with an unrelated, much larger branch.
+            let mut unrelated = input::fixed_width_values(vec![1 as $r])
+                .into_definition(Arc::from([]))
+                .unwrap();
+            for _ in 0..64 {
+                unrelated = unrelated.unary(Unary::Negation).unwrap();
+            }
+            let expanded = graph::bind(&[
+                CapturedObject::new(unrelated),
+                CapturedObject::new(result.clone()),
+            ])
+            .unwrap();
+            let end = expanded.report.outputs[1];
+            let metadata = expanded.general.as_ref().unwrap().1[end].clone();
+            let plan = GeneralPlan::compile(&expanded).unwrap();
+            let selection = plan.select(vec![end], &[]);
+            let before = context.report().transfers.download_bytes;
+            let selected = actual
+                .derive(metadata, move |scope, _| {
+                    scope.on_target(staged_compute::ExecutionTarget::Gpu, |scope| {
+                        Ok(selection.evaluate(&plan, scope, &[])?.pop().unwrap())
+                    })
+                })
+                .unwrap();
+            assert_eq!(context.report().transfers.download_bytes - before, 4);
+            assert_eq!(
+                selected
+                    .observe()
+                    .unwrap()
+                    .values
+                    .native_values::<$r>()
+                    .unwrap(),
+                observed.values.native_values::<$r>().unwrap()
+            );
+            drop(selected);
             drop(from_live);
             drop(middle_state);
             drop(actual);

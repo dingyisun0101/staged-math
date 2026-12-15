@@ -76,8 +76,11 @@ impl BoundKernel {
         context: &staged_compute::KernelContext<'_>,
         live: &[ResidentValue],
         run: &Mutex<KernelRun>,
+        scratch: &mut super::general::EvaluationScratch,
     ) -> staged_compute::Result<Vec<(ResidentValue, ResidentValue)>> {
-        let mut values = self.selection.evaluate(plan, context, live)?;
+        let mut values = self
+            .selection
+            .evaluate_reusing(plan, context, live, scratch)?;
         let destinations = values.split_off(self.input_count);
         let inputs = KernelInputs {
             binding: &self.binding,

@@ -426,7 +426,12 @@ pub(crate) fn prepare_retained(
             .initial
             .evaluate(&initial_program.plan, context, &[])?;
         let kernels = initial_program.initialize_kernels(context, &values)?;
-        Ok(ResidentObjects { values, kernels })
+        Ok(ResidentObjects {
+            values,
+            kernels,
+            observations: Default::default(),
+            scratch: Default::default(),
+        })
     });
     let compute = Definition::input(input)
         .with_transition(RetainedTransition(Arc::clone(&program)))
@@ -475,6 +480,12 @@ impl Transition<ResidentObjects> for RetainedTransition {
         let program = Arc::clone(&self.0);
         Ok(PreparedTransition::new(
             move |context, state: &mut ResidentObjects| {
+                let mut scratch = state.scratch.lock().map_err(|_| {
+                    failure(Error::new(
+                        ErrorKind::Execution,
+                        "retained evaluation scratch was poisoned",
+                    ))
+                })?;
                 // Preserve the established assignment-only execution path. The
                 // coupled extension adds no new allocation inside ordinary updates.
                 if program.kernels.is_empty() {
@@ -483,7 +494,12 @@ impl Transition<ResidentObjects> for RetainedTransition {
                             .assignments
                             .iter()
                             .map(|assignment| {
-                                assignment.evaluate(&program.plan, context, &state.values)
+                                assignment.evaluate(
+                                    &program.plan,
+                                    context,
+                                    &state.values,
+                                    &mut scratch,
+                                )
                             })
                             .collect::<staged_compute::Result<Vec<_>>>()?;
                         for (assignment, (destination, values)) in
@@ -493,8 +509,12 @@ impl Transition<ResidentObjects> for RetainedTransition {
                         }
                     } else {
                         for assignment in &program.assignments {
-                            let (destination, values) =
-                                assignment.evaluate(&program.plan, context, &state.values)?;
+                            let (destination, values) = assignment.evaluate(
+                                &program.plan,
+                                context,
+                                &state.values,
+                                &mut scratch,
+                            )?;
                             assignment.commit(context, &destination, values)?;
                         }
                     }
@@ -502,7 +522,7 @@ impl Transition<ResidentObjects> for RetainedTransition {
                 }
                 if program.simultaneous {
                     let frozen = (0..program.steps.len())
-                        .map(|step| program.evaluate_step(step, context, state))
+                        .map(|step| program.evaluate_step(step, context, state, &mut scratch))
                         .collect::<staged_compute::Result<Vec<_>>>()?;
                     for group in frozen {
                         for (assignment, destination, values) in group {
@@ -516,7 +536,7 @@ impl Transition<ResidentObjects> for RetainedTransition {
                 } else {
                     for step in 0..program.steps.len() {
                         for (assignment, destination, values) in
-                            program.evaluate_step(step, context, state)?
+                            program.evaluate_step(step, context, state, &mut scratch)?
                         {
                             program.assignments[assignment].commit(
                                 context,
@@ -538,8 +558,11 @@ impl Assignment {
         plan: &GeneralPlan,
         context: &KernelContext<'_>,
         live: &[ResidentValue],
+        scratch: &mut super::general::EvaluationScratch,
     ) -> staged_compute::Result<(ResidentValue, ResidentValue)> {
-        let mut outputs = self.selection.evaluate(plan, context, live)?;
+        let mut outputs = self
+            .selection
+            .evaluate_reusing(plan, context, live, scratch)?;
         let values = outputs.pop().expect("prepared assignment has a value");
         let destination = outputs
             .pop()
@@ -648,11 +671,16 @@ impl RetainedProgram {
         step: usize,
         context: &KernelContext<'_>,
         state: &ResidentObjects,
+        scratch: &mut super::general::EvaluationScratch,
     ) -> staged_compute::Result<Vec<(usize, ResidentValue, ResidentValue)>> {
         match &self.steps[step] {
             RetainedStep::Assignment(index) => {
-                let (destination, value) =
-                    self.assignments[*index].evaluate(&self.plan, context, &state.values)?;
+                let (destination, value) = self.assignments[*index].evaluate(
+                    &self.plan,
+                    context,
+                    &state.values,
+                    scratch,
+                )?;
                 Ok(vec![(*index, destination, value)])
             }
             RetainedStep::Kernel {
@@ -664,6 +692,7 @@ impl RetainedProgram {
                     context,
                     &state.values,
                     &state.kernels[*kernel],
+                    scratch,
                 )?;
                 results
                     .into_iter()

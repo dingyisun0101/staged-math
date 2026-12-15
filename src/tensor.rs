@@ -21,7 +21,7 @@ mod initialization;
 mod inner_product;
 mod intrinsic_codomain;
 mod matrix;
-#[cfg(feature = "algorithms")]
+#[cfg(feature = "matrix-products")]
 mod native_product;
 #[cfg(feature = "algorithms")]
 mod native_transpose;

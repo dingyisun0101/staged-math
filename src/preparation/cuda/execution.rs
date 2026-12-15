@@ -21,6 +21,9 @@ pub(crate) struct PreparedCudaPrimitive {
     /// Cold setup is paid once per prepared provider, never assumed away merely
     /// because the device was discovered. Completed launches establish reuse.
     warmed: std::sync::atomic::AtomicBool,
+    /// Successful CPU repetitions accumulate the foregone steady-state saving.
+    /// This is an online setup-amortization policy, not evidence of GPU warming.
+    reuse: SetupAmortization,
     serial_terms: usize,
     cpu_operations_per_second: f64,
 }
@@ -32,9 +35,39 @@ impl From<PreparedPrimitive> for PreparedCudaPrimitive {
             operations_per_output: 1,
             workspace_bytes: 0,
             warmed: std::sync::atomic::AtomicBool::new(false),
+            reuse: SetupAmortization::default(),
             serial_terms: 0,
             cpu_operations_per_second: POINTWISE_CPU_OPERATIONS_PER_SECOND,
         }
+    }
+}
+
+/// Bounded ski-rental credit lets retained providers amortize a one-time setup
+/// without a user-supplied iteration count or pretending a CPU call warmed CUDA.
+#[derive(Default)]
+struct SetupAmortization(std::sync::atomic::AtomicU64);
+impl SetupAmortization {
+    fn setup_seconds(&self, warmed: bool) -> f64 {
+        if warmed
+            || self.0.load(std::sync::atomic::Ordering::Relaxed)
+                >= (COLD_PROVIDER_SETUP_SECONDS * 1e9) as u64
+        {
+            0.0
+        } else {
+            COLD_PROVIDER_SETUP_SECONDS
+        }
+    }
+    fn record_cpu(&self, cpu_seconds: f64, gpu_steady_seconds: f64) {
+        let saving = ((cpu_seconds - gpu_steady_seconds).max(0.0) * 1e9) as u64;
+        if saving == 0 {
+            return;
+        }
+        let ceiling = (COLD_PROVIDER_SETUP_SECONDS * 1e9) as u64;
+        let _ = self.0.try_update(
+            std::sync::atomic::Ordering::Relaxed,
+            std::sync::atomic::Ordering::Relaxed,
+            |credit| Some(credit.saturating_add(saving).min(ceiling)),
+        );
     }
 }
 impl PreparedCudaPrimitive {
@@ -135,11 +168,9 @@ pub(crate) fn select(
             cpu_crossings = cpu_crossings.saturating_add(download);
         }
         let source_bytes = actual_source_bytes;
-        let cold = if gpu.warmed.load(std::sync::atomic::Ordering::Acquire) {
-            0.0
-        } else {
-            COLD_PROVIDER_SETUP_SECONDS
-        };
+        let cold = gpu
+            .reuse
+            .setup_seconds(gpu.warmed.load(std::sync::atomic::Ordering::Acquire));
         let traffic = bytes.saturating_add(source_bytes) as f64;
         let cpu_seconds = estimated_cpu_seconds(
             width,
@@ -150,6 +181,12 @@ pub(crate) fn select(
             cpu_crossings,
         );
         let dispatch_floor = cold + CHECKED_DISPATCH_SECONDS;
+        // Results stay resident until their actual consumers request a crossing.
+        // Charging a hypothetical full observation at every node duplicates that
+        // cost along a chain and ignores infrequent Workflow observation cadence.
+        let steady_gpu_seconds = CHECKED_DISPATCH_SECONDS
+            + (traffic / 100e9).max(gpu.serial_terms as f64 / 2e8)
+            + crossings as f64 / 8e9;
         // This is the same cost model's dominance proof, before allocating its
         // full placement report. Host-current operands need no restoration; a
         // GPU-bound parent or a device payload still follows the complete path.
@@ -160,7 +197,11 @@ pub(crate) fn select(
                 .iter()
                 .all(|value| value.storage.payload.device_read().is_none())
         {
-            return cpu(context, values);
+            let result = cpu(context, values);
+            if result.is_ok() {
+                gpu.reuse.record_cpu(cpu_seconds, steady_gpu_seconds);
+            }
+            return result;
         }
         if gpu
             .library
@@ -171,12 +212,10 @@ pub(crate) fn select(
         }
         let profile=ExecutionProfile::Portable(ImplementationEstimate{
             cpu:Duration::from_secs_f64(cpu_seconds),
-            // Include one complete observation conservatively when future consumers
-            // are unknown. Retained device inputs still avoid repeated uploads.
-            gpu:Duration::from_secs_f64(dispatch_floor+(traffic/100e9).max(gpu.serial_terms as f64/2e8)+crossings as f64/8e9+bytes as f64/8e9),
+            gpu:Duration::from_secs_f64(cold + steady_gpu_seconds),
             gpu_memory_bytes:bytes.saturating_mul(3).saturating_add(source_bytes.saturating_mul(2).max(crossings)).saturating_add(gpu.workspace_bytes).saturating_add(4096),
             formats:vec![format,ScalarFormat::Uint32],
-            provenance:"conservative primitive model: 50 ms first-provider setup, 75 us checked dispatch, 50 GB/s small-footprint or 20 GB/s streaming CPU traffic, 100 GB/s GPU traffic, 8 GB/s physical-owner crossings and one full result observation; completed provider reuse removes setup; ordered lanes limited to 200 million terms/s".into(),
+            provenance:"primitive model: 50 ms setup amortized by successful provider reuse or accumulated CPU rental savings; 75 us checked dispatch; 50/20 GB/s CPU traffic, 100 GB/s GPU traffic, 8 GB/s actual owner crossings; resident results incur no hypothetical per-node observation; ordered lanes limited to 200 million terms/s. Estimates are not measured costs or evidence of GPU warming".into(),
         });
         if context.target() == ExecutionTarget::Gpu
             || context.placement_for(profile).target == ExecutionTarget::Gpu
@@ -189,7 +228,11 @@ pub(crate) fn select(
             }
             result
         } else {
-            context.on_cpu(|context| cpu(context, values))
+            let result = context.on_cpu(|context| cpu(context, values));
+            if result.is_ok() {
+                gpu.reuse.record_cpu(cpu_seconds, steady_gpu_seconds);
+            }
+            result
         }
     })
 }
@@ -240,7 +283,7 @@ pub(in crate::preparation) fn host_pointwise_is_cheaper(
         1,
         POINTWISE_CPU_OPERATIONS_PER_SECOND,
         0,
-    ) <= COLD_PROVIDER_SETUP_SECONDS + CHECKED_DISPATCH_SECONDS)
+    ) <= CHECKED_DISPATCH_SECONDS)
 }
 
 /// Native real owners expose mirror authority without locking a device cache or
@@ -304,5 +347,32 @@ fn native_format(representation: &str) -> (usize, ScalarFormat) {
         r if r == std::any::type_name::<crate::scalar::ComplexValue<f32>>() => (8, Float32),
         r if r == std::any::type_name::<crate::scalar::ComplexValue<f64>>() => (16, Float64),
         _ => unreachable!("unregistered device representation"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cpu_reuse_amortizes_setup_without_claiming_device_warming() {
+        let reuse = SetupAmortization::default();
+        assert_eq!(reuse.setup_seconds(false), COLD_PROVIDER_SETUP_SECONDS);
+        // An unfavorable steady GPU cost must never earn setup credit.
+        reuse.record_cpu(0.001, 0.002);
+        assert_eq!(reuse.0.load(std::sync::atomic::Ordering::Relaxed), 0);
+        for _ in 0..4 {
+            reuse.record_cpu(0.011, 0.001);
+        }
+        assert_eq!(reuse.setup_seconds(false), COLD_PROVIDER_SETUP_SECONDS);
+        reuse.record_cpu(0.021, 0.001);
+        assert_eq!(reuse.setup_seconds(false), 0.0);
+        assert_eq!(
+            reuse.0.load(std::sync::atomic::Ordering::Relaxed),
+            50_000_000
+        );
+        let fresh = SetupAmortization::default();
+        assert_eq!(fresh.setup_seconds(true), 0.0);
+        assert_eq!(fresh.setup_seconds(false), COLD_PROVIDER_SETUP_SECONDS);
     }
 }

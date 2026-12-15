@@ -25,11 +25,98 @@ struct Region {
     kernel: PreparedPrimitive,
     metadata: ObjectMetadata,
 }
+
+/// Compact per-selection fusion addresses; original provider closures stay shared.
+pub(in crate::preparation) struct SelectedFusionPlan {
+    regions: Vec<Option<SelectedRegion>>,
+}
+struct SelectedRegion {
+    original: usize,
+    output: usize,
+    dependencies: Vec<usize>,
+    bypassed: Vec<usize>,
+}
+impl SelectedFusionPlan {
+    pub(in crate::preparation) fn is_empty(&self) -> bool {
+        self.regions.iter().all(Option::is_none)
+    }
+    pub(in crate::preparation) fn execute(
+        &self,
+        plan: &FusionPlan,
+        first: usize,
+        context: &KernelContext<'_>,
+        values: &mut [Option<ResidentValue>],
+        bypassed: &mut [bool],
+    ) -> staged_compute::Result<bool> {
+        let Some(selected) = &self.regions[first] else {
+            return Ok(false);
+        };
+        if selected
+            .bypassed
+            .iter()
+            .any(|&slot| slot != first && values[slot].is_some())
+        {
+            return Ok(false);
+        }
+        let region = plan.regions[selected.original]
+            .as_ref()
+            .expect("prepared fusion region");
+        let inputs = selected
+            .dependencies
+            .iter()
+            .map(|&slot| values[slot].as_ref().expect("live fusion input"))
+            .collect::<Vec<_>>();
+        let storage = (region.kernel)(context, &inputs)?;
+        values[selected.output] = Some(ResidentValue {
+            metadata: region.metadata.clone(),
+            storage,
+        });
+        for &slot in &selected.bypassed {
+            bypassed[slot] = true;
+        }
+        Ok(true)
+    }
+}
 /// Prepared regions never cross a retained root, shared result or external source.
 pub(in crate::preparation) struct FusionPlan {
     regions: Vec<Option<Region>>,
 }
 impl FusionPlan {
+    /// Converts global graph addresses once, outside all numerical loops.
+    pub(in crate::preparation) fn select(
+        &self,
+        active: &[usize],
+        roots: &[usize],
+        slots: &[usize],
+        count: usize,
+    ) -> SelectedFusionPlan {
+        let mut regions = (0..count).map(|_| None).collect::<Vec<_>>();
+        let mut enabled = vec![false; self.regions.len()];
+        for &node in active {
+            enabled[node] = true;
+        }
+        for &first in active {
+            let Some(region) = &self.regions[first] else {
+                continue;
+            };
+            if !(first..=region.last).all(|node| enabled[node])
+                || (first..region.last).any(|node| roots.contains(&node))
+            {
+                continue;
+            }
+            regions[slots[first]] = Some(SelectedRegion {
+                original: first,
+                output: slots[region.last],
+                dependencies: region
+                    .dependencies
+                    .iter()
+                    .map(|&node| slots[node])
+                    .collect(),
+                bypassed: (first..=region.last).map(|node| slots[node]).collect(),
+            });
+        }
+        SelectedFusionPlan { regions }
+    }
     pub(in crate::preparation) fn compile(
         instructions: &[Instruction],
         metadata: &[ObjectMetadata],

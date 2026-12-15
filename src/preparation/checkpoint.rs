@@ -120,7 +120,12 @@ impl PreparedRetained {
                 .restoration
                 .evaluate(&program.plan, context, &owners)?;
             let kernels = program.initialize_kernels(context, &values)?;
-            Ok(ResidentObjects { values, kernels })
+            Ok(ResidentObjects {
+                values,
+                kernels,
+                observations: Default::default(),
+                scratch: Default::default(),
+            })
         });
         self.compute
             .restore(source, completed_steps)

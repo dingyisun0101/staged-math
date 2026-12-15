@@ -133,6 +133,8 @@ does not materialize or alter the reusable declaration itself.
 | `view`, `view_mut`, `split_views_mut` | Establish shared/exclusive access or a metadata mapping | New borrowed capability/description, not an independent numerical copy |
 | Metadata queries | Inspect an existing descriptor or fixed binding | Borrowed metadata or small copied value |
 | `observe`, `checkpoint`, canonical encoding | Capture independent values/records without changing the owner | New observation/record |
+| `prepare_observation` | Bind a read-only calculation against one prepared state's live inputs | New reusable measurement; no execution or commitment |
+| Observation `into_native_values` | Consume the independent snapshot, with exact ABI validation | Moved dense Vec; explicit expansion for non-dense formats |
 | Prepared file/stream write `execute` | Write to its explicit external destination | Status/receipt; source object stays unchanged |
 
 Consuming builders are value transformations, not discarded setter calls. Their

@@ -184,3 +184,20 @@ The scalar consumer still has four dependencies and no execution backend.
 record the actual resolution. The resident program passed on its first execution;
 only its locked metadata audit needed an online retry for an uncached non-host
 dependency. No numerical expectation or program was changed to complete that audit.
+
+## Stack review fixes
+
+The current development source adds prepared read-only observations, consuming
+native tensor snapshots, compact reusable retained scratch, online provider setup
+amortization, independent matrix-product provider selection, and dense-by-default
+matrix actions. It pins the coordinated compute Git revision rather than claiming
+these additions are already part of registry 0.2.1. The prior registry receipts
+remain historical evidence.
+
+The [source-matched receipt](verification/stack-review-fixes.json) records 470
+consumer tests, 46 library tests, 100 doctests, strict lint and feature/layer/API
+audits. Six affected CUDA fixtures pass on the RTX 4090 with private MPS limited
+to 30% active threads and 7 GiB pinned memory; its daemon was stopped afterwards.
+The CPU/RAM checks use verified 9-CPU/8-GiB limits. Original numerical baselines
+were neither regenerated nor changed. Application integration and representative
+performance remain separate owner receipts, not implied by these checks.

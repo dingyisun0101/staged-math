@@ -26,7 +26,7 @@ pub(super) struct SparseData<R> {
 }
 impl<R> SparseData<R> {
     /// Access requires the sparse owner's read guard; commit replaces or invalidates facts.
-    #[cfg(feature = "cpu")]
+    #[cfg(all(feature = "cpu", feature = "algorithms"))]
     pub(super) fn numerical_facts(&self) -> &super::native_data::NumericalFacts {
         &self.facts
     }

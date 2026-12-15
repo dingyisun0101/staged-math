@@ -20,7 +20,7 @@ def main():
         ['cargo', 'test', '--locked', '-p', 'staged-math', '--no-default-features'],
         ['cargo', 'test', '--locked', '-p', 'staged-math-consumer', '--no-default-features', '--features', 'scalar-cpu', '--test', 'scalar_sources'],
     ]
-    for feature in ['deferred', 'tensor', 'cpu', 'sparse', 'serde', 'structures', 'algorithms', 'formulations', 'transforms', 'random-streams']:
+    for feature in ['deferred', 'tensor', 'cpu', 'sparse', 'serde', 'structures', 'matrix-products', 'cpu,matrix-products', 'algorithms', 'formulations', 'transforms', 'random-streams']:
         commands.append(['cargo', 'check', '--locked', '-p', 'staged-math', '--no-default-features', '--features', feature])
     commands += [
         ['cargo', '+1.97.0', 'check', '--locked', '-p', 'staged-math', '--features', CPU_FEATURES],

@@ -49,6 +49,15 @@ impl TensorObservation {
     pub fn native_values<R: crate::scalar::Representation>(&self) -> Result<&[R]> {
         self.values.native_values::<R>()
     }
+    /// Moves the observed logical-order values into a native owner, without casting.
+    ///
+    /// Dense snapshots move their existing allocation. Sparse and compact snapshots
+    /// explicitly expand their logical entries, reusing an already expanded cache.
+    /// The requested representation must match; a mismatch consumes the snapshot
+    /// and returns a representation error rather than converting its values.
+    pub fn into_native_values<R: crate::scalar::Representation>(self) -> Result<Vec<R>> {
+        self.values.into_values::<R>()
+    }
 }
 
 /// Independent initialized owner; it has no Clone implementation or dtype setter.

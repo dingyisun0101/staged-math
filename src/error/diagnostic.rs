@@ -55,3 +55,8 @@ impl std::error::Error for Error {}
 
 /// Result of checked construction, mathematical work or execution.
 pub type Result<T> = std::result::Result<T, Error>;
+impl From<std::convert::Infallible> for Error {
+    fn from(value: std::convert::Infallible) -> Self {
+        match value {}
+    }
+}

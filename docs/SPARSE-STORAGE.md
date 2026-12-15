@@ -58,11 +58,22 @@ explicit entry. For example, negating positive real zeros or conjugating positiv
 complex zeros may require storing every logical entry. The library preserves
 these bits and applies the memory budget; it never switches storage by density.
 
-New array results normally preserve receiver storage. Scalar reductions use a
+New array results normally preserve receiver storage. Matrix-vector actions
+default to a dense result, independently of the operator's storage; an explicit
+result storage requirement still wins. This admits sparse-operator/dense-vector
+GPU providers without requiring a storage conversion. Scalar reductions use a
 single dense value. Supplied and in-place destinations preserve their existing
 storage. `try_clone_with_storage` and `try_into_storage` explicitly create another
 owner; they preserve precision, index labels and integer lifetime bounds. A
 failed consuming conversion returns `OperationFailure` with the original owner.
+
+`observation.into_native_values::<R>()` moves a dense snapshot into an ordinary
+`Vec<R>` without another numerical allocation or copy. It checks the existing
+representation and never casts. Sparse/compact snapshots expand only because
+this explicit native-vector request needs every logical entry. For compressed
+interchange, use the canonical `encoded_object()` route instead. Workflow
+adapters can move the native vector directly into `Measurement::new`; the math
+crate itself has no Workflow dependency.
 
 Sparse entrywise arithmetic, scalar actions, reductions, products, metrics,
 mapping, selected writes and retained updates use the shared mathematical API.

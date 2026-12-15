@@ -25,6 +25,7 @@ caches. One kernel is one effect boundary, not one graph node per event.
    lifetime bounds. Select the concrete implementation here, once per preparation.
 5. `PreparedKernel::new` retains a factory. Every launch or restoration calls it
    on initialized inputs to create that run's kernel and derived workspaces.
+   Read-only prepared observations defer that factory until first observation.
 6. Include the resulting `Update` in an ordinary ordered or simultaneous
    `UpdatePlan`. Existing model startup, late initializers, observation and
    checkpoint methods continue to apply.
@@ -134,7 +135,8 @@ cells, weighted indices and reusable buffers. `KernelInputs::context` provides
 our `KernelContext` and `HostAllocation` services. Allocate the full retained
 payload through `allocate_host`, including retained capacities, and access it
 through `host`/`host_mut`. Scoped CPU jobs use the existing backend pool and must
-finish before return. Recursive mathematical execution is forbidden.
+finish before return. Under a bounded native grant, nested same-grant CPU work
+runs inline; recursive full-backend, GPU or cross-grant execution is rejected.
 
 Rebuild or validate caches against declared authoritative inputs whenever those
 can change. A particle kernel can rebuild `NativeSpatialIndex` from its current
@@ -159,7 +161,21 @@ through existing ownership. Ordinary applications never transport arrays.
 Arbitrary Rust callbacks do not become CUDA kernels. Built-in operations composed
 around them retain their normal GPU eligibility. Custom device lowering is not
 exposed by this native port and is not counted as GPU coverage. Resource admission
-and Workflow scheduling remain unchanged.
+remain compute responsibilities; Workflow retains task scheduling. A native-only
+adapter can inject one bounded context backed by its retained Workflow admission.
+
+## Read-only reductions
+
+Compose the same single-result kernel with
+`ObservationDefinition::declare(update, &result)` and call
+`prepared_state.prepare_observation(definition)`. The temporary destination
+defines result metadata and conversion, without becoming authoritative state.
+Inputs bind to the prepared state's exact live frontiers; previous input recipes
+are neither replayed nor retained by the measurement. `run.observe(&measurement)`
+evaluates on demand and returns independent ownership without publishing the
+update. Factories and derived caches belong to each run and initialize lazily.
+Multi-result kernels are rejected until an explicit result-selection contract is
+available. The mathematical validator still checks every produced value.
 
 The implementation may publish a private, already checked complete dense result
 by replacing the existing owner's buffer. The mathematical owner, representation

@@ -455,11 +455,11 @@ impl ResultWriter<&Tensor, crate::destination::CodomainDestination<NewObject, Re
 
 /// Selects a tensor-owned optional product provider outside numerical loops.
 pub(crate) fn product_provider() -> Option<crate::preparation::NativeProduct> {
-    #[cfg(feature = "algorithms")]
+    #[cfg(feature = "matrix-products")]
     {
         Some(super::native_product::matrix_contraction)
     }
-    #[cfg(not(feature = "algorithms"))]
+    #[cfg(not(feature = "matrix-products"))]
     {
         None
     }
