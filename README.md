@@ -1,9 +1,8 @@
 # staged-math
 
-This development branch includes coordinated execution and read-only observation
-changes beyond registry 0.2.1. Its compute dependency and downstream applications
-use exact Git revisions until the next coordinated release. The registry example
-below targets the released API; the repository tutorial describes this branch.
+Version 0.3 uses staged-compute 0.2.0 from crates.io. The algorithms feature
+provides matrix-free conjugate gradients. The structures feature includes a
+periodic three-dimensional cell list. See [native methods](docs/NATIVE-METHODS.md).
 
 Representation-independent mathematics with deferred initialization, explicit
 effects and reusable CPU/CUDA execution. Scalar-only native kernels remain
@@ -15,7 +14,7 @@ application's Cargo.lock:
 
 ```toml
 [dependencies]
-staged-math = { version = "0.2.1", features = ["tensor", "cpu"] }
+staged-math = { version = "0.3.0", features = ["tensor", "cpu"] }
 ```
 
 Omit features for native scalar kernels. Enable `deferred` for mathematical

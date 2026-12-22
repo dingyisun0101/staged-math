@@ -1,4 +1,5 @@
 //! Mathematical algorithms built on scalar and tensor contracts.
+pub mod iterative;
 mod linear_algebra;
 pub use linear_algebra::{
     CholeskyFactorization, FactorSummary, Factorization, FactorizationAlgorithm,

@@ -1,4 +1,5 @@
 //! Mathematical topology and geometry without physical laws or experiment policy.
+pub mod periodic;
 mod graph;
 mod lattice;
 #[cfg(feature = "serde")]

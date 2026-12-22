@@ -3843,8 +3843,9 @@ checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 
 [[package]]
 name = "staged-compute"
-version = "0.1.0"
-source = "git+https://github.com/dingyisun0101/staged-compute?rev=90f6bb99d2b7d3a433ca5fc582f73a9fc490deba#90f6bb99d2b7d3a433ca5fc582f73a9fc490deba"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "da89c311def3d3822cab9685c21aebfb2194e6d0f07c73cc5fb3e8b2772a8c5f"
 dependencies = [
  "cubecl",
  "cubecl-environment",
@@ -3855,8 +3856,9 @@ dependencies = [
 
 [[package]]
 name = "staged-cubecl-cpu"
-version = "0.1.0"
-source = "git+https://github.com/dingyisun0101/staged-compute?rev=90f6bb99d2b7d3a433ca5fc582f73a9fc490deba#90f6bb99d2b7d3a433ca5fc582f73a9fc490deba"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2ec5b093449bc0356c5ed1c57dc54c4573e8bc9938aadf36479ac16c483c53a7"
 dependencies = [
  "bytemuck",
  "crossbeam-utils",
@@ -3878,7 +3880,7 @@ dependencies = [
 
 [[package]]
 name = "staged-math"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "ahash",
  "cubecl",

@@ -1,12 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 Pin repository development to stable Rust 1.100.1 and check the retained Rust 1.97
 minimum explicitly. Dependency boundaries use the selected development compiler.
 Use fixed-size slice chunks in the norm accumulator and CUDA diagnostic decoder
 to satisfy current Clippy; chunk order, remainder handling and arithmetic are
-unchanged. Public APIs and dependency versions are unchanged.
+unchanged.
+
+Use staged-compute 0.2.0 from crates.io. Add native matrix-free conjugate gradients
+and unique periodic cell-list pairs with minimum-image displacements.
 
 ## 0.2.1
 
