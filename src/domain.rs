@@ -1,5 +1,9 @@
 //! Mathematical domains and checked host operations, independent of execution.
-use std::marker::PhantomData;
+use std::{
+    any::{TypeId, type_name},
+    fmt,
+    marker::PhantomData,
+};
 
 /// The mathematical domain fixes the default representation for a typed declaration.
 pub trait Domain: Sized + 'static {
@@ -37,6 +41,47 @@ pub struct Encoding<R>(PhantomData<R>);
 impl<R: Number> Encoding<R> {
     /// Token for a supported representation, including complex component pairs.
     pub const TYPE: Self = Self(PhantomData);
+
+    /// Key for comparing admissible first bindings within one mathematical domain.
+    /// Only the identifier loses its concrete width. No numerical value is erased.
+    pub fn key(self) -> Representation<R::Domain> {
+        Representation {
+            element: TypeId::of::<R>(),
+            name: type_name::<R>(),
+            domain: PhantomData,
+        }
+    }
+}
+
+/// Representation identity for a domain. Keys are process-local planning data.
+/// Persist the scientific configuration separately from Rust type identifiers.
+///
+/// ```compile_fail
+/// use staged_math::{F32,I32};
+/// let alternatives=[F32.key(),I32.key()];
+/// ```
+pub struct Representation<D: Domain> {
+    element: TypeId,
+    name: &'static str,
+    domain: PhantomData<fn() -> D>,
+}
+
+impl<D: Domain> Copy for Representation<D> {}
+impl<D: Domain> Clone for Representation<D> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+impl<D: Domain> PartialEq for Representation<D> {
+    fn eq(&self, other: &Self) -> bool {
+        self.element == other.element
+    }
+}
+impl<D: Domain> Eq for Representation<D> {}
+impl<D: Domain> fmt::Debug for Representation<D> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.name)
+    }
 }
 
 /// A concrete numerical representation. Undefined, overflowing, or non-finite

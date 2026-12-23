@@ -72,6 +72,10 @@ impl<D: Domain, T: Number<Domain = D>> Tensor<D, T> {
             field: Field::new(shape)?,
         })
     }
+    /// Key for offering this declaration's concrete representation to preparation.
+    pub fn representation(&self) -> crate::Representation<D> {
+        Encoding::<T>::TYPE.key()
+    }
     /// Axis order determines rank and alignment.
     pub fn axes(&self) -> &[Axis] {
         &self.axes

@@ -32,7 +32,27 @@ let step = Transition::ordered(&mut x, |mut state| {
 })?;
 ```
 
-Retain the initial definition in the program. Each run captures its own baseline. A checkpoint restores that original result. A scoped update keeps the source identity and cannot change its type. The current scalar chains use the host executor. Plan-time negotiation between multiple widths for a single untyped field remains open.
+Retain the initial definition in the program. Each run captures its own baseline. A checkpoint restores that original result. A scoped update keeps the source identity and cannot change its type. The current scalar chains use the host executor. The concrete field type fixes one width. Preparation can choose among explicitly offered specializations as described below.
+
+## Choosing a first representation
+
+The [representation example](../examples/representation.rs) declares a single generic formula for a scalar and a tensor on one site axis. The operation owner instantiates the formula at each allowed width, offers those concrete programs together and retains their typed handles. Each candidate uses one common width across the entire operation. Select before binding numerical data.
+
+```rust
+let candidates = [
+    (double.values.representation(), &double.program),
+    (single.values.representation(), &single.program),
+];
+let selected = context.prepare_alternatives(
+    Preferred(F64.key()), candidates, estimate_recurring_ps,
+)?;
+```
+
+Each `Representation<D>` key identifies one exact Rust storage type within a domain. This distinguishes signed and unsigned integers even at the same width. The keys are local to a process. No value is converted when the owner obtains one. The [compute planner](https://github.com/dingyisun0101/staged-compute/blob/db777a379025dfe6bf94e4f1c2cb418a59c24ab8/docs/CONTRACT.md#choosing-among-explicit-alternatives) checks placement and workspace constraints. It compares projected recurring costs only among eligible choices. Keep setup estimates separate from recurring work.
+
+In the example, one scalar and two three-element tensor buffers need 56 bytes at f64 and 28 bytes at f32. The preferred f64 plan wins at 56 bytes. A 28-byte grant admits only the explicitly offered f32 option. Requiring f64 instead produces an error. Bind the chosen program through its own handles. A later value error cannot change that choice or select a different plan during execution.
+
+The [precision tests](../tests/representations.rs) show why eligibility is a scientific input. Both widths represent 16,777,216 and 1 exactly. Their sum is 16,777,216 at f32 and 16,777,217 at f64. No cast is involved. The initial public interface for a single declaration whose width is unknown to Rust remains open. The current typed defaults are unchanged. General host arithmetic has no calibrated cross-width cost model.
 
 ## Tensor arithmetic
 

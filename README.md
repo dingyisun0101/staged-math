@@ -10,7 +10,7 @@ The refactor starts with the [spring-chain workload](https://github.com/dingyisu
 | `parallel` | Tiled execution through a granted compute pool |
 | `cuda` | Device arithmetic for registered paired implementations |
 
-The [tensor example](examples/tensor.rs), [scalar tests](tests/scalars.rs) and [paired integrator tests](tests/paired.rs) show both destinations. Use `NewObject` for a read-only definition and `ThisObject` within a transition to advance its receiver. Each chain ends with one `finish()`. Every conversion between mathematical domains or numerical representations must be explicit. General arithmetic runs on the host. The paired integrator additionally supports parallel and CUDA implementations.
+The [representation example](examples/representation.rs) selects among explicitly allowed widths before binding inputs. The [tensor example](examples/tensor.rs), [scalar tests](tests/scalars.rs) and [paired integrator tests](tests/paired.rs) show both destinations. Use `NewObject` for a read-only definition and `ThisObject` within a transition to advance its receiver. Each chain ends with one `finish()`. Every conversion between mathematical domains or numerical representations must be explicit. General arithmetic runs on the host. The paired integrator additionally supports parallel and CUDA implementations.
 
 See the [mathematical contract](docs/CONTRACT.md). The [previous workspace](legacy/README.md) remains available for reference and is excluded from this build. The new crate has no physics or Workflow dependency.
 
@@ -21,5 +21,6 @@ python3 tools/limited_run.py --record target/native.json -- cargo test --locked
 python3 tools/limited_run.py --record target/deferred.json -- cargo test --locked --features deferred
 python3 tools/limited_run.py --record target/tensor.json -- cargo test --locked --all-features
 python3 tools/limited_run.py --record target/alignment.json -- cargo run --locked --features tensor --example tensor
+python3 tools/limited_run.py --record target/width.json -- cargo run --locked --features tensor --example representation
 python3 tools/check_docs.py
 ```

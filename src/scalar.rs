@@ -55,6 +55,10 @@ impl<D: Domain, R: Number<Domain = D>> Scalar<D, R> {
             field: Field::new([])?,
         })
     }
+    /// Key for offering this declaration's concrete representation to preparation.
+    pub fn representation(&self) -> crate::Representation<D> {
+        Encoding::<R>::TYPE.key()
+    }
     /// Supply a value of exactly the declared representation.
     pub fn bind(&self, inputs: &mut Inputs, value: R) -> Result<()> {
         if !value.valid() {

@@ -6,7 +6,8 @@ mod domain;
 mod numerical;
 pub use conversion::{ExactFrom, IntoDomain};
 pub use domain::{
-    Complex, ComplexValue, Domain, Encoding, F32, F64, I32, I64, Integer, Number, Real, U32, U64,
+    Complex, ComplexValue, Domain, Encoding, F32, F64, I32, I64, Integer, Number, Real,
+    Representation, U32, U64,
 };
 pub use numerical::{RungeKutta4, sum_tree};
 
