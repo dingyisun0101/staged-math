@@ -7,64 +7,80 @@ use staged_math::{
     *,
 };
 
+use std::cell::Cell;
+
 struct Value<R: Number<Domain = Real>> {
     x: Scalar<Real, R>,
     original: Measurement<R>,
-    program: Program,
 }
 
-fn increment<R: Number<Domain = Real>>() -> Result<Value<R>>
+struct Increment {
+    amount: RealLiteral,
+    declarations: Cell<usize>,
+}
+
+impl Increment {
+    fn one() -> Self {
+        Self {
+            amount: real!(1),
+            declarations: Cell::new(0),
+        }
+    }
+}
+
+impl<R: Number<Domain = Real>> RealProgram<R> for Increment
 where
     RealLiteral: ScalarOperand<R>,
 {
-    let mut x = Scalar::<Real, R>::declare()?;
-    let original = (&x).result_in(NewObject).at_initialization().finish()?;
-    let step = Transition::ordered(&mut x, |mut state| {
-        (&mut state)
-            .result_in(ThisObject)
-            .scalar_addition(&real!(1))
-            .finish()
-    })?;
-    Ok(Value {
-        x,
-        program: Program::declare().retain(&original).transition(step),
-        original,
-    })
+    type Handles = Value<R>;
+
+    fn declare(&self) -> Result<(Program, Value<R>)> {
+        self.declarations.set(self.declarations.get() + 1);
+        let mut x = Scalar::<Real, R>::declare()?;
+        let original = (&x).result_in(NewObject).at_initialization().finish()?;
+        let step = Transition::ordered(&mut x, |mut state| {
+            (&mut state)
+                .result_in(ThisObject)
+                .scalar_addition(&self.amount)
+                .finish()
+        })?;
+        Ok((
+            Program::declare().retain(&original).transition(step),
+            Value { x, original },
+        ))
+    }
 }
 
 #[test]
 fn selection_admits_exact_inputs_before_any_value_is_supplied() -> Result<()> {
-    let f = increment::<f32>()?;
-    let d = increment::<f64>()?;
-    let variants = [
-        (f.x.representation(), &f.program),
-        (d.x.representation(), &d.program),
-    ];
     let ctx = ExecutionContext::declare();
-    let eligible = Real::unbound().allow_representation(F32);
-    let auto = eligible.prepare(
-        &ctx,
-        variants,
-        |key, _| if key == F32.key() { 1 } else { 2 },
-    )?;
-    let prefer_double = eligible.select_representation(Preferred(F64.key()));
-    let wide = prefer_double.prepare(&ctx, variants, |_, _| 1)?;
-    assert_eq!(auto.choice, F32.key());
-    assert_eq!(wide.choice, F64.key());
+    let declaration = Real::unbound()
+        .allow_representation(F32)
+        .declare(&Increment::one())?;
+    let auto = declaration.prepare(&ctx, |key, _| if key == F32.key() { 1 } else { 2 })?;
+    let tied = declaration.prepare(&ctx, |_, _| 1)?;
+    drop(declaration);
+    let PreparedReal::F32(narrow) = auto else {
+        panic!("lower projected cost should win")
+    };
+    let PreparedReal::F64(wide) = tied else {
+        panic!("f64 should win a tie")
+    };
+    let (f, d) = (narrow.handles(), wide.handles());
     let mut a = Inputs::new();
     let mut b = Inputs::new();
     f.x.bind(&mut a, 16_777_216.0_f32)?;
     d.x.bind(&mut b, 16_777_216.0_f64)?;
     assert!(matches!(
-        wide.plan.instantiate(&a),
+        wide.instantiate(&a),
         Err(Error::MissingBinding { .. })
     ));
     assert!(matches!(
-        auto.plan.instantiate(&b),
+        narrow.instantiate(&b),
         Err(Error::MissingBinding { .. })
     ));
-    let mut single = auto.plan.instantiate(&a)?;
-    let mut double = wide.plan.instantiate(&b)?;
+    let mut single = narrow.instantiate(a)?;
+    let mut double = wide.instantiate(b)?;
     single.execute()?;
     double.execute()?;
     assert_eq!(single.observe(&f.original)?, 16_777_216.0_f32);
@@ -77,25 +93,160 @@ fn selection_admits_exact_inputs_before_any_value_is_supplied() -> Result<()> {
         Err(Error::IncompatibleCheckpoint)
     );
     assert_eq!(double.observe(d.x.field())?, [16_777_217.0_f64]);
-    let limited = ctx.memory_limit(12);
-    let narrow = prefer_double.prepare(&limited, variants, |_, _| 1)?;
-    assert_eq!(narrow.unmet_preference, Some(F64.key()));
+    Ok(())
+}
+
+#[test]
+fn preparation_reuses_declarations_but_checkpoint_identity_belongs_to_one_plan() -> Result<()> {
+    let model = Increment::one();
+    let declaration = Real::unbound().allow_representation(F32).declare(&model)?;
+    let estimates = Cell::new(0);
+    let prepare = || {
+        declaration.prepare(&ExecutionContext::declare(), |key, _| {
+            estimates.set(estimates.get() + 1);
+            if key == F32.key() { 10 } else { 20 }
+        })
+    };
+    let PreparedReal::F32(first) = prepare()? else {
+        unreachable!()
+    };
+    let fields = first.handles();
+    let mut inputs = Inputs::new();
+    fields.x.bind(&mut inputs, 3_f32)?;
+    let mut a = first.instantiate(&inputs)?;
+    let mut b = first.instantiate(&inputs)?;
+    a.execute_steps(64)?;
+    let checkpoint = a.checkpoint()?;
+    assert_eq!(b.observe(fields.x.field())?, [3_f32]);
+    b.restore(&checkpoint)?;
+    b.execute()?;
+    assert_eq!(b.observe(fields.x.field())?, [68_f32]);
+    assert_eq!(b.observe(&fields.original)?, 3_f32);
+    assert_eq!(estimates.get(), 2);
+
+    let PreparedReal::F32(second) = prepare()? else {
+        unreachable!()
+    };
+    assert!(std::ptr::eq(fields, second.handles()));
+    let mut other = second.instantiate(&inputs)?;
     assert_eq!(
-        narrow.assessments[1].recurring_ps,
+        other.restore(&checkpoint),
+        Err(Error::IncompatibleCheckpoint)
+    );
+    assert_eq!(other.observe(fields.x.field())?, [3_f32]);
+    let separate = Real::unbound()
+        .select_representation(Required(F32.key()))
+        .declare(&Increment::one())?
+        .prepare(&ExecutionContext::declare(), |_, _| 1)?;
+    let PreparedReal::F32(separate) = separate else {
+        unreachable!()
+    };
+    assert!(matches!(
+        separate.instantiate(inputs),
+        Err(Error::MissingBinding { .. })
+    ));
+    assert_eq!(model.declarations.get(), 2);
+    assert_eq!(estimates.get(), 4);
+    Ok(())
+}
+
+#[test]
+fn only_an_admitted_width_can_replace_an_infeasible_preference() -> Result<()> {
+    let eligible = Real::unbound()
+        .allow_representation(F32)
+        .select_representation(Preferred(F64.key()));
+    let declaration = eligible.declare(&Increment::one())?;
+    let ctx = ExecutionContext::declare();
+    let full = declaration.prepare(&ctx, |key, _| if key == F32.key() { 1 } else { 2 })?;
+    assert!(matches!(full, PreparedReal::F64(_)));
+    let limited = ctx.memory_limit(12);
+    let narrow = declaration.prepare(&limited, |key, _| {
+        assert_eq!(key, F32.key());
+        1
+    })?;
+    assert!(matches!(narrow, PreparedReal::F32(_)));
+    assert_eq!(narrow.resolution().unmet_preference, Some(F64.key()));
+    assert_eq!(
+        narrow.resolution().assessments[0].recurring_ps,
         Err(Error::MemoryLimit {
             required: 24,
             limit: 12
         })
     );
     assert!(matches!(
-        prefer_double
+        eligible
             .select_representation(Required(F64.key()))
-            .prepare(&limited, variants, |_, _| 1),
+            .declare(&Increment::one())?
+            .prepare(&limited, |_, _| unreachable!()),
         Err(Error::MemoryLimit {
             required: 24,
             limit: 12
         })
     ));
+    Ok(())
+}
+
+#[test]
+fn an_inexact_literal_rejects_only_the_affected_width_before_costing() -> Result<()> {
+    let model = Increment {
+        amount: real!(16_777_217),
+        ..Increment::one()
+    };
+    let ctx = ExecutionContext::declare();
+    let preferred = Real::unbound().select_representation(Preferred(F32.key()));
+    let selected = preferred.declare(&model)?.prepare(&ctx, |key, _| {
+        assert_eq!(key, F64.key());
+        1
+    })?;
+    let error = Error::Kernel("real literal outside representation");
+    assert_eq!(selected.resolution().unmet_preference, Some(F32.key()));
+    assert_eq!(
+        selected.resolution().assessments[1].recurring_ps,
+        Err(error.clone())
+    );
+    let PreparedReal::F64(plan) = selected else {
+        unreachable!()
+    };
+    let mut inputs = Inputs::new();
+    plan.handles().x.bind(&mut inputs, 0_f64)?;
+    let mut run = plan.instantiate(inputs)?;
+    run.execute()?;
+    assert_eq!(run.observe(plan.handles().x.field())?, [16_777_217_f64]);
+    assert!(matches!(
+        preferred.select_representation(Required(F32.key())).declare(&model)?
+            .prepare(&ctx, |_, _| unreachable!()),
+        Err(e) if e == error
+    ));
+    Ok(())
+}
+
+#[test]
+fn a_failed_step_cannot_change_the_chosen_width() -> Result<()> {
+    let model = Increment {
+        amount: real!(3.0e38),
+        ..Increment::one()
+    };
+    let selected = Real::unbound()
+        .allow_representation(F32)
+        .declare(&model)?
+        .prepare(&ExecutionContext::declare(), |key, _| {
+            if key == F32.key() { 1 } else { 2 }
+        })?;
+    let PreparedReal::F32(plan) = selected else {
+        unreachable!()
+    };
+    let mut inputs = Inputs::new();
+    plan.handles().x.bind(&mut inputs, 3.0e38_f32)?;
+    let mut run = plan.instantiate(inputs)?;
+    assert!(matches!(
+        run.execute(),
+        Err(Error::Execution {
+            completed_steps: 0,
+            ..
+        })
+    ));
+    assert_eq!(run.observe(plan.handles().x.field())?, [3.0e38_f32]);
+    assert_eq!(plan.resolution().choice, F32.key());
     Ok(())
 }
 
@@ -144,74 +295,56 @@ fn planned_width_never_relaxes_exactness_of_an_explicit_conversion() -> Result<(
 }
 
 #[test]
-fn omission_and_automatic_never_cost_a_narrow_candidate() -> Result<()> {
-    let f = increment::<f32>()?;
-    let d = increment::<f64>()?;
-    let variants = [
-        (f.x.representation(), &f.program),
-        (d.x.representation(), &d.program),
-    ];
+fn omission_and_automatic_never_declare_or_cost_a_narrow_candidate() -> Result<()> {
     let context = ExecutionContext::declare();
     for binding in [
         Real::unbound(),
         Real::unbound().select_representation(Automatic),
         Real::unbound().select_representation(Preferred(F64.key())),
     ] {
-        let selected = binding.prepare(&context, variants, |key, _| {
+        let model = Increment::one();
+        let declaration = binding.declare(&model)?;
+        let selected = declaration.prepare(&context, |key, _| {
             assert_eq!(key, F64.key());
             1_000_000
         })?;
-        assert_eq!(selected.choice, F64.key());
-        assert_eq!(selected.assessments.len(), 1);
+        assert!(matches!(selected, PreparedReal::F64(_)));
+        assert_eq!(selected.resolution().assessments.len(), 1);
         assert!(!binding.admits(F32.key()));
         assert!(matches!(
-            binding.prepare(
-                &context.clone().memory_limit(12),
-                variants,
-                |_, _| unreachable!()
-            ),
+            declaration.prepare(&context.clone().memory_limit(12), |_, _| unreachable!()),
             Err(Error::MemoryLimit {
                 required: 24,
                 limit: 12
             })
         ));
-        assert!(matches!(
-            binding.prepare(&context, [variants[0]], |_, _| unreachable!()),
-            Err(Error::NoAlternative)
-        ));
+        assert_eq!(model.declarations.get(), 1);
     }
     Ok(())
 }
 
 #[test]
 fn explicit_requests_survive_automatic_and_cannot_erase_requirements() -> Result<()> {
-    let f = increment::<f32>()?;
-    let d = increment::<f64>()?;
-    let variants = [
-        (f.x.representation(), &f.program),
-        (d.x.representation(), &d.program),
-    ];
+    let model = Increment::one();
     let context = ExecutionContext::declare();
     let preferred = Real::unbound()
         .select_representation(Preferred(F32.key()))
         .select_representation(Automatic);
-    let narrow = preferred.prepare(
-        &context,
-        variants,
-        |key, _| if key == F64.key() { 1 } else { 20 },
-    )?;
-    assert_eq!(narrow.choice, F32.key());
+    let narrow = preferred
+        .declare(&model)?
+        .prepare(&context, |key, _| if key == F64.key() { 1 } else { 20 })?;
+    assert!(matches!(narrow, PreparedReal::F32(_)));
+    assert_eq!(model.declarations.get(), 2);
     let required = preferred
         .select_representation(Required(F64.key()))
         .select_representation(Automatic);
-    let wide = required.prepare(&context, variants, |_, _| 1)?;
-    assert_eq!(wide.choice, F64.key());
-    assert_eq!(wide.unmet_preference, Some(F32.key()));
+    let wide = required.declare(&model)?.prepare(&context, |_, _| 1)?;
+    assert!(matches!(wide, PreparedReal::F64(_)));
+    assert_eq!(wide.resolution().unmet_preference, Some(F32.key()));
+    assert_eq!(model.declarations.get(), 3);
     let conflicting = required.select_representation(Required(F32.key()));
-    assert!(matches!(
-        conflicting.prepare(&context, variants, |_, _| unreachable!()),
-        Err(Error::Kernel(_))
-    ));
+    assert!(matches!(conflicting.declare(&model), Err(Error::Kernel(_))));
+    assert_eq!(model.declarations.get(), 3);
     Ok(())
 }
 

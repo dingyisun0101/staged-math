@@ -48,24 +48,34 @@ An [unbound real](../src/binding.rs) admits **f64 only** by default. Omitting th
 
 Naming a width explicitly authorizes it. Every requirement remains binding, including after another selection. Conflicting required widths fail before cost evaluation. Use another binding policy for an independent set of operands.
 
-The [representation example](../examples/representation.rs) declares a single generic formula for a scalar and a tensor on one site axis. The operation owner instantiates the formula at each allowed width, offers those concrete programs together and retains their typed handles. Each candidate uses one common width across the entire operation. Select before binding numerical data.
+Write the formula once as a [`RealProgram<R>`](../src/binding/program.rs). Its `Handles` type contains the typed fields and measurements needed by the caller. Validate shared model constraints before declaration. The [representation example](../examples/representation.rs) declares a scalar and a tensor on one site axis, both using the same `R`. The library builds each permitted specialization once and keeps its handles with the corresponding program.
 
 ```rust
-let candidates = [
-    (double.values.representation(), &double.program),
-    (single.values.representation(), &single.program),
-];
-let precision = Real::unbound()
+let declaration = Real::unbound()
     .allow_representation(F32)
-    .select_representation(Preferred(F64.key()));
-let selected = precision.prepare(&context, candidates, estimate_recurring_ps)?;
+    .select_representation(Preferred(F64.key()))
+    .declare(&model)?;
+
+let selected = declaration.prepare(&context, estimate_recurring_ps)?;
+match selected {
+    PreparedReal::F32(plan) => {
+        let values: Vec<f32> = evaluate(&plan, 2.0, [1., 2., 3.])?;
+        assert_eq!(values, [7., 11., 15.]);
+    }
+    PreparedReal::F64(plan) => {
+        let values: Vec<f64> = evaluate(&plan, 2.0, [1., 2., 3.])?;
+        assert_eq!(values, [7., 11., 15.]);
+    }
+}
 ```
 
-Each `Representation<D>` key identifies one exact Rust storage type within a domain. This distinguishes signed and unsigned integers even at the same width. The keys are local to a process. No value is converted when the owner obtains one. The [compute planner](https://github.com/dingyisun0101/staged-compute/blob/db777a379025dfe6bf94e4f1c2cb418a59c24ab8/docs/CONTRACT.md#choosing-among-explicit-alternatives) checks placement and workspace constraints. It compares projected recurring costs only among eligible choices. Keep setup estimates separate from recurring work.
+Inside either branch, `plan.handles()` supplies the original declarations. Bind inputs and call `plan.instantiate(inputs)?` or `plan.instantiate(&inputs)?`. The run uses ordinary typed observations. The prepared result can outlive the declaration. Repreparing the same declaration at the same width keeps its field identities and permits reuse of bindings. A checkpoint belongs to one preparation, even if both preparations choose the same width. Callers using a fixed representation can keep their existing scalar and tensor declarations.
+
+Each `Representation<D>` key identifies one exact Rust storage type within a domain. This distinguishes signed and unsigned integers even at the same width. The keys are local to a process. No value is converted when the owner obtains one. The [compute planner](https://github.com/dingyisun0101/staged-compute/blob/f0804a724df417bf83ece947d8091a73a92556ab/docs/CONTRACT.md#choosing-among-explicit-alternatives) checks placement and workspace constraints. It compares projected recurring costs only among eligible choices. Keep setup estimates separate from recurring work. If all preferences and costs tie, f64 wins. Use `resolution()` to inspect the plan, costs and exclusions before or after matching. For example, `real!(16_777_217)` cannot bind exactly to f32. That candidate fails before costing. A preference for f32 can then fall back to f64, while a requirement for f32 returns the literal error.
 
 In the example, one scalar and two three-element tensor buffers need 56 bytes at f64 and 28 bytes at f32. The preferred f64 plan wins at 56 bytes. At 28 bytes, the default binding fails and the policy above can select the expressly admitted f32 option. Requiring f64 instead produces an error. Bind the chosen program through its own handles. A later value error cannot change that choice or select a different plan during execution.
 
-The [precision tests](../tests/representations.rs) show why eligibility is a scientific input. Both widths represent 16,777,216 and 1 exactly. Their sum is 16,777,216 at f32 and 16,777,217 at f64. No cast is involved. The current operation-owner interface keeps a separate set of typed handles for each implementation. One declaration with a runtime-selected observation type remains open. General host arithmetic has no calibrated cross-width cost model.
+The [precision tests](../tests/representations.rs) show why eligibility is a scientific input. Both widths represent 16,777,216 and 1 exactly. Their sum is 16,777,216 at f32 and 16,777,217 at f64. No cast is involved. General host arithmetic has no calibrated cross-width cost model.
 
 ## Tensor arithmetic
 

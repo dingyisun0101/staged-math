@@ -2,10 +2,11 @@
 //! the available implementations and their costs only after this filter.
 use crate::{
     Domain, Encoding, Error, F64, Number, Real, Representation, Result,
-    compute::{
-        Automatic, ExecutionContext, Plan, Preferred, Program, Required, Resolution, Selection,
-    },
+    compute::{Automatic, Preferred, Required, Selection},
 };
+
+mod program;
+pub use program::{PreparedReal, RealDeclaration, RealPlan, RealProgram};
 
 /// An unbound real representation, shared by the operands that must use the
 /// same width. An available implementation cannot grant numerical permission.
@@ -70,25 +71,6 @@ impl RealBinding {
     /// Check scientific eligibility before resource and implementation checks.
     pub fn admits(&self, key: Representation<Real>) -> bool {
         !self.conflict && self.required.is_none_or(|k| k == key) && self.admitted.contains(&key)
-    }
-
-    /// Resolve one common first binding for complete typed specializations of
-    /// the same formula. An excluded program is neither prepared nor costed.
-    pub fn prepare<'a>(
-        &self,
-        context: &ExecutionContext,
-        candidates: impl IntoIterator<Item = (Representation<Real>, &'a Program)>,
-        recurring_ps: impl Fn(Representation<Real>, &Plan) -> u128,
-    ) -> Result<Resolution<Representation<Real>>> {
-        if self.conflict {
-            return Err(Error::Kernel("conflicting required real representations"));
-        }
-        let policy = self.preferred.map_or(Automatic, Preferred);
-        context.prepare_alternatives(
-            policy,
-            candidates.into_iter().filter(|(key, _)| self.admits(*key)),
-            recurring_ps,
-        )
     }
 }
 

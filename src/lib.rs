@@ -14,7 +14,7 @@ pub use numerical::{RungeKutta4, sum_tree};
 #[cfg(feature = "deferred")]
 mod binding;
 #[cfg(feature = "deferred")]
-pub use binding::RealBinding;
+pub use binding::{PreparedReal, RealBinding, RealDeclaration, RealPlan, RealProgram};
 #[cfg(feature = "deferred")]
 mod scalar;
 #[cfg(feature = "deferred")]
