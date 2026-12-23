@@ -96,6 +96,10 @@ assert_eq!(run.observe(events.next_event())?, [12]);
 
 The host transition evaluates one typed draw per global vector index at component zero. The map must be pure. Lookup of the experiment, case, replicate and transform takes place during binding. Each transition invocation prepares the step prefix once, then computes each sample directly. A rejected step leaves the vector and event number unchanged. Reusing a sequence twice in program order consumes consecutive coordinates. Use distinct purposes for different mechanisms.
 
+Use `sample.events_for(&experiment, case, replicate)?` when a provider can implement the operation on a GPU. This resolves the sampler rule before planning. An independent stream permits automatic placement. A paired native normal requires its registered device. Binding checks the rule again so a new case cannot silently impose a stricter constraint on an already prepared plan. The plain `events()` form retains host sampling. Neither form translates arbitrary Rust callbacks into CUDA.
+
+With the CUDA feature, a provider can request `events.cuda_source(slot)`. It returns the same typed function as the bound sampler for eligible sequences. Use `events.device_seed(&mut fields)?` for the immutable integer input and register `events.next_event()` as rank-zero integer state. The compiled code contains no replicate seed. The provider must preserve the event coordinate through observation and restart.
+
 For restart, register `events.checkpoint(&mut schema, "seed", "next-event")?` alongside the vector and save the matching experiment record. The [event tests](../tests/events.rs) exercise paired and independent runs, exhaustion, rejection of a late invalid result and restoration above $2^{54}$. A required GPU plan cannot use this host transition.
 
 ## Verified migration
@@ -109,7 +113,7 @@ let migration = experiment.migration_schema(
 let saved = migration.export(&run.checkpoint()?)?;
 ```
 
-The contract records the canonical experiment, case, replicate, resolved seed and sorted active sampler names. The model owner supplies the numerical identity and is responsible for declaring the exact active set and binding the correct seed. Keep the seed in a read-only field and the next event coordinates in the accepted state. Qualification rejects a different seed, sampler, stream, active set or incompatible provider. Reordering active names has no effect. Rebuilding a destination requires a fresh [reference replay](https://github.com/dingyisun0101/staged-compute/blob/2b981852d7ee8101870cd062dd45189993c4f54d/docs/CONTRACT.md#verified-migration-between-providers).
+The contract records the canonical experiment, case, replicate, resolved seed and sorted active sampler names. The model owner supplies the numerical identity and is responsible for declaring the exact active set and binding the correct seed. Keep the seed in a read-only field and the next event coordinates in the accepted state. Qualification rejects a different seed, sampler, stream, active set or incompatible provider. Reordering active names has no effect. Rebuilding a destination requires a fresh [reference replay](https://github.com/dingyisun0101/staged-compute/blob/c49c03410ea001641b513c3960c26978e6e3a64f/docs/CONTRACT.md#verified-migration-between-providers).
 
 For bitwise continuation, native normal sampling stays on its registered transform, including for independent streams. The ordinary placement rules for independent runs remain unchanged. A host normal generated inline prevents moving that generator to CUDA. An operation using already materialized values can move separately. For deterministic continuation after random initialization use `MigrationSampling::Deterministic` and preserve the initialization record with the experiment.
 

@@ -130,3 +130,49 @@ fn late_failure_and_exhaustion_preserve_the_entire_vector_and_counter() -> Test 
     }
     Ok(())
 }
+
+#[test]
+fn resolve_transform_before_planning_and_recheck_each_binding() -> Test {
+    use staged_math::compute::Cpu;
+    for native in [NormalTransform::Host, NormalTransform::Cuda] {
+        let normal = Purpose::named("heat").standard_normal_f64(native);
+        let experiment = ExperimentRng::splitmix64_v1(
+            12,
+            [
+                Stream::independent("free", 0),
+                Stream::paired("a", 1, "common"),
+                Stream::paired("b", 1, "common"),
+            ],
+            [normal.purpose()],
+        )?;
+        let free = normal.events_for(&experiment, "free", 0)?;
+        assert_eq!(
+            free.bind(&mut Inputs::new(), &experiment, "a", 1, 0),
+            Err(Error::IncompatibleProvider)
+        );
+        let paired = normal.events_for(&experiment, "a", 1);
+        if native == NormalTransform::Cuda && !cfg!(feature = "cuda") {
+            assert!(matches!(paired, Err(Error::IncompatibleProvider)));
+            continue;
+        }
+        let mut paired = paired?;
+        paired.bind(&mut Inputs::new(), &experiment, "b", 1, 10)?;
+        let mut x = Vector::<Real>::declare(&Axis::with_length(1)?)?;
+        let op = paired.transition(&mut x, "draw", |_, draw| Ok(draw))?;
+        let host = Program::declare()
+            .transition(op)
+            .prepare(&ExecutionContext::declare().select_device(Required(Cpu)));
+        assert_eq!(host.is_ok(), native == NormalTransform::Host);
+        #[cfg(feature = "cuda")]
+        {
+            let generated = experiment.bind("free", 0, normal)?.cuda(7)?;
+            assert_eq!(free.cuda_source(7).as_deref(), Some(generated.source()));
+            assert!(normal.events()?.cuda_source(7).is_none());
+            assert_eq!(
+                paired.cuda_source(7).is_some(),
+                native == NormalTransform::Cuda
+            );
+        }
+    }
+    Ok(())
+}

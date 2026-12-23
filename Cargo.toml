@@ -16,7 +16,7 @@ parallel = ["tensor", "staged-compute/parallel"]
 cuda = ["tensor"]
 
 [dependencies]
-staged-compute = { git = "https://github.com/dingyisun0101/staged-compute", rev = "2b981852d7ee8101870cd062dd45189993c4f54d", optional = true }
+staged-compute = { git = "https://github.com/dingyisun0101/staged-compute", rev = "c49c03410ea001641b513c3960c26978e6e3a64f", optional = true }
 
 [lints.rust]
 missing_docs = "deny"

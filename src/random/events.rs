@@ -4,7 +4,7 @@
 use super::{ExperimentRng, NormalTransform, RandomEvent, Sample, SampleStep, sampling::Recipe};
 use crate::{
     Error, Number, Real, Result, Scalar, Vector,
-    compute::{CheckpointSchema, Field, Inputs, Transition},
+    compute::{CheckpointSchema, Field, Inputs, Selection, Transition},
 };
 
 /// Per-run seed and next logical event for one declared sampling purpose.
@@ -12,19 +12,39 @@ use crate::{
 /// the same vector. The host operation always uses logical component zero.
 pub struct IndexedEvents<'a, F> {
     sample: Sample<'a, F>,
+    placement: Option<Selection>,
     seed: Field<u64>,
     next: Field<u64>,
 }
 
 impl<'a, F: Copy> Sample<'a, F> {
-    /// Declare an event sequence without selecting a case or allocating a run.
+    /// Declare a host event sequence without selecting a case or allocating a run.
     /// Only the logical coordinate evolves. There is no mutable generator.
     pub fn events(self) -> Result<IndexedEvents<'a, F>> {
         Ok(IndexedEvents {
             sample: self,
+            placement: None,
             seed: Field::new([])?,
             next: Field::new([])?,
         })
+    }
+
+    /// Resolve the sampling constraint before planning. The seed and first
+    /// event are still run inputs, so eligible replicates can share a plan.
+    pub fn events_for(
+        self,
+        experiment: &ExperimentRng,
+        case: &str,
+        replicate: u64,
+    ) -> Result<IndexedEvents<'a, F>> {
+        let placement = experiment
+            .bind(case, replicate, self)
+            .map_err(|_| Error::Kernel("unregistered stream or sampler"))?
+            .placement()
+            .map_err(|_| Error::IncompatibleProvider)?;
+        let mut events = self.events()?;
+        events.placement = Some(placement);
+        Ok(events)
     }
 }
 
@@ -39,7 +59,31 @@ impl<F: Copy> IndexedEvents<'_, F> {
         }
     }
 
-    /// Check the exact sampler and host eligibility, then bind the resolved
+    /// Generate a registered sampler for an eligible device implementation.
+    /// Host sequences and paired host transforms have no CUDA offer.
+    #[cfg(feature = "cuda")]
+    pub fn cuda_source(&self, slot: u32) -> Option<String> {
+        use crate::compute::{Cpu, Required};
+        match self.placement {
+            None | Some(Required(Cpu)) => None,
+            Some(_) => {
+                let purpose = self.sample.purpose();
+                Some(super::cuda::generate(purpose.recipe?, purpose.id, slot))
+            }
+        }
+    }
+
+    /// Register the immutable seed as a typed provider input. Register
+    /// next_event separately as state with the provider's readback callback.
+    #[cfg(feature = "cuda")]
+    pub fn device_seed<B: crate::compute::DeviceBlock>(
+        &self,
+        fields: &mut crate::compute::DeviceBindings<B>,
+    ) -> Result<crate::compute::DeviceField<u64>> {
+        fields.input(&self.seed, [])
+    }
+
+    /// Check the exact sampler and placement, then bind the resolved
     /// stream seed and first event. A prepared plan can serve many replicates.
     pub fn bind(
         &self,
@@ -52,7 +96,13 @@ impl<F: Copy> IndexedEvents<'_, F> {
         let bound = experiment
             .bind(case, replicate, self.sample)
             .map_err(|_| Error::Kernel("unregistered stream or sampler"))?;
-        bound.host().map_err(|_| Error::IncompatibleProvider)?;
+        let rule = bound.placement().map_err(|_| Error::IncompatibleProvider)?;
+        let allowed = self
+            .placement
+            .unwrap_or(Selection::Required(crate::compute::Cpu));
+        if rule != Selection::Automatic && rule != allowed {
+            return Err(Error::IncompatibleProvider);
+        }
         inputs.bind_shaped(&self.next, [], [first])?;
         inputs.bind_shaped(&self.seed, [], [bound.seed])
     }
@@ -89,6 +139,9 @@ impl<F: Copy> IndexedEvents<'_, F> {
         Transition::simultaneous(
             (&mut x.0.field, &mut v.0.field, &mut self.next),
             |(mut a, mut b, mut t)| {
+                if let Some(rule) = self.placement {
+                    a.select_device(rule);
+                }
                 t.update("advance indexed event", |clock, next| {
                     next[0] = clock[0].checked_add(1).ok_or(Error::StepOverflow)?;
                     Ok(())
@@ -122,6 +175,9 @@ impl<F: Copy> IndexedEvents<'_, F> {
         let steps = self.sample.host_steps();
         let seed = &self.seed;
         Transition::simultaneous((&mut values.0.field, &mut self.next), |(mut v, mut t)| {
+            if let Some(rule) = self.placement {
+                v.select_device(rule);
+            }
             v.update_pair_with(
                 &mut t,
                 name,

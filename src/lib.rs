@@ -55,4 +55,10 @@ pub use tensor::{Axis, Matrix, MatrixView, Tensor, TensorState, Vector, VectorVi
 /// CUDA C++ implementation of binary64 RK4 and fixed-order sums. A trusted
 /// operation owner supplies the device functions for force and site energy.
 #[cfg(feature = "cuda")]
-pub const RK4_CUDA: &str = include_str!("rk4.cu");
+pub const RK4_CUDA: &str = concat!(include_str!("rk4.cu"), "\n", include_str!("sums.cu"));
+
+/// Binary64 BAOAB and the same fixed-order sums as RK4. Supply force,
+/// bath, term and a registered f64 standard normal in sampler slot zero.
+/// Launch both passes on one stream, in order, once per logical step.
+#[cfg(feature = "cuda")]
+pub const BAOAB_CUDA: &str = concat!(include_str!("baoab.cu"), "\n", include_str!("sums.cu"));

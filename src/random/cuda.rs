@@ -29,28 +29,30 @@ impl<F> BoundSample<F> {
         if self.required == Some(NormalTransform::Host) {
             return Err(RandomError::IncompatiblePlacement);
         }
-        let (output, extra, call) = match self.recipe {
-            Recipe::Word(d) => ("U64", "", format!("word({d}ULL)")),
-            Recipe::Unit32(d) => ("float", "", format!("unit_f32({d}ULL)")),
-            Recipe::Unit64(d) => ("double", "", format!("unit_f64({d}ULL)")),
-            Recipe::Index(n) => (
-                "IndexStatus",
-                ", U64& index",
-                format!("uniform_index({n}ULL, index)"),
-            ),
-            Recipe::Normal32(_) => ("float", "", String::from("standard_normal_f32()")),
-            Recipe::Normal64(_) => ("double", "", String::from("standard_normal_f64()")),
-        };
-        let purpose = self.purpose;
-        let source = format!(
-            "namespace staged_random_v1 {{\n\
+        Ok(CudaSample {
+            seed: self.seed,
+            source: generate(self.recipe, self.purpose, slot),
+        })
+    }
+}
+
+pub(super) fn generate(recipe: Recipe, purpose: u64, slot: u32) -> String {
+    let (output, extra, call) = match recipe {
+        Recipe::Word(d) => ("U64", "", format!("word({d}ULL)")),
+        Recipe::Unit32(d) => ("float", "", format!("unit_f32({d}ULL)")),
+        Recipe::Unit64(d) => ("double", "", format!("unit_f64({d}ULL)")),
+        Recipe::Index(n) => (
+            "IndexStatus",
+            ", U64& index",
+            format!("uniform_index({n}ULL, index)"),
+        ),
+        Recipe::Normal32(_) => ("float", "", String::from("standard_normal_f32()")),
+        Recipe::Normal64(_) => ("double", "", String::from("standard_normal_f64()")),
+    };
+    format!(
+        "namespace staged_random_v1 {{\n\
              __device__ __forceinline__ {output} sample_{slot}(U64 seed, U64 step, U64 item, U64 component{extra}) {{\n\
              return at(seed, step, {purpose}ULL).event(item, component).{call};\n\
              }}\n}}\n"
-        );
-        Ok(CudaSample {
-            seed: self.seed,
-            source,
-        })
-    }
+    )
 }
