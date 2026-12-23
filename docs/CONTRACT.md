@@ -187,7 +187,7 @@ python3 tools/limited_run.py --record target/sweep-replay.json -- cargo run --lo
 
 ## Randomness
 
-Use the [indexed randomness contract](RANDOM.md) for simulation inputs and stochastic steps. Keep case and replicate IDs stable across sweep order, worker placement and retries. Each stream assignment is explicit. A shared numerical representation across cases creates no shared randomness. Save the stream record alongside the precision record. Use separate disposable inputs for calibration.
+Simulation inputs and stochastic steps use [indexed randomness](RANDOM.md) exclusively. The next draw follows from the declared event coordinates. Preserve the model's accepted state and logical coordinates for continuation. Replay rejects unsupported generator identities and versions. Keep case and replicate IDs stable across sweep order, worker placement and retries. Each stream assignment is explicit. A shared numerical representation across cases creates no shared randomness. Save the stream record alongside the precision record. Use separate disposable inputs for calibration.
 
 Paired comparisons require identical final sample bits. Register a typed sampler per purpose, bind it before preparation and apply its placement rule to the operation that generates the sample. The selected provider must use the checked host sampler or CUDA function. Paired normal draws fix one native transform and numerical environment. An operation consuming already sampled values can run elsewhere. Independent streams, portable indexed samplers and standalone direct seeds retain their placement freedom.
 

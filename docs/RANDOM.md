@@ -1,6 +1,6 @@
 # Indexed randomness for experiments
 
-The default build supports standalone IndexedSplitMix64 v1. An experiment assigns each declared case and replicate a seed once. The seed and the logical event determine each sample. Kernels need no mutable global generator or worker-local stream.
+Every build uses indexed randomness. The current generator is IndexedSplitMix64 v1, available in standalone math. An experiment assigns each declared case and replicate a seed once. A stream identifies a set of addressable draws. Reading a draw has no effect on any later read. Each draw is a function of the resolved seed, step, purpose, global item, component and draw index. Each sampler fixes how it uses those words.
 
 ## Declare the relationship between cases
 
@@ -65,6 +65,12 @@ Use the derived word as the simulation seed. Changing the case label in a paired
 
 For unrestricted streams, resolve names and seeds outside the step loop. `at` prepares the shared step and purpose. `event` selects the global item and component. Use distinct purposes or components for different samplers. The uniform methods use the high 24 or 53 bits of a selected word directly at the requested width. Each standard normal uses draws zero and one at its own width. `uniform_index(upper)` returns a value below an exclusive u64 bound, or `None` for zero. Rejection consumes successive words of this event only. Counter exhaustion fails before wraparound. A change to the mapping or any sampler that changes output needs a new version.
 
+### Continuation and historical runs
+
+An experiment record describes the assignment of draws. To resume a simulation, also restore the accepted model state and its next logical coordinates. For a simple fixed-step walk this includes the next step number. A method that retains pending noise or subdivides a time interval must also preserve the data needed to resume that rule. There is no generator cursor, worker position or history of previous calls to restore. Reading an event again returns the same value within the sampling contract.
+
+The [record reader](../src/random/record.rs) rejects unsupported generator identities or versions with `RandomError::UnsupportedVersion`. This includes the six stateful methods `pcg64`, `pcg64_mcg`, `small_rng`, `chacha8`, `chacha12` and `chacha20`. Passing their seed to `IndexedRng::splitmix64_v1` would start a different sequence. For historical runs use the original library revision, lockfile, lane layout, distribution calls and numerical environment. The [legacy implementation](../legacy/src/algorithm/random/stream.rs) remains outside the active build. A mid-run restart also requires sufficient continuation information from the original method.
+
 ## CUDA provider source
 
 With the `cuda` feature, `staged_math::random::INDEXED_CUDA` contains [CUDA C++ device functions](../src/random/indexed.cu) for the same indexed mapping. For paired sampling, call `bound.cuda(slot)?` at setup. It rejects a paired host normal before compilation. Append the [generated function](../src/random/cuda.rs) returned by `source()` after `INDEXED_CUDA`, with a distinct numeric slot per sampler. For slot zero call `staged_random_v1::sample_0(seed, step, item, component)`, passing the returned `seed()` at launch. For bounded selections pass a fifth u64 output reference and check the returned status. The source fixes the purpose, width, method and parameters. A provider can compile it once and reuse the code across replicates.
@@ -82,7 +88,7 @@ python3 tools/limited_run.py --record target/random-start.json -- cargo run --lo
 python3 tools/limited_run.py --record target/random-replay.json -- cargo run --locked --example random -- replay target/random.txt
 ```
 
-[Assignment and replay tests](../tests/random.rs) cover direct seeds, pairing, independent replicates, invalid identities, rejected records, worker counts 1, 2 and 4, and reversed evaluation over 1,027 events. The [deferred checks](../tests/indexed_run.rs) verify placement rejection and preference fallback for paired host noise. An independent walk compares 64 individual updates to one batch, with repeated observations and a checkpoint restored into a different replicate's run. Two late failures at coordinate exhaustion leave the accepted field and step unchanged.
+[Assignment and replay tests](../tests/random.rs) cover direct seeds, pairing, independent replicates, invalid identities, rejected records, worker counts 1, 2 and 4, and reversed evaluation over 1,027 events. Both record formats reject all six legacy method identifiers. A paired replay starts at the maximum step, item and component, skips events and repeats reads in a different order while checking every selected value. The [deferred checks](../tests/indexed_run.rs) verify placement rejection and preference fallback for paired host noise. An independent walk compares 64 individual updates to one batch, with repeated observations and a checkpoint restored into a different replicate's run. Two late failures at coordinate exhaustion leave the accepted field and step unchanged.
 
 ### Pinned Physics in Parallel comparison
 

@@ -140,6 +140,88 @@ fn record_round_trip_checks_identity_and_mapping() -> Result<()> {
 }
 
 #[test]
+fn replay_rejects_stateful_methods_without_reinterpreting_the_seed() -> Result<()> {
+    let purpose = Purpose::named("walk");
+    let stream = Stream::independent("case", 0);
+    // Cover both the seed-only v1 format and the typed sampler v2 format.
+    for declaration in [purpose, purpose.word(0).purpose()] {
+        let original = ExperimentRng::splitmix64_v1(17, [stream], [declaration])?;
+        let text = original.record();
+        let indexed = "splitmix64_indexed\t1\tu64_decimal\n";
+        assert!(text.contains(indexed));
+        for (name, version) in [
+            ("pcg64", "rand_pcg-0.10.3"),
+            ("pcg64_mcg", "rand_pcg-0.10.3"),
+            ("small_rng", "rand-0.10.4"),
+            ("chacha8", "rand_chacha-0.10"),
+            ("chacha12", "rand_chacha-0.10"),
+            ("chacha20", "rand_chacha-0.10"),
+        ] {
+            // Reject the method even when someone leaves the indexed version in place.
+            for method_version in [version, "1"] {
+                let header = format!("{name}\t{method_version}\tu64_decimal\n");
+                let incompatible = text.replacen(indexed, &header, 1);
+                assert!(
+                    matches!(
+                        ExperimentRng::restore(&incompatible),
+                        Err(RandomError::UnsupportedVersion)
+                    ),
+                    "{name} {method_version}"
+                );
+            }
+        }
+        // Extra continuation data must never be silently skipped.
+        let cursor = text.replace("end\n", "cursor\t0\t91\nend\n");
+        assert!(matches!(
+            ExperimentRng::restore(&cursor),
+            Err(RandomError::InvalidRecord)
+        ));
+        assert_eq!(ExperimentRng::restore(&text)?.record(), text);
+    }
+    Ok(())
+}
+
+#[test]
+fn replay_can_seek_directly_to_any_event_without_a_draw_history() -> Result<()> {
+    let noise = Purpose::named("noise").standard_normal_f64(NormalTransform::Host);
+    let choice = Purpose::named("choice").uniform_index((1_u64 << 63) + 1);
+    let experiment = ExperimentRng::splitmix64_v1(
+        17,
+        [
+            Stream::paired("a", 7, "trial"),
+            Stream::paired("b", 7, "trial"),
+        ],
+        [noise.purpose(), choice.purpose()],
+    )?;
+    let saved = experiment.record();
+    let a = experiment.bind("a", 7, noise)?.host()?;
+    let pick = experiment.bind("a", 7, choice)?.host()?;
+    let mut expected = Vec::new();
+    for step in [0, 1, 17, u64::MAX] {
+        for (item, component) in [(0, 1), (42, 3), (u64::MAX, u64::MAX)] {
+            let sample = a.at(step).sample(item, component).to_bits();
+            let index = pick.at(step).sample(item, component)?;
+            expected.push((step, item, component, sample, index));
+        }
+    }
+    assert_eq!(saved, experiment.record());
+
+    // Start at the last event, skip events and revisit others. Change both
+    // purpose order and call counts, including draws that may reject words.
+    let replay = ExperimentRng::restore(&saved)?;
+    let b = replay.bind("b", 7, noise)?.host()?;
+    let other = replay.bind("b", 7, choice)?.host()?;
+    for &(step, item, component, sample, index) in expected.iter().rev().step_by(2).chain(&expected)
+    {
+        assert_eq!(other.at(step).sample(item, component)?, index);
+        assert_eq!(b.at(step).sample(item, component).to_bits(), sample);
+        assert_eq!(b.at(step).sample(item, component).to_bits(), sample);
+    }
+    assert_eq!(saved, replay.record());
+    Ok(())
+}
+
+#[test]
 fn invalid_assignments_and_purpose_aliases_never_start() {
     let one = Stream::independent("case", 0);
     assert!(matches!(
