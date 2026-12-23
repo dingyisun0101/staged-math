@@ -149,7 +149,16 @@ impl PairUpdate<'_> {
                 &mut v,
                 "RK4",
                 parameter.field(),
-                move |old, p, start, out| method.apply(old, start, out, dt, |triple| f(triple, p)),
+                crate::compute::Tile {
+                    sites: crate::numerical::SITES.try_into().unwrap(),
+                    steps: u8::try_from(crate::numerical::STEPS)
+                        .unwrap()
+                        .try_into()
+                        .unwrap(),
+                },
+                move |old, p, start, steps, out| {
+                    method.block(old, start, steps, out, dt, |triple| f(triple, p))
+                },
             )
         })
     }

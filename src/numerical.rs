@@ -1,5 +1,10 @@
 //! Fixed-order binary64 algorithms. Callers supply the equations and the input data.
 
+#[cfg(feature = "tensor")]
+pub(super) const SITES: usize = 4096;
+#[cfg(feature = "tensor")]
+pub(super) const STEPS: usize = 8;
+
 /// Classical fourth-order Runge–Kutta with a prescribed time increment.
 #[derive(Clone, Copy, Debug)]
 pub struct RungeKutta4;
@@ -61,10 +66,62 @@ impl RungeKutta4 {
         (self.advance(x[2], dt, dx), self.advance(v[2], dt, dv))
     }
 
+    /// A single RK4 step depends on sites at most two positions away.
+    /// Keep private intermediate states on the worker stack, shrinking each
+    /// side by two sites per step until the requested output tile remains.
+    #[cfg(feature = "tensor")]
+    #[inline(never)]
+    pub(crate) fn block(
+        self,
+        input: (&[f64], &[f64]),
+        start: usize,
+        steps: u8,
+        out: (&mut [f64], &mut [f64]),
+        dt: f64,
+        f: impl Fn([f64; 3]) -> f64,
+    ) -> crate::Result<()> {
+        if steps == 1 {
+            return self.apply(input, start, out, dt, &f);
+        }
+        const CAP: usize = SITES + 4 * STEPS;
+        let mut buffers = [([0.0; CAP], [0.0; CAP]); 2];
+        let [mut a, mut b] = buffers.each_mut();
+        let n = input.0.len();
+        let mut origin = 0;
+        let mut length = n;
+        for remaining in (1..usize::from(steps)).rev() {
+            let radius = 2 * remaining;
+            let left = start.saturating_sub(radius);
+            let right = (start + out.0.len() + radius).min(n);
+            let old = if remaining + 1 == usize::from(steps) {
+                input
+            } else {
+                (&a.0[..length], &a.1[..length])
+            };
+            length = right - left;
+            self.apply(
+                old,
+                left - origin,
+                (&mut b.0[..length], &mut b.1[..length]),
+                dt,
+                &f,
+            )?;
+            std::mem::swap(&mut a, &mut b);
+            origin = left;
+        }
+        self.apply(
+            (&a.0[..length], &a.1[..length]),
+            start - origin,
+            out,
+            dt,
+            &f,
+        )
+    }
+
     /// Advance both fields from immutable input windows into separate output buffers.
     /// A constant extension at each end defines the missing neighbor at every stage.
     #[cfg(feature = "tensor")]
-    #[inline(always)]
+    #[inline(never)]
     pub(crate) fn apply(
         self,
         (x, v): (&[f64], &[f64]),
@@ -97,7 +154,46 @@ impl RungeKutta4 {
             let v = &v[from..from + length + 4];
             let nx = &mut nx[lo..hi];
             let nv = &mut nv[lo..hi];
-            for j in 0..length {
+            let mut bad = 0u64;
+            // Cache the two middle stages for a tile and its immediate neighbors.
+            // Reconstruct only the two exterior triples per tile.
+            const N: usize = 128;
+            let half = dt * 0.5;
+            let mut third = [0.0; N + 2];
+            let mut fourth = [0.0; N + 2];
+            let mut dq = [0.0; N + 2];
+            let mut dv = [0.0; N + 2];
+            let full = length / N * N;
+            for base in (0..full).step_by(N) {
+                let x = &x[base..base + N + 4];
+                let v = &v[base..base + N + 4];
+                let nx = &mut nx[base..base + N];
+                let nv = &mut nv[base..base + N];
+                for j in 0..N + 2 {
+                    let a = f([x[j], x[j + 1], x[j + 2]]);
+                    let b = f([
+                        x[j] + half * v[j],
+                        x[j + 1] + half * v[j + 1],
+                        x[j + 2] + half * v[j + 2],
+                    ]);
+                    let v2 = v[j + 1] + half * a;
+                    let v3 = v[j + 1] + half * b;
+                    third[j] = x[j + 1] + half * v2;
+                    fourth[j] = x[j + 1] + dt * v3;
+                    dq[j] = v[j + 1] + 2.0 * v2 + 2.0 * v3;
+                    dv[j] = a + 2.0 * b;
+                }
+                for j in 0..N {
+                    let d = f([third[j], third[j + 1], third[j + 2]]);
+                    let e = f([fourth[j], fourth[j + 1], fourth[j + 2]]);
+                    let a = x[j + 2] + (dt / 6.0) * (dq[j + 1] + (v[j + 2] + dt * d));
+                    let b = v[j + 2] + (dt / 6.0) * (dv[j + 1] + 2.0 * d + e);
+                    nx[j] = a;
+                    nv[j] = b;
+                    bad |= u64::from(!a.is_finite()) | u64::from(!b.is_finite());
+                }
+            }
+            for j in full..length {
                 let (a, b) = self.site(
                     x[j..j + 5].try_into().unwrap(),
                     v[j..j + 5].try_into().unwrap(),
@@ -107,8 +203,9 @@ impl RungeKutta4 {
                 );
                 nx[j] = a;
                 nv[j] = b;
-                finite &= a.is_finite() & b.is_finite();
+                bad |= u64::from(!a.is_finite()) | u64::from(!b.is_finite());
             }
+            finite &= bad == 0;
         }
         if !finite {
             return Err(crate::Error::Kernel("non-finite RK4 output"));
