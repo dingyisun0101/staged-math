@@ -69,9 +69,9 @@ match selected {
 }
 ```
 
-Inside either branch, `plan.handles()` supplies the original declarations. Bind inputs and call `plan.instantiate(inputs)?` or `plan.instantiate(&inputs)?`. The run uses ordinary typed observations. The prepared result can outlive the declaration. Repreparing the same declaration at the same width keeps its field identities and permits reuse of bindings. A checkpoint belongs to one preparation, even if both preparations choose the same width. Callers using a fixed representation can keep their existing scalar and tensor declarations.
+Inside either branch, `plan.handles()` supplies the original declarations. Bind inputs and call `plan.instantiate(inputs)?` or `plan.instantiate(&inputs)?`. The run uses ordinary typed observations. The prepared result can outlive the declaration. Repreparing the same declaration at the same width keeps its field identities and permits reuse of bindings. A local checkpoint belongs to one preparation. For restart, register the same [portable schema](#portable-checkpoints) on both preparations. Matching widths alone cannot establish compatibility. Callers using a fixed representation can keep their existing scalar and tensor declarations.
 
-Each `Representation<D>` key identifies one exact Rust storage type within a domain. This distinguishes signed and unsigned integers even at the same width. The keys are local to a process. No value is converted when the owner obtains one. The [compute planner](https://github.com/dingyisun0101/staged-compute/blob/2ca340dcd10426c6116f96f73ee1b82dbba205d3/docs/CONTRACT.md#choosing-among-explicit-alternatives) checks placement and workspace constraints. It compares projected recurring costs only among eligible choices. Keep setup estimates separate from recurring work. If all preferences and costs tie, f64 wins. Use `resolution()` to inspect the plan, costs and exclusions before or after matching. For example, `real!(16_777_217)` cannot bind exactly to f32. That candidate fails before costing. A preference for f32 can then fall back to f64, while a requirement for f32 returns the literal error.
+Each `Representation<D>` key identifies one exact Rust storage type within a domain. This distinguishes signed and unsigned integers even at the same width. The keys are local to a process. No value is converted when the owner obtains one. The [compute planner](https://github.com/dingyisun0101/staged-compute/blob/eec32aa460508eb4e89ac617ba206697a40fed0d/docs/CONTRACT.md#choosing-among-explicit-alternatives) checks placement and workspace constraints. It compares projected recurring costs only among eligible choices. Keep setup estimates separate from recurring work. If all preferences and costs tie, f64 wins. Use `resolution()` to inspect the plan, costs and exclusions before or after matching. For example, `real!(16_777_217)` cannot bind exactly to f32. That candidate fails before costing. A preference for f32 can then fall back to f64, while a requirement for f32 returns the literal error.
 
 In the example, one scalar and two three-element tensor buffers need 56 bytes at f64 and 28 bytes at f32. The preferred f64 plan wins at 56 bytes. At 28 bytes, the default binding fails and the policy above can select the expressly admitted f32 option. Requiring f64 instead produces an error. Bind the chosen program through its own handles. A later value error cannot change that choice or select a different plan during execution.
 
@@ -122,7 +122,7 @@ let selected = declaration.prepare(&context, |_, _| None)?;
 
 With 24 bytes the two allowed mixed assignments fit. Each runs one warmup step and three measured steps, including observations. With 32 bytes the preferred all-f64 plan wins without trials. At 16 bytes no approved assignment fits and preparation fails before running any fixture. This small example checks the selection mechanism only.
 
-When a comparison lacks complete estimates, [compute](https://github.com/dingyisun0101/staged-compute/blob/2ca340dcd10426c6116f96f73ee1b82dbba205d3/docs/CONTRACT.md#bounded-calibration-at-setup) measures all remaining contenders on the same basis or returns an error if the comparison cannot be completed. Inspect `plan.resolution().calibration` for the setup work and `assessments` for sample sources. The same declarations and configured context can reuse readings from the last successful comparison. Use a fresh calibration configuration after an external environment change.
+When a comparison lacks complete estimates, [compute](https://github.com/dingyisun0101/staged-compute/blob/eec32aa460508eb4e89ac617ba206697a40fed0d/docs/CONTRACT.md#bounded-calibration-at-setup) measures all remaining contenders on the same basis or returns an error if the comparison cannot be completed. Inspect `plan.resolution().calibration` for the setup work and `assessments` for sample sources. The same declarations and configured context can reuse readings from the last successful comparison. Use a fresh calibration configuration after an external environment change.
 
 ### Freezing precision for an experiment
 
@@ -172,7 +172,7 @@ let record = experiment.record()?;
 // Persist the record before executing sweep.cases in the chosen schedule.
 ```
 
-The [compute planner](https://github.com/dingyisun0101/staged-compute/blob/2ca340dcd10426c6116f96f73ee1b82dbba205d3/docs/CONTRACT.md#one-choice-for-a-declared-sweep) excludes a width assignment everywhere if even one case cannot declare or prepare it. A preference applies among common feasible choices. The estimator receives the zero-based case index, width key and actual plan. Return comparable picoseconds per step, or `None` for missing projections. Cases still requiring comparison need their own representative fixtures and calibration budgets. The planner minimizes the sum of each case's recurring cost times its step count, preserving the policy's tie order. Preparation and calibration time stay outside that total.
+The [compute planner](https://github.com/dingyisun0101/staged-compute/blob/eec32aa460508eb4e89ac617ba206697a40fed0d/docs/CONTRACT.md#one-choice-for-a-declared-sweep) excludes a width assignment everywhere if even one case cannot declare or prepare it. A preference applies among common feasible choices. The estimator receives the zero-based case index, width key and actual plan. Return comparable picoseconds per step, or `None` for missing projections. Cases still requiring comparison need their own representative fixtures and calibration budgets. The planner minimizes the sum of each case's recurring cost times its step count, preserving the policy's tie order. Preparation and calibration time stay outside that total.
 
 `sweep.choice` gives the shared key. `sweep.total_ps` gives the projected total when available. Each entry in `sweep.cases` carries the corresponding model's typed handles and resolution report in input order. Expected steps only weight planning. The application controls execution. The [single-width tests](../tests/representations.rs) cover incompatible literal and memory constraints. The [combination tests](../tests/combinations.rs) reverse case order and check each plan's own arithmetic.
 
@@ -190,6 +190,20 @@ python3 tools/limited_run.py --record target/sweep-replay.json -- cargo run --lo
 Simulation inputs and stochastic steps use [indexed randomness](RANDOM.md) exclusively. The next draw follows from the declared event coordinates. Preserve the model's accepted state and logical coordinates for continuation. Replay rejects unsupported generator identities and versions. Keep case and replicate IDs stable across sweep order, worker placement and retries. Each stream assignment is explicit. A shared numerical representation across cases creates no shared randomness. Save the stream record alongside the precision record. Use separate disposable inputs for calibration.
 
 Paired comparisons require identical final sample bits. Register a typed sampler per purpose, bind it before preparation and apply its placement rule to the operation that generates the sample. The selected provider must use the checked host sampler or CUDA function. Paired normal draws fix one native transform and numerical environment. An operation consuming already sampled values can run elsewhere. Independent streams, portable indexed samplers and standalone direct seeds retain their placement freedom.
+
+## Portable checkpoints
+
+Use the [compute checkpoint interface](https://github.com/dingyisun0101/staged-compute/blob/eec32aa460508eb4e89ac617ba206697a40fed0d/docs/CONTRACT.md#portable-checkpoints) on a prepared plan. For a typed real plan, access the selected compute plan through `plan.resolution().plan`. Register each scalar or tensor through its `field()` handle. Register retained initial results separately. Use stable names for roles and preserve ordered axes, domain meaning, model parameters, sampler and environmental compatibility in the model revision. Restore the experiment's precision choice before preparing the destination. No representation conversion is allowed.
+
+The [indexed walk](../examples/checkpoint.rs) checkpoints 17 positions, the next step, a resolved seed and the initial origin. A fresh process resumes after step 19 and advances to step 64. The final archives include the completed count and all saved values. Compare them byte for byte using a fresh path.
+
+```sh
+python3 tools/limited_run.py --record target/walk-build.json -- cargo build --locked --features deferred --example checkpoint
+target/debug/examples/checkpoint reference > target/walk-reference.bin
+target/debug/examples/checkpoint save target/walk-saved.bin
+target/debug/examples/checkpoint resume target/walk-saved.bin > target/walk-resumed.bin
+cmp target/walk-reference.bin target/walk-resumed.bin
+```
 
 ## Tensor arithmetic
 
