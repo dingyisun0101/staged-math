@@ -1,17 +1,16 @@
 //! Bind one group of real operands once, before supplying numerical data.
-use super::RealBinding;
+use super::{RealBinding, RealWidths};
 use crate::{
     Encoding, Error, F32, F64, Number, Real, Representation, Result,
-    compute::{
-        Automatic, Bindings, ExecutionContext, Plan, Preferred, Program, Resolution, Run, Selection,
-    },
+    compute::{Bindings, ExecutionContext, Plan, Program, Resolution, Run, Selection},
 };
 use std::sync::Arc;
 
-/// A formula parameterized by the common representation of its real operands.
-/// Implement this once over `R`. Use the same axes, operations, and device
-/// requests at both widths. Validate shared model constraints before declaration.
-pub trait RealProgram<R: Number<Domain = Real>> {
+/// A formula parameterized by one real width or an ordered tuple of widths.
+/// Implement this once over the group types. Use the same axes, operations
+/// and device requests in every specialization. Validate shared model
+/// constraints before declaration.
+pub trait RealProgram<R: RealWidths> {
     /// The original fields and measurements the caller needs to use this program.
     type Handles;
 
@@ -41,16 +40,14 @@ impl RealBinding {
         &self,
         model: &M,
     ) -> Result<RealDeclaration<M>> {
-        if self.conflict {
-            return Err(Error::Kernel("conflicting required real representations"));
-        }
+        let policy = self.request.preference()?;
         let double = self.candidate::<f64, _>(model);
         let single = self.candidate::<f32, _>(model);
         if double.is_none() && single.is_none() {
             return Err(Error::NoAlternative);
         }
         Ok(RealDeclaration {
-            policy: self.preferred.map_or(Automatic, Preferred),
+            policy,
             double,
             single,
         })
@@ -138,9 +135,9 @@ impl<M: RealProgram<f32> + RealProgram<f64>> PreparedReal<M> {
 
 /// A prepared plan and the original handles for its chosen specialization.
 /// The selected handles outlive the declaration and can serve many runs.
-pub struct RealPlan<M: RealProgram<R>, R: Number<Domain = Real>> {
+pub struct RealPlan<M: RealProgram<R>, R: RealWidths> {
     handles: Arc<M::Handles>,
-    selection: Resolution<Representation<Real>>,
+    selection: Resolution<R::Key>,
 }
 
 impl<M: RealProgram<R>, R: Number<Domain = Real>> RealPlan<M, R> {
@@ -152,10 +149,16 @@ impl<M: RealProgram<R>, R: Number<Domain = Real>> RealPlan<M, R> {
             .as_ref()
             .and_then(|c| c.as_ref().ok())
             .ok_or(Error::NoAlternative)?;
-        Ok(Self {
-            handles: Arc::clone(&selected.handles),
+        Ok(Self::new(&selected.handles, selection))
+    }
+}
+
+impl<M: RealProgram<R>, R: RealWidths> RealPlan<M, R> {
+    pub(super) fn new(handles: &Arc<M::Handles>, selection: Resolution<R::Key>) -> Self {
+        Self {
+            handles: Arc::clone(handles),
             selection,
-        })
+        }
     }
 
     /// Access this formula's concrete inputs and observations.
@@ -169,7 +172,7 @@ impl<M: RealProgram<R>, R: Number<Domain = Real>> RealPlan<M, R> {
     }
 
     /// Inspect the prepared plan, estimates, fallbacks and excluded widths.
-    pub fn resolution(&self) -> &Resolution<Representation<Real>> {
+    pub fn resolution(&self) -> &Resolution<R::Key> {
         &self.selection
     }
 }

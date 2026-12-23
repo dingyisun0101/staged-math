@@ -1,0 +1,336 @@
+//! Precision permissions apply to complete assignments of real groups.
+#![cfg(feature = "deferred")]
+
+use staged_math::{
+    F32, F64, Number, Real, RealLiteral, RealPlan, RealProgram, RealWidths, Representation, Result,
+    ResultIn, Scalar, ScalarOperand, ThisObject,
+    compute::{
+        Automatic, Error, ExecutionContext, Inputs, Preferred, Program, Required, Transition,
+    },
+    real,
+};
+use std::cell::{Cell, RefCell};
+
+type Key = [Representation<Real>; 2];
+
+struct Pair {
+    declared: RefCell<Vec<Key>>,
+    increment: RealLiteral,
+}
+
+impl Pair {
+    fn new() -> Self {
+        Self {
+            declared: RefCell::new(Vec::new()),
+            increment: real!(1),
+        }
+    }
+}
+
+impl<A, B> RealProgram<(A, B)> for Pair
+where
+    A: Number<Domain = Real>,
+    B: Number<Domain = Real>,
+    RealLiteral: ScalarOperand<A> + ScalarOperand<B>,
+{
+    type Handles = (Scalar<Real, A>, Scalar<Real, B>);
+
+    fn declare(&self) -> Result<(Program, Self::Handles)> {
+        self.declared.borrow_mut().push(<(A, B)>::key());
+        let mut x = Scalar::<Real, A>::declare()?;
+        let mut y = Scalar::<Real, B>::declare()?;
+        let first = Transition::ordered(&mut x, |mut s| {
+            (&mut s)
+                .result_in(ThisObject)
+                .scalar_addition(&self.increment)
+                .finish()
+        })?;
+        let second = Transition::ordered(&mut y, |mut s| {
+            (&mut s)
+                .result_in(ThisObject)
+                .scalar_addition(&real!(1))
+                .finish()
+        })?;
+        Ok((
+            Program::declare().transition(first).transition(second),
+            (x, y),
+        ))
+    }
+}
+
+enum Precision {
+    Full(RealPlan<Pair, (f64, f64)>),
+    NarrowX(RealPlan<Pair, (f32, f64)>),
+    NarrowY(RealPlan<Pair, (f64, f32)>),
+    Both(RealPlan<Pair, (f32, f32)>),
+}
+
+fn permitted() -> staged_math::RealCombinations<'static, Pair, Precision, 2> {
+    Real::combinations()
+        .allow_combination(Precision::Full)
+        .allow_combination(Precision::NarrowX)
+        .allow_combination(Precision::NarrowY)
+}
+
+#[test]
+fn neither_a_low_estimate_nor_memory_pressure_can_invent_a_row() -> Result<()> {
+    let model = Pair::new();
+    let declaration = permitted()
+        .select_representation(Automatic)
+        .declare(&model)?;
+    let expected = [
+        <(f64, f64)>::key(),
+        <(f32, f64)>::key(),
+        <(f64, f32)>::key(),
+    ];
+    assert_eq!(*model.declared.borrow(), expected);
+    let costed = RefCell::new(Vec::new());
+    let ctx = ExecutionContext::declare();
+    let first = declaration.prepare(&ctx, |key, plan| {
+        costed.borrow_mut().push(key);
+        match plan.storage_bytes() {
+            32 => 5,
+            24 => 2,
+            _ => 0,
+        }
+    })?;
+    let Precision::NarrowX(first) = first else {
+        panic!("the first approved mixed row wins a tie")
+    };
+    assert_eq!(*costed.borrow(), expected);
+    assert_eq!(first.resolution().choice, [F32.key(), F64.key()]);
+    let (x, y) = first.handles();
+    let mut data = Inputs::new();
+    x.bind(&mut data, 16_777_216_f32)?;
+    y.bind(&mut data, 16_777_216_f64)?;
+    let mut run = first.instantiate(&data)?;
+    run.execute()?;
+    let a: Vec<f32> = run.observe(x.field())?;
+    let b: Vec<f64> = run.observe(y.field())?;
+    assert_eq!(f64::from(a[0]) + b[0], 33_554_433.0);
+    let checkpoint = run.checkpoint()?;
+    let mut replay = first.instantiate(&data)?;
+    replay.restore(&checkpoint)?;
+    assert_eq!(replay.observe(y.field())?, b);
+    assert_eq!(*costed.borrow(), expected);
+
+    let second = declaration.prepare(&ctx.clone().memory_limit(24), |_, _| 1)?;
+    let Precision::NarrowX(second) = second else {
+        unreachable!()
+    };
+    assert!(std::ptr::eq(first.handles(), second.handles()));
+    let mut separate = second.instantiate(&data)?;
+    assert_eq!(
+        separate.restore(&checkpoint),
+        Err(Error::IncompatibleCheckpoint)
+    );
+    assert!(matches!(
+        declaration.prepare(&ctx.memory_limit(16), |_, _| unreachable!()),
+        Err(Error::RejectedAlternatives(errors)) if errors ==
+            [32,24,24].map(|required| Error::MemoryLimit { required, limit: 16 })
+    ));
+    assert_eq!(*model.declared.borrow(), expected);
+    Ok(())
+}
+
+#[test]
+fn admitting_both_narrow_groups_together_requires_its_own_row() -> Result<()> {
+    let model = Pair::new();
+    let only = Real::combinations()
+        .allow_combination(Precision::Both)
+        .declare(&model)?;
+    let Precision::Both(plan) = only.prepare(&ExecutionContext::declare(), |_, _| 1)? else {
+        unreachable!()
+    };
+    assert_eq!(*model.declared.borrow(), [[F32.key(), F32.key()]]);
+    assert_eq!(plan.resolution().plan.storage_bytes(), 16);
+    let (x, y) = plan.handles();
+    let mut inputs = Inputs::new();
+    x.bind(&mut inputs, 16_777_216_f32)?;
+    y.bind(&mut inputs, 16_777_216_f32)?;
+    let mut run = plan.instantiate(inputs)?;
+    run.execute()?;
+    let sum = f64::from(run.observe(x.field())?[0]) + f64::from(run.observe(y.field())?[0]);
+    assert_eq!(sum, 33_554_432.0);
+    Ok(())
+}
+
+#[test]
+fn policies_filter_complete_rows_before_declaration() -> Result<()> {
+    let model = Pair::new();
+    let both = <(f32, f32)>::key();
+    let full = <(f64, f64)>::key();
+    let narrow_y = <(f64, f32)>::key();
+    assert!(matches!(
+        Real::combinations::<Pair, Precision, 2>().declare(&model),
+        Err(Error::NoAlternative)
+    ));
+    assert!(matches!(
+        permitted()
+            .allow_combination(Precision::Full)
+            .declare(&model),
+        Err(Error::DuplicateAlternative)
+    ));
+    assert!(matches!(
+        permitted()
+            .select_representation(Required(both))
+            .declare(&model),
+        Err(Error::NoAlternative)
+    ));
+    assert!(matches!(
+        permitted()
+            .select_representation(Required(narrow_y))
+            .select_representation(Required(full))
+            .declare(&model),
+        Err(Error::Kernel(_))
+    ));
+    assert!(model.declared.borrow().is_empty());
+    let ctx = ExecutionContext::declare();
+    let limited = permitted()
+        .select_representation(Required(narrow_y))
+        .select_representation(Preferred(full))
+        .select_representation(Automatic)
+        .declare(&model)?;
+    let Precision::NarrowY(plan) = limited.prepare(&ctx, |key, _| {
+        assert_eq!(key, narrow_y);
+        10
+    })?
+    else {
+        unreachable!()
+    };
+    assert_eq!(*model.declared.borrow(), [narrow_y]);
+    assert_eq!(plan.resolution().unmet_preference, Some(full));
+    assert!(matches!(
+        limited.prepare(&ctx.memory_limit(16), |_, _| unreachable!()),
+        Err(Error::MemoryLimit {
+            required: 24,
+            limit: 16
+        })
+    ));
+    Ok(())
+}
+
+#[test]
+fn preferences_cannot_authorize_an_omitted_combination() -> Result<()> {
+    let model = Pair::new();
+    let ctx = ExecutionContext::declare();
+    let both = <(f32, f32)>::key();
+    let full = <(f64, f64)>::key();
+    let narrow_y = <(f64, f32)>::key();
+    let omitted = permitted()
+        .select_representation(Preferred(both))
+        .declare(&model)?;
+    let Precision::Full(plan) = omitted.prepare(&ctx, |_, _| 1)? else {
+        unreachable!()
+    };
+    assert_eq!(plan.resolution().unmet_preference, Some(both));
+    assert!(!model.declared.borrow().contains(&both));
+    let prefer = permitted()
+        .select_representation(Preferred(full))
+        .select_representation(Automatic)
+        .declare(&model)?;
+    let estimate = |key, _: &staged_math::compute::Plan| if key == narrow_y { 1 } else { 2 };
+    assert!(matches!(
+        prefer.prepare(&ctx, estimate)?,
+        Precision::Full(_)
+    ));
+    let Precision::NarrowY(fallback) = prefer.prepare(&ctx.memory_limit(24), estimate)? else {
+        unreachable!()
+    };
+    assert_eq!(fallback.resolution().unmet_preference, Some(full));
+    assert_eq!(
+        fallback.resolution().assessments[0].recurring_ps,
+        Err(Error::MemoryLimit {
+            required: 32,
+            limit: 24
+        })
+    );
+    Ok(())
+}
+
+#[test]
+fn a_failed_declaration_affects_only_its_own_assignment() -> Result<()> {
+    let model = Pair {
+        increment: real!(16_777_217),
+        ..Pair::new()
+    };
+    let requested = <(f32, f64)>::key();
+    let ctx = ExecutionContext::declare();
+    let prefer = permitted()
+        .select_representation(Preferred(requested))
+        .declare(&model)?;
+    let costs = Cell::new(0);
+    let Precision::Full(plan) = prefer.prepare(&ctx, |key, _| {
+        assert_eq!(key[0], F64.key());
+        costs.set(costs.get() + 1);
+        1
+    })?
+    else {
+        unreachable!()
+    };
+    assert_eq!(costs.get(), 2);
+    let failure = Error::Kernel("real literal outside representation");
+    assert_eq!(
+        plan.resolution().assessments[1].recurring_ps,
+        Err(failure.clone())
+    );
+    assert_eq!(plan.resolution().unmet_preference, Some(requested));
+    let required = permitted()
+        .select_representation(Required(requested))
+        .declare(&model)?;
+    assert!(matches!(required.prepare(&ctx, |_, _| unreachable!()), Err(e) if e == failure));
+    Ok(())
+}
+
+#[test]
+fn a_model_can_support_only_the_explicitly_allowed_specialization() -> Result<()> {
+    // No other combination has an implementation. The field order matters
+    // because all three assignments with one f32 use the same number of bytes.
+    struct Three;
+    type Widths = (f64, f32, f64);
+    impl RealProgram<Widths> for Three {
+        type Handles = (Scalar<Real>, Scalar<Real, f32>, Scalar<Real>);
+
+        fn declare(&self) -> Result<(Program, Self::Handles)> {
+            let mut x = Scalar::<Real>::declare()?;
+            let mut y = Scalar::<Real, f32>::declare()?;
+            let mut z = Scalar::<Real>::declare()?;
+            let step =
+                Transition::simultaneous((&mut x, &mut y, &mut z), |(mut a, mut b, mut c)| {
+                    (&mut a)
+                        .result_in(ThisObject)
+                        .scalar_addition(&real!(1))
+                        .finish()?;
+                    (&mut b)
+                        .result_in(ThisObject)
+                        .scalar_addition(&real!(2))
+                        .finish()?;
+                    (&mut c)
+                        .result_in(ThisObject)
+                        .scalar_addition(&real!(3))
+                        .finish()
+                })?;
+            Ok((Program::declare().transition(step), (x, y, z)))
+        }
+    }
+
+    struct Selected(RealPlan<Three, Widths>);
+    let Selected(plan) = Real::combinations()
+        .allow_combination(Selected)
+        .declare(&Three)?
+        .prepare(&ExecutionContext::declare(), |key, _| {
+            assert_eq!(key, [F64.key(), F32.key(), F64.key()]);
+            10
+        })?;
+    let (x, y, z) = plan.handles();
+    let mut data = Inputs::new();
+    x.bind(&mut data, 1_f64)?;
+    y.bind(&mut data, 2_f32)?;
+    z.bind(&mut data, 3_f64)?;
+    let mut run = plan.instantiate(data)?;
+    run.execute()?;
+    assert_eq!(run.observe(x.field())?, [2_f64]);
+    assert_eq!(run.observe(y.field())?, [4_f32]);
+    assert_eq!(run.observe(z.field())?, [6_f64]);
+    Ok(())
+}

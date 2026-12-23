@@ -33,3 +33,7 @@ required-features = ["tensor"]
 [[example]]
 name = "representation"
 required-features = ["tensor"]
+
+[[example]]
+name = "combinations"
+required-features = ["deferred"]

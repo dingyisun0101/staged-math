@@ -36,7 +36,7 @@ Retain the initial definition in the program. Each run captures its own baseline
 
 ## Choosing a first representation
 
-An [unbound real](../src/binding.rs) admits **f64 only** by default. Omitting the selection and passing `Automatic` have identical effects. A faster implementation, available device or smaller memory grant cannot extend the eligible set. If only f32 would fit, preparation fails with the f64 storage requirement.
+An [unbound real](../src/binding/policy.rs) admits **f64 only** by default. Omitting the selection and passing `Automatic` have identical effects. A faster implementation, available device or smaller memory grant cannot extend the eligible set. If only f32 would fit, preparation fails with the f64 storage requirement.
 
 | Declaration on `Real::unbound()` | Widths admitted for preparation |
 | --- | --- |
@@ -46,7 +46,7 @@ An [unbound real](../src/binding.rs) admits **f64 only** by default. Omitting th
 | `.select_representation(Required(F32.key()))` | f32 only |
 | `.select_representation(Preferred(F64.key()))` | f64 only unless f32 is also explicitly allowed |
 
-Naming a width explicitly authorizes it. Every requirement remains binding, including after another selection. Conflicting required widths fail before cost evaluation. Use another binding policy for an independent set of operands.
+Naming a width explicitly authorizes it. Every requirement remains binding, including after another selection. Conflicting required widths fail before cost evaluation. Use separate policies for independent preparations. For groups sharing one plan, declare complete combinations.
 
 Write the formula once as a [`RealProgram<R>`](../src/binding/program.rs). Its `Handles` type contains the typed fields and measurements needed by the caller. Validate shared model constraints before declaration. The [representation example](../examples/representation.rs) declares a scalar and a tensor on one site axis, both using the same `R`. The library builds each permitted specialization once and keeps its handles with the corresponding program.
 
@@ -76,6 +76,37 @@ Each `Representation<D>` key identifies one exact Rust storage type within a dom
 In the example, one scalar and two three-element tensor buffers need 56 bytes at f64 and 28 bytes at f32. The preferred f64 plan wins at 56 bytes. At 28 bytes, the default binding fails and the policy above can select the expressly admitted f32 option. Requiring f64 instead produces an error. Bind the chosen program through its own handles. A later value error cannot change that choice or select a different plan during execution.
 
 The [precision tests](../tests/representations.rs) show why eligibility is a scientific input. Both widths represent 16,777,216 and 1 exactly. Their sum is 16,777,216 at f32 and 16,777,217 at f64. No cast is involved. General host arithmetic has no calibrated cross-width cost model.
+
+## Combining independent real groups
+
+An error budget can permit either field to use f32 individually while ruling out f32 for both. When a plan has several groups, list **complete assignments** with [`Real::combinations()`](../src/binding/combinations.rs). It starts empty. List the all-f64 case too if it is acceptable. The library never constructs a combination by taking entries from different assignments.
+
+Implement `RealProgram<(A, B)>` once for the formula. Each tuple position refers to the same group in every variant. Several operands that share one width can belong to a single group. The [combination example](../examples/combinations.rs) uses one group for each of two independently updated scalars.
+
+```rust
+enum Precision {
+    Full(RealPlan<Pair, (f64, f64)>),
+    NarrowX(RealPlan<Pair, (f32, f64)>),
+    NarrowY(RealPlan<Pair, (f64, f32)>),
+}
+
+let declaration = Real::combinations()
+    .allow_combination(Precision::Full)
+    .allow_combination(Precision::NarrowX)
+    .allow_combination(Precision::NarrowY)
+    .select_representation(Preferred([F64.key(), F64.key()]))
+    .declare(&Pair)?;
+
+let selected = declaration.prepare(&context, estimate_recurring_ps)?;
+```
+
+Match `selected` once. Each variant supplies a `RealPlan` with the original typed handles, ordinary input binding and a `resolution()` report. The [tuple types](../src/binding/widths.rs) supply the ordered keys for selection and reporting. The API supports 2 through 12 groups. Rust checks the group count, real domains and branch input types. The model author is responsible for implementing the same computation and group ordering across variants.
+
+- `Required` filters the list before any declarations. A missing required combination or an empty list returns `NoAlternative`. Duplicates and conflicting requirements also fail before any declarations.
+- `Preferred` honors an available listed combination. A missing or infeasible preference appears in the report. Neither policy can authorize another combination.
+- Omission and `Automatic` preserve earlier restrictions. Compute compares eligible complete plans under one grant, using recurring cost and then list order to break a tie. Shared setup work and dispatch to the selected variant happen outside the numerical loop.
+
+The [tests](../tests/combinations.rs) start both fields at 16,777,216 and add one to each. After explicit widening of any f32 observations, the all-f64 sum is 33,554,434. Either mixed assignment loses one unit. With only 16 bytes, both fields would have to use f32, losing two units. The policy above fails under that grant. The application decides acceptable combinations before declaration. No numerical error bound is inferred from the inputs.
 
 ## Tensor arithmetic
 

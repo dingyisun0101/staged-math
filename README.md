@@ -10,7 +10,9 @@ The refactor starts with the [spring-chain workload](https://github.com/dingyisu
 | `parallel` | Tiled execution through a granted compute pool |
 | `cuda` | Device arithmetic for registered paired implementations |
 
-An unbound `Real` uses f64 unless another width is explicitly allowed. For a formula with multiple permitted widths, declare it once and match on `PreparedReal` after preparation. The [representation example](examples/representation.rs) binds and observes concrete types in each branch and checks that a tight memory grant cannot weaken the default. The [tensor example](examples/tensor.rs), [scalar tests](tests/scalars.rs) and [paired integrator tests](tests/paired.rs) show both destinations. Use `NewObject` for a read-only definition and `ThisObject` within a transition to advance its receiver. Each chain ends with one `finish()`. Every conversion between mathematical domains or numerical representations must be explicit. General arithmetic runs on the host. The paired integrator additionally supports parallel and CUDA implementations.
+An unbound `Real` uses f64 unless another width is explicitly allowed. For a formula with multiple permitted widths, declare it once and match on `PreparedReal` after preparation. The [representation example](examples/representation.rs) binds and observes concrete types in each branch and checks that a tight memory grant cannot weaken the default. For multiple groups in one plan, [list complete precision combinations](examples/combinations.rs). A preference, memory limit or projected speedup cannot authorize an unlisted combination.
+
+The [tensor example](examples/tensor.rs), [scalar tests](tests/scalars.rs) and [paired integrator tests](tests/paired.rs) show both destinations. Use `NewObject` for a read-only definition and `ThisObject` within a transition to advance its receiver. Each chain ends with one `finish()`. Every conversion between mathematical domains or numerical representations must be explicit. General arithmetic runs on the host. The paired integrator additionally supports parallel and CUDA implementations.
 
 See the [mathematical contract](docs/CONTRACT.md). The [previous workspace](legacy/README.md) remains available for reference and is excluded from this build. The new crate has no physics or Workflow dependency.
 
@@ -22,5 +24,6 @@ python3 tools/limited_run.py --record target/deferred.json -- cargo test --locke
 python3 tools/limited_run.py --record target/tensor.json -- cargo test --locked --all-features
 python3 tools/limited_run.py --record target/alignment.json -- cargo run --locked --features tensor --example tensor
 python3 tools/limited_run.py --record target/width.json -- cargo run --locked --features tensor --example representation
+python3 tools/limited_run.py --record target/combinations.json -- cargo run --locked --features deferred --example combinations
 python3 tools/check_docs.py
 ```

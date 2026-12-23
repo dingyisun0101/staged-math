@@ -1,0 +1,138 @@
+//! A finite list of authorized complete real representations. Entry builders
+//! and result constructors run only during declaration and preparation.
+use super::{RealPlan, RealProgram, RealWidths, policy::Request};
+use crate::{
+    Error, Real, Representation, Result,
+    compute::{ExecutionContext, Plan, Program, Resolution, Selection},
+};
+use std::sync::Arc;
+
+type Key<const N: usize> = [Representation<Real>; N];
+type Build<'a, M, P, const N: usize> =
+    Box<dyn Fn(&M) -> Result<Candidate<'a, P, N>> + Send + Sync + 'a>;
+
+/// Only the preparation boundary erases the type of the result constructor.
+/// Its captured handles remain typed and shared across preparations.
+struct Candidate<'a, P, const N: usize> {
+    program: Program,
+    selected: Box<dyn Fn(Resolution<Key<N>>) -> P + Send + Sync + 'a>,
+}
+
+/// A complete permission list for a model `M` and a caller-defined result enum
+/// `P`. Each of the `N` positions denotes the same operand group in every row.
+#[must_use]
+pub struct RealCombinations<'a, M, P, const N: usize> {
+    request: Request<Key<N>>,
+    rows: Vec<(Key<N>, Build<'a, M, P, N>)>,
+}
+
+impl Real {
+    /// Start with no permissions. Add one result variant per scientifically
+    /// acceptable assignment, including the all-f64 assignment if permitted.
+    pub fn combinations<'a, M, P, const N: usize>() -> RealCombinations<'a, M, P, N> {
+        RealCombinations {
+            request: Request::new(),
+            rows: Vec::new(),
+        }
+    }
+}
+
+impl<'a, M: 'a, P: 'a, const N: usize> RealCombinations<'a, M, P, N> {
+    /// Authorize exactly the tuple of real widths in a result variant's
+    /// [RealPlan]. No other combination follows from the individual entries.
+    /// Preserve this order when recurring estimates tie.
+    ///
+    /// The compiler checks the number of groups in every assignment.
+    ///
+    /// ```compile_fail
+    /// use staged_math::{Real, RealPlan, RealProgram, Result, compute::Program};
+    /// struct Model;
+    /// impl<R: staged_math::RealWidths> RealProgram<R> for Model {
+    ///     type Handles = ();
+    ///     fn declare(&self) -> Result<(Program, ())> { Ok((Program::declare(), ())) }
+    /// }
+    /// enum Precision {
+    ///     Two(RealPlan<Model, (f64, f32)>),
+    ///     Three(RealPlan<Model, (f64, f32, f32)>),
+    /// }
+    /// let _ = Real::combinations()
+    ///     .allow_combination(Precision::Two)
+    ///     .allow_combination(Precision::Three);
+    /// ```
+    pub fn allow_combination<R>(mut self, variant: fn(RealPlan<M, R>) -> P) -> Self
+    where
+        R: RealWidths<Key = Key<N>> + 'a,
+        M: RealProgram<R>,
+        M::Handles: Send + Sync + 'a,
+    {
+        let build = move |model: &M| {
+            let (program, handles) = model.declare()?;
+            let handles = Arc::new(handles);
+            Ok(Candidate {
+                program,
+                selected: Box::new(move |selection| variant(RealPlan::new(&handles, selection))),
+            })
+        };
+        self.rows.push((R::key(), Box::new(build)));
+        self
+    }
+
+    /// Apply a policy to whole rows. A preference for an omitted row is
+    /// reported as unmet. A requirement for an omitted row fails declaration.
+    pub fn select_representation(mut self, policy: Selection<Key<N>>) -> Self {
+        self.request.add(policy);
+        self
+    }
+
+    /// Reject duplicate rows and conflicting requirements before building
+    /// any candidate. Declare each eligible tuple exactly once.
+    pub fn declare(&self, model: &M) -> Result<CombinationDeclaration<'a, P, N>> {
+        let policy = self.request.preference()?;
+        for (i, (key, _)) in self.rows.iter().enumerate() {
+            if self.rows[..i].iter().any(|(other, _)| key == other) {
+                return Err(Error::DuplicateAlternative);
+            }
+        }
+        let rows: Vec<_> = self
+            .rows
+            .iter()
+            .filter(|(key, _)| self.request.permits(*key))
+            .map(|(key, build)| (*key, build(model)))
+            .collect();
+        if rows.is_empty() {
+            return Err(Error::NoAlternative);
+        }
+        Ok(CombinationDeclaration { policy, rows })
+    }
+}
+
+/// Reusable declarations of a finite set of explicitly authorized assignments.
+pub struct CombinationDeclaration<'a, P, const N: usize> {
+    policy: Selection<Key<N>>,
+    rows: Vec<(Key<N>, Result<Candidate<'a, P, N>>)>,
+}
+
+impl<P, const N: usize> CombinationDeclaration<'_, P, N> {
+    /// Compare whole plans under one resource grant. Match the returned enum
+    /// once to bind, execute and observe through the selected typed handles.
+    pub fn prepare(
+        &self,
+        context: &ExecutionContext,
+        recurring_ps: impl Fn(Key<N>, &Plan) -> u128,
+    ) -> Result<P> {
+        let choices = self.rows.iter().map(|(key, result)| {
+            (
+                *key,
+                result.as_ref().map(|c| &c.program).map_err(Clone::clone),
+            )
+        });
+        let selection = context.try_prepare_alternatives(self.policy, choices, recurring_ps)?;
+        let winner = self
+            .rows
+            .iter()
+            .find(|(key, _)| *key == selection.choice)
+            .and_then(|(_, c)| c.as_ref().ok())
+            .ok_or(Error::NoAlternative)?;
+        Ok((winner.selected)(selection))
+    }
+}
