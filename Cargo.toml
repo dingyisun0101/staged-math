@@ -12,9 +12,11 @@ publish = false
 default = []
 deferred = ["dep:staged-compute"]
 tensor = ["deferred"]
+parallel = ["tensor", "staged-compute/parallel"]
+cuda = ["tensor"]
 
 [dependencies]
-staged-compute = { git = "https://github.com/dingyisun0101/staged-compute", rev = "e3b0be26b6d0375f9cf4ab8f80b196b8d83853a9", optional = true }
+staged-compute = { git = "https://github.com/dingyisun0101/staged-compute", rev = "549eb3808bf1f321dea571b2543cb759dcceb56f", optional = true }
 
 [lints.rust]
 missing_docs = "deny"

@@ -64,27 +64,53 @@ impl RungeKutta4 {
     /// Advance both fields from immutable input windows into separate output buffers.
     /// A constant extension at each end defines the missing neighbor at every stage.
     #[cfg(feature = "tensor")]
+    #[inline(always)]
     pub(crate) fn apply(
         self,
         (x, v): (&[f64], &[f64]),
+        start: usize,
         (nx, nv): (&mut [f64], &mut [f64]),
         dt: f64,
         f: impl Fn([f64; 3]) -> f64,
     ) -> crate::Result<()> {
         let n = x.len();
-        // Split the endpoints from the contiguous, branch-free interior.
-        let end = n.saturating_sub(2).max(n.min(2));
-        for i in (0..n.min(2)).chain(end..n) {
+        // Only the outermost tiles touch a boundary. All other windows are contiguous.
+        let lo = 2usize.saturating_sub(start).min(nx.len());
+        let hi = n
+            .saturating_sub(2)
+            .saturating_sub(start)
+            .min(nx.len())
+            .max(lo);
+        let mut finite = true;
+        for j in (0..lo).chain(hi..nx.len()) {
+            let i = start + j;
             let window = |field: &[f64]| {
                 std::array::from_fn(|j| field[(i + j).saturating_sub(2).min(n - 1)])
             };
-            (nx[i], nv[i]) = self.site(window(x), window(v), dt, [i == 0, i == n - 1], &f);
+            (nx[j], nv[j]) = self.site(window(x), window(v), dt, [i == 0, i == n - 1], &f);
+            finite &= nx[j].is_finite() & nv[j].is_finite();
         }
-        for i in 2..end {
-            let window = |field: &[f64]| std::array::from_fn(|j| field[i - 2 + j]);
-            (nx[i], nv[i]) = self.site(window(x), window(v), dt, [false, false], &f);
+        if hi > lo {
+            let from = start + lo - 2;
+            let length = hi - lo;
+            let x = &x[from..from + length + 4];
+            let v = &v[from..from + length + 4];
+            let nx = &mut nx[lo..hi];
+            let nv = &mut nv[lo..hi];
+            for j in 0..length {
+                let (a, b) = self.site(
+                    x[j..j + 5].try_into().unwrap(),
+                    v[j..j + 5].try_into().unwrap(),
+                    dt,
+                    [false, false],
+                    &f,
+                );
+                nx[j] = a;
+                nv[j] = b;
+                finite &= a.is_finite() & b.is_finite();
+            }
         }
-        if nx.iter().chain(nv.iter()).any(|value| !value.is_finite()) {
+        if !finite {
             return Err(crate::Error::Kernel("non-finite RK4 output"));
         }
         Ok(())

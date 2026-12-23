@@ -7,6 +7,8 @@ The refactor starts with the [spring-chain workload](https://github.com/dingyisu
 | Default | Native binary64 RK4 weighted sum and fixed-order reduction with no runtime dependencies |
 | `deferred` | Typed scalar declarations and exact input bindings through the pinned compute library |
 | `tensor` | Ordered axes, tensors, vectors, paired updates and reductions |
+| `parallel` | Tiled execution through a granted compute pool |
+| `cuda` | Device arithmetic for registered paired implementations |
 
 The [public consumer tests](tests/paired.rs) show the two destinations. Shared vector references can produce a `NewObject` measurement. Only a pair inside `simultaneous_with` can select `ThisObject`. Both chains end with `finish()`. The time step is part of the declaration. Each instantiation supplies the scalar parameter and both initial fields. No implicit numerical conversions are permitted.
 

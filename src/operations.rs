@@ -145,9 +145,12 @@ impl PairUpdate<'_> {
                 return Err(Error::Kernel("expected a finite positive step"));
             }
             let PairState(mut x, mut v) = self.0;
-            x.update_pair_with(&mut v, "RK4", parameter.field(), move |old, p, out| {
-                method.apply(old, out, dt, |triple| f(triple, p[0]))
-            })
+            x.overwrite_pair(
+                &mut v,
+                "RK4",
+                parameter.field(),
+                move |old, p, start, out| method.apply(old, start, out, dt, |triple| f(triple, p)),
+            )
         })
     }
 }

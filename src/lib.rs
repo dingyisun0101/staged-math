@@ -24,3 +24,8 @@ pub use operations::{
 };
 #[cfg(feature = "tensor")]
 pub use tensor::{Axis, Tensor, Vector};
+
+/// CUDA C++ implementation of binary64 RK4 and fixed-order sums. A trusted
+/// operation owner supplies the device functions for force and site energy.
+#[cfg(feature = "cuda")]
+pub const RK4_CUDA: &str = include_str!("rk4.cu");
