@@ -40,10 +40,29 @@ impl Recipe {
 #[derive(Clone, Copy)]
 pub struct Sample<'a, F> {
     purpose: Purpose<'a>,
-    pub(super) evaluate: F,
+    evaluate: F,
 }
 
 impl<'a, F> Sample<'a, F> {
+    /// Retain the typed mapping after the declaration's borrowed name expires.
+    /// Event bindings check the registration and host eligibility before use.
+    #[cfg(feature = "tensor")]
+    pub(super) fn host_steps(self) -> impl Fn(u64, u64) -> SampleStep<F> + use<F>
+    where
+        F: Copy,
+    {
+        let purpose = self.purpose.id;
+        let evaluate = self.evaluate;
+        move |seed, step| {
+            HostSample {
+                rng: IndexedRng::splitmix64_v1(seed),
+                purpose,
+                evaluate,
+            }
+            .at(step)
+        }
+    }
+
     /// Include this sample's full contract in the purpose registry.
     pub fn purpose(&self) -> Purpose<'a> {
         self.purpose

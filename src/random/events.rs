@@ -1,9 +1,9 @@
 //! One logical event per vector update. Fields carry continuation data and
 //! the typed sample fixes the mapping before the program is prepared.
 
-use super::{ExperimentRng, IndexedRng, NormalTransform, RandomEvent, Sample, sampling::Recipe};
+use super::{ExperimentRng, NormalTransform, RandomEvent, Sample, SampleStep, sampling::Recipe};
 use crate::{
-    Error, Number, Result, Vector,
+    Error, Number, Real, Result, Scalar, Vector,
     compute::{CheckpointSchema, Field, Inputs, Transition},
 };
 
@@ -68,6 +68,43 @@ impl<F: Copy> IndexedEvents<'_, F> {
         schema.field(next, &self.next)
     }
 
+    /// Share one logical event between two coupled fields. The simultaneous
+    /// reads see the old counter. Check exhaustion before either numerical pass.
+    pub(crate) fn pair_transition(
+        &mut self,
+        (x, v): (&mut Vector<Real>, &mut Vector<Real>),
+        parameter: &Scalar<Real>,
+        name: &'static str,
+        kernel: impl Fn((&[f64], &[f64]), f64, SampleStep<F>, (&mut [f64], &mut [f64])) -> Result<()>
+        + Send
+        + Sync
+        + 'static,
+    ) -> Result<Transition>
+    where
+        F: Send + Sync + 'static,
+    {
+        x.check_alignment(v)?;
+        let steps = self.sample.host_steps();
+        let seed = &self.seed;
+        Transition::simultaneous(
+            (&mut x.0.field, &mut v.0.field, &mut self.next),
+            |(mut a, mut b, mut t)| {
+                t.update("advance indexed event", |clock, next| {
+                    next[0] = clock[0].checked_add(1).ok_or(Error::StepOverflow)?;
+                    Ok(())
+                })?;
+                a.update_pair_with(
+                    &mut b,
+                    name,
+                    (parameter.field(), seed, t.read()),
+                    move |old, (p, seed, clock), out| {
+                        kernel(old, p[0], steps(seed[0], clock[0]), out)
+                    },
+                )
+            },
+        )
+    }
+
     /// Return a simultaneous host transition on the vector and its event
     /// coordinate. The pure map receives the old value and the final typed
     /// sample for that global index. It must preserve the representation.
@@ -82,8 +119,7 @@ impl<F: Copy> IndexedEvents<'_, F> {
         T: Number,
         F: Fn(RandomEvent) -> S + Send + Sync + 'static,
     {
-        let purpose = self.sample.purpose().id;
-        let evaluate = self.sample.evaluate;
+        let steps = self.sample.host_steps();
         let seed = &self.seed;
         Transition::simultaneous((&mut values.0.field, &mut self.next), |(mut v, mut t)| {
             v.update_pair_with(
@@ -92,13 +128,13 @@ impl<F: Copy> IndexedEvents<'_, F> {
                 seed,
                 move |(old, counter), seed, (out, next)| {
                     next[0] = counter[0].checked_add(1).ok_or(Error::StepOverflow)?;
-                    let step = IndexedRng::splitmix64_v1(seed[0]).at(counter[0], purpose);
+                    let step = steps(seed[0], counter[0]);
                     for (i, (&value, dest)) in old.iter().zip(out).enumerate() {
                         if !value.valid() {
                             return Err(Error::Kernel("invalid indexed input"));
                         }
                         let item = u64::try_from(i).map_err(|_| Error::SizeOverflow)?;
-                        let candidate = map(value, evaluate(step.event(item, 0)))?;
+                        let candidate = map(value, step.sample(item, 0))?;
                         if !candidate.valid() {
                             return Err(Error::Kernel("invalid indexed result"));
                         }

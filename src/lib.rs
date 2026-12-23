@@ -1,10 +1,12 @@
 //! Native numerical methods and opt-in deferred mathematical declarations.
 //! The native methods are usable without an execution backend.
 
+mod baoab;
 mod conversion;
 mod domain;
 mod numerical;
 pub mod random;
+pub use baoab::{Baoab, BaoabError, BaoabStep};
 pub use conversion::{ExactFrom, IntoDomain};
 pub use domain::{
     Complex, ComplexValue, Domain, Encoding, F32, F64, I32, I64, Integer, Number, Real,

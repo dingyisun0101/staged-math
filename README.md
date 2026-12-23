@@ -4,9 +4,9 @@ The refactor starts with the [spring-chain workload](https://github.com/dingyisu
 
 | Feature | Available operations |
 | --- | --- |
-| Default | Checked arithmetic and exact conversions, indexed random draws, native RK4 and fixed-order reduction without a runtime dependency |
+| Default | Checked arithmetic and exact conversions, indexed random draws, native RK4, [BAOAB](docs/CONTRACT.md#baoab-splitting) and fixed-order reduction without a runtime dependency |
 | `deferred` | Typed scalars, live and initial expressions and scoped updates |
-| `tensor` | Axis alignment, tensor arithmetic, vector and matrix roles, matrix products, paired RK4 updates and reductions |
+| `tensor` | Axis alignment, tensor arithmetic, vector and matrix roles, matrix products, paired RK4 updates, indexed BAOAB steps and reductions |
 | `parallel` | Tiled execution through a granted compute pool |
 | `cuda` | Device arithmetic for registered paired implementations and indexed random sampling source |
 
@@ -20,7 +20,7 @@ Use [`ExperimentPrecision`](docs/CONTRACT.md#freezing-precision-for-an-experimen
 
 The [portable checkpoint example](docs/CONTRACT.md#portable-checkpoints) compares an uninterrupted indexed walk with one resumed after a process restart. Both paths preserve the original measurement, random coordinates and exact field bits.
 
-The [tensor example](examples/tensor.rs), [scalar tests](tests/scalars.rs) and [paired integrator tests](tests/paired.rs) show both destinations. Use `NewObject` for a read-only definition and `ThisObject` within a transition to advance its receiver. Each chain ends with one `finish()`. Every conversion between mathematical domains or numerical representations must be explicit. General arithmetic runs on the host. The paired integrator additionally supports parallel and CUDA implementations.
+The [tensor example](examples/tensor.rs), [scalar tests](tests/scalars.rs) and [paired integrator tests](tests/paired.rs) show both destinations. Use `NewObject` for a read-only definition and `ThisObject` within a transition to advance its receiver. Each chain ends with one `finish()`. Every conversion between mathematical domains or numerical representations must be explicit. General arithmetic runs on the host. The paired RK4 integrator additionally supports parallel and CUDA implementations.
 
 See the [mathematical contract](docs/CONTRACT.md). The [previous workspace](legacy/README.md) remains available for reference and is excluded from this build. The new crate has no physics or Workflow dependency.
 

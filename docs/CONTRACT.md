@@ -252,3 +252,13 @@ The optional `parallel` feature enables the compute pool for paired writes. Each
 For one pure paired transition, the compute pool can assign up to 4,096 outputs and eight steps per tile. Each step extends the dependency radius by two. The worker reads overlapping input windows, shrinks its active interval by the consumed halo and writes only its assigned outputs. It uses two pairs of stack arrays with capacity for 4,128 doubles each. Serial runs directly traverse the whole domain one step at a time. Both paths share intermediate derivatives for groups of 128 adjacent outputs within each step.
 
 The CUDA step launches 256 threads for **254** outputs. The first and last lane supply a neighboring middle stage. All lanes reach the shared-memory barrier before any exits. Launch enough blocks to cover the full output interval using this stride. The reduction still uses 256 terms per block. Neither path changes the order of additions for an individual output.
+
+## BAOAB splitting
+
+The [native method](../src/baoab.rs) accepts a pure nearest-neighbor acceleration and a full-interval bath map. Call `Baoab.prepare(dt)?` once for a finite positive binary64 interval with a representable positive half. The [BAOAB order](https://docs.lammps.org/stable/fix_baoab.html) is a half velocity kick, half position drift, full bath, half position drift and final half velocity kick. Missing neighbors repeat the current endpoint. The final kick waits for all new positions. The two drift additions stay separate, including when the bath is the identity.
+
+Use `advance` with independent input and output slices. The bath receives a global site index and the incoming velocity. Supply its output as `Some(value)` or reject that stage with `None`. The two passes use the output slices as workspace. Discard both outputs on failure. The mathematical layer assigns no masses, energies, relaxation rates or units.
+
+With `tensor`, call `transition` on the prepared method with two aligned vectors, a read-only scalar parameter, an [indexed event sequence](RANDOM.md#indexed-vector-transitions), an acceleration law and a bath callback. The callback receives the incoming velocity and one registered binary64 standard normal. The transition uses component zero. All sites read the same old event number, each at its own index. Each successful invocation advances that number once. An exhausted counter or failed stage prevents publication of the whole step.
+
+The [tests](../tests/baoab.rs) check new endpoint forces, shape and time errors, sampler admission, large integer event coordinates and rollback. The indexed transition uses the host executor. The parallel tiles and CUDA dispatch described for RK4 apply only to RK4.
