@@ -2,7 +2,8 @@
 #![cfg(feature = "deferred")]
 use staged_math::{
     compute::{
-        Automatic, ExecutionContext, Inputs, Measurement, Preferred, Program, Required, Transition,
+        Automatic, Calibration, ExecutionContext, Fixture, Inputs, Measurement, Preferred, Program,
+        Required, Transition,
     },
     *,
 };
@@ -44,8 +45,14 @@ where
                 .scalar_addition(&self.amount)
                 .finish()
         })?;
+        let fixture = Fixture::new("increment-v1")
+            .input(x.field(), || Ok([R::default()]))
+            .observe(&original);
         Ok((
-            Program::declare().retain(&original).transition(step),
+            Program::declare()
+                .retain(&original)
+                .transition(step)
+                .with_fixture(fixture),
             Value { x, original },
         ))
     }
@@ -177,7 +184,7 @@ fn only_an_admitted_width_can_replace_an_infeasible_preference() -> Result<()> {
         eligible
             .select_representation(Required(F64.key()))
             .declare(&Increment::one())?
-            .prepare(&limited, |_, _| unreachable!()),
+            .prepare(&limited, |_, _| -> u128 { unreachable!() }),
         Err(Error::MemoryLimit {
             required: 24,
             limit: 12
@@ -214,7 +221,7 @@ fn an_inexact_literal_rejects_only_the_affected_width_before_costing() -> Result
     assert_eq!(run.observe(plan.handles().x.field())?, [16_777_217_f64]);
     assert!(matches!(
         preferred.select_representation(Required(F32.key())).declare(&model)?
-            .prepare(&ctx, |_, _| unreachable!()),
+            .prepare(&ctx, |_, _| -> u128 { unreachable!() }),
         Err(e) if e == error
     ));
     Ok(())
@@ -312,7 +319,9 @@ fn omission_and_automatic_never_declare_or_cost_a_narrow_candidate() -> Result<(
         assert_eq!(selected.resolution().assessments.len(), 1);
         assert!(!binding.admits(F32.key()));
         assert!(matches!(
-            declaration.prepare(&context.clone().memory_limit(12), |_, _| unreachable!()),
+            declaration.prepare(&context.clone().memory_limit(12), |_, _| -> u128 {
+                unreachable!()
+            }),
             Err(Error::MemoryLimit {
                 required: 24,
                 limit: 12
@@ -358,5 +367,49 @@ fn a_later_operand_cannot_infer_permission_for_single_precision() -> Result<()> 
     assert_eq!(explicit.representation(), F32.key());
     let preferred = Scalar::<Real>::select_representation(Preferred(F32))?;
     assert_eq!(preferred.representation(), F32.key());
+    Ok(())
+}
+
+#[test]
+fn calibration_keeps_the_initial_measurement_private_to_the_fixture_run() -> Result<()> {
+    let ctx = ExecutionContext::declare().with_calibration(Calibration::new(
+        "test-host",
+        4,
+        32,
+        std::time::Duration::from_secs(3),
+    )?);
+    let model = Increment::one();
+    let fixed = Real::unbound()
+        .declare(&model)?
+        .prepare(&ctx, |_, _| None)?;
+    assert!(fixed.resolution().calibration.is_none());
+    let selected = Real::unbound()
+        .allow_representation(F32)
+        .declare(&model)?
+        .prepare(&ctx, |_, _| None)?;
+    assert_eq!(
+        selected
+            .resolution()
+            .calibration
+            .as_ref()
+            .unwrap()
+            .executed_steps,
+        32
+    );
+    let mut inputs = Inputs::new();
+    match selected {
+        PreparedReal::F32(p) => {
+            p.handles().x.bind(&mut inputs, 5_f32)?;
+            let run = p.instantiate(inputs)?;
+            assert_eq!(run.completed_steps(), 0);
+            assert_eq!(run.observe(&p.handles().original)?, 5_f32);
+        }
+        PreparedReal::F64(p) => {
+            p.handles().x.bind(&mut inputs, 5_f64)?;
+            let run = p.instantiate(inputs)?;
+            assert_eq!(run.completed_steps(), 0);
+            assert_eq!(run.observe(&p.handles().original)?, 5_f64);
+        }
+    }
     Ok(())
 }

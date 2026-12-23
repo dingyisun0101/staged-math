@@ -1,8 +1,8 @@
 //! Each real field may lose one unit to rounding. Their sum may lose at most one.
 use staged_math::{
-    Number, Real, RealLiteral, RealPlan, RealProgram, Result, ResultIn, Scalar, ScalarOperand,
+    F64, Number, Real, RealLiteral, RealPlan, RealProgram, Result, ResultIn, Scalar, ScalarOperand,
     ThisObject,
-    compute::{ExecutionContext, Inputs, Program, Transition},
+    compute::{Calibration, ExecutionContext, Fixture, Inputs, Preferred, Program, Transition},
     real,
 };
 
@@ -33,8 +33,17 @@ where
     fn declare(&self) -> Result<(Program, Self::Handles)> {
         let (x, first) = increment()?;
         let (y, second) = increment()?;
+        // Generate isolated, exactly typed inputs only when a trial is needed.
+        let fixture = Fixture::new("two-increments-v1")
+            .input(x.field(), || Ok([A::default()]))
+            .input(y.field(), || Ok([B::default()]))
+            .observe_field(x.field())
+            .observe_field(y.field());
         Ok((
-            Program::declare().transition(first).transition(second),
+            Program::declare()
+                .transition(first)
+                .transition(second)
+                .with_fixture(fixture),
             (x, y),
         ))
     }
@@ -54,6 +63,12 @@ where
     RealLiteral: ScalarOperand<A> + ScalarOperand<B>,
     f64: From<A> + From<B>,
 {
+    if let Some(report) = &plan.resolution().calibration {
+        println!(
+            "{} setup steps for {}",
+            report.executed_steps, report.workload
+        );
+    }
     let (x, y) = plan.handles();
     let mut inputs = Inputs::new();
     x.bind(&mut inputs, a)?;
@@ -69,12 +84,17 @@ fn main() -> Result<()> {
         .allow_combination(Precision::Full)
         .allow_combination(Precision::NarrowX)
         .allow_combination(Precision::NarrowY)
+        .select_representation(Preferred([F64.key(), F64.key()]))
         .declare(&Pair)?;
 
     for limit in [32, 24, 16] {
-        let context = ExecutionContext::declare().memory_limit(limit);
-        // Equal fixture costs make declaration order the tie breaker.
-        let selected = declaration.prepare(&context, |_, _| 1);
+        // At 24 bytes two mixed rows compete. Each trial observes both
+        // fields after every step. The other limits require no comparison.
+        let budget = Calibration::new("host-example-v1", 1, 8, std::time::Duration::from_secs(2))?;
+        let context = ExecutionContext::declare()
+            .memory_limit(limit)
+            .with_calibration(budget);
+        let selected = declaration.prepare(&context, |_, _| None);
         if limit == 16 {
             assert!(matches!(
                 selected,

@@ -75,10 +75,12 @@ fn offered<H>(candidate: &Admission<H>) -> Option<Result<&Program>> {
 impl<M: RealProgram<f32> + RealProgram<f64>> RealDeclaration<M> {
     /// Choose among admitted implementations by projected recurring picoseconds.
     /// Equal estimates with identical preference fulfillment favor f64.
-    pub fn prepare(
+    /// Return `None` for missing projections. If several plans still compete,
+    /// compute needs representative fixtures and a setup calibration budget.
+    pub fn prepare<C: Into<Option<u128>>>(
         &self,
         context: &ExecutionContext,
-        recurring_ps: impl Fn(Representation<Real>, &Plan) -> u128,
+        recurring_ps: impl Fn(Representation<Real>, &Plan) -> C,
     ) -> Result<PreparedReal<M>> {
         let choices = [
             offered(&self.double).map(|p| (F64.key(), p)),

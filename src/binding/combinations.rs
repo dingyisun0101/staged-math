@@ -115,10 +115,12 @@ pub struct CombinationDeclaration<'a, P, const N: usize> {
 impl<P, const N: usize> CombinationDeclaration<'_, P, N> {
     /// Compare whole plans under one resource grant. Match the returned enum
     /// once to bind, execute and observe through the selected typed handles.
-    pub fn prepare(
+    /// Return `None` for missing projections. If several plans still compete,
+    /// compute needs representative fixtures and a setup calibration budget.
+    pub fn prepare<C: Into<Option<u128>>>(
         &self,
         context: &ExecutionContext,
-        recurring_ps: impl Fn(Key<N>, &Plan) -> u128,
+        recurring_ps: impl Fn(Key<N>, &Plan) -> C,
     ) -> Result<P> {
         let choices = self.rows.iter().map(|(key, result)| {
             (

@@ -5,7 +5,8 @@ use staged_math::{
     F32, F64, Number, Real, RealLiteral, RealPlan, RealProgram, RealWidths, Representation, Result,
     ResultIn, Scalar, ScalarOperand, ThisObject,
     compute::{
-        Automatic, Error, ExecutionContext, Inputs, Preferred, Program, Required, Transition,
+        Automatic, Calibration, Error, ExecutionContext, Fixture, Inputs, Preferred, Program,
+        Required, Transition,
     },
     real,
 };
@@ -51,8 +52,17 @@ where
                 .scalar_addition(&real!(1))
                 .finish()
         })?;
+        // Generate isolated, exactly typed inputs only when a trial is needed.
+        let fixture = Fixture::new("two-increments-v1")
+            .input(x.field(), || Ok([A::default()]))
+            .input(y.field(), || Ok([B::default()]))
+            .observe_field(x.field())
+            .observe_field(y.field());
         Ok((
-            Program::declare().transition(first).transition(second),
+            Program::declare()
+                .transition(first)
+                .transition(second)
+                .with_fixture(fixture),
             (x, y),
         ))
     }
@@ -125,7 +135,7 @@ fn neither_a_low_estimate_nor_memory_pressure_can_invent_a_row() -> Result<()> {
         Err(Error::IncompatibleCheckpoint)
     );
     assert!(matches!(
-        declaration.prepare(&ctx.memory_limit(16), |_, _| unreachable!()),
+        declaration.prepare(&ctx.memory_limit(16), |_, _| -> u128 { unreachable!() }),
         Err(Error::RejectedAlternatives(errors)) if errors ==
             [32,24,24].map(|required| Error::MemoryLimit { required, limit: 16 })
     ));
@@ -201,7 +211,7 @@ fn policies_filter_complete_rows_before_declaration() -> Result<()> {
     assert_eq!(*model.declared.borrow(), [narrow_y]);
     assert_eq!(plan.resolution().unmet_preference, Some(full));
     assert!(matches!(
-        limited.prepare(&ctx.memory_limit(16), |_, _| unreachable!()),
+        limited.prepare(&ctx.memory_limit(16), |_, _| -> u128 { unreachable!() }),
         Err(Error::MemoryLimit {
             required: 24,
             limit: 16
@@ -278,7 +288,9 @@ fn a_failed_declaration_affects_only_its_own_assignment() -> Result<()> {
     let required = permitted()
         .select_representation(Required(requested))
         .declare(&model)?;
-    assert!(matches!(required.prepare(&ctx, |_, _| unreachable!()), Err(e) if e == failure));
+    assert!(
+        matches!(required.prepare(&ctx, |_, _| -> u128 { unreachable!() }), Err(e) if e == failure)
+    );
     Ok(())
 }
 
@@ -332,5 +344,51 @@ fn a_model_can_support_only_the_explicitly_allowed_specialization() -> Result<()
     assert_eq!(run.observe(x.field())?, [2_f64]);
     assert_eq!(run.observe(y.field())?, [4_f32]);
     assert_eq!(run.observe(z.field())?, [6_f64]);
+    Ok(())
+}
+
+#[test]
+fn calibrate_only_the_two_permitted_rows_that_fit() -> Result<()> {
+    use staged_math::compute::CostSource;
+    let model = Pair::new();
+    let declaration = permitted()
+        .select_representation(Preferred([F64.key(), F64.key()]))
+        .declare(&model)?;
+    let ctx = ExecutionContext::declare()
+        .memory_limit(24)
+        .with_calibration(Calibration::new(
+            "test-host",
+            2,
+            16,
+            std::time::Duration::from_secs(3),
+        )?);
+    let mut previous = None;
+    for trial_steps in [16, 0] {
+        let selected = declaration.prepare(&ctx, |_, _| None)?;
+        let report = match &selected {
+            Precision::NarrowX(plan) => plan.resolution(),
+            Precision::NarrowY(plan) => plan.resolution(),
+            _ => panic!("only approved mixed assignments fit"),
+        };
+        assert_eq!(
+            report.calibration.as_ref().unwrap().executed_steps,
+            trial_steps
+        );
+        assert_eq!(report.unmet_preference, Some([F64.key(), F64.key()]));
+        assert_eq!(report.assessments.len(), 3);
+        assert!(matches!(
+            report.assessments[0].recurring_ps,
+            Err(Error::MemoryLimit { .. })
+        ));
+        assert!(report.assessments[1..].iter().all(|a| match trial_steps {
+            0 => matches!(a.source, Some(CostSource::Cached(_))),
+            _ => matches!(a.source, Some(CostSource::Measured(_))),
+        }));
+        if let Some(expected) = previous {
+            assert_eq!(report.choice, expected);
+        }
+        previous = Some(report.choice);
+    }
+    assert_eq!(model.declared.borrow().len(), 3);
     Ok(())
 }

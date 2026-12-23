@@ -71,11 +71,11 @@ match selected {
 
 Inside either branch, `plan.handles()` supplies the original declarations. Bind inputs and call `plan.instantiate(inputs)?` or `plan.instantiate(&inputs)?`. The run uses ordinary typed observations. The prepared result can outlive the declaration. Repreparing the same declaration at the same width keeps its field identities and permits reuse of bindings. A checkpoint belongs to one preparation, even if both preparations choose the same width. Callers using a fixed representation can keep their existing scalar and tensor declarations.
 
-Each `Representation<D>` key identifies one exact Rust storage type within a domain. This distinguishes signed and unsigned integers even at the same width. The keys are local to a process. No value is converted when the owner obtains one. The [compute planner](https://github.com/dingyisun0101/staged-compute/blob/f0804a724df417bf83ece947d8091a73a92556ab/docs/CONTRACT.md#choosing-among-explicit-alternatives) checks placement and workspace constraints. It compares projected recurring costs only among eligible choices. Keep setup estimates separate from recurring work. If all preferences and costs tie, f64 wins. Use `resolution()` to inspect the plan, costs and exclusions before or after matching. For example, `real!(16_777_217)` cannot bind exactly to f32. That candidate fails before costing. A preference for f32 can then fall back to f64, while a requirement for f32 returns the literal error.
+Each `Representation<D>` key identifies one exact Rust storage type within a domain. This distinguishes signed and unsigned integers even at the same width. The keys are local to a process. No value is converted when the owner obtains one. The [compute planner](https://github.com/dingyisun0101/staged-compute/blob/548e22538a9a14ae497cf5c3ae16913fcae1e1d9/docs/CONTRACT.md#choosing-among-explicit-alternatives) checks placement and workspace constraints. It compares projected recurring costs only among eligible choices. Keep setup estimates separate from recurring work. If all preferences and costs tie, f64 wins. Use `resolution()` to inspect the plan, costs and exclusions before or after matching. For example, `real!(16_777_217)` cannot bind exactly to f32. That candidate fails before costing. A preference for f32 can then fall back to f64, while a requirement for f32 returns the literal error.
 
 In the example, one scalar and two three-element tensor buffers need 56 bytes at f64 and 28 bytes at f32. The preferred f64 plan wins at 56 bytes. At 28 bytes, the default binding fails and the policy above can select the expressly admitted f32 option. Requiring f64 instead produces an error. Bind the chosen program through its own handles. A later value error cannot change that choice or select a different plan during execution.
 
-The [precision tests](../tests/representations.rs) show why eligibility is a scientific input. Both widths represent 16,777,216 and 1 exactly. Their sum is 16,777,216 at f32 and 16,777,217 at f64. No cast is involved. General host arithmetic has no calibrated cross-width cost model.
+The [precision tests](../tests/representations.rs) show why eligibility is a scientific input. Both widths represent 16,777,216 and 1 exactly. Their sum is 16,777,216 at f32 and 16,777,217 at f64. No cast is involved. General host arithmetic has no built-in cross-width timing table. The owner can supply projections or enable bounded calibration for a representative workload.
 
 ## Combining independent real groups
 
@@ -107,6 +107,22 @@ Match `selected` once. Each variant supplies a `RealPlan` with the original type
 - Omission and `Automatic` preserve earlier restrictions. Compute compares eligible complete plans under one grant, using recurring cost and then list order to break a tie. Shared setup work and dispatch to the selected variant happen outside the numerical loop.
 
 The [tests](../tests/combinations.rs) start both fields at 16,777,216 and add one to each. After explicit widening of any f32 observations, the all-f64 sum is 33,554,434. Either mixed assignment loses one unit. With only 16 bytes, both fields would have to use f32, losing two units. The policy above fails under that grant. The application decides acceptable combinations before declaration. No numerical error bound is inferred from the inputs.
+
+### Calibrating competing plans
+
+Both real preparation interfaces accept a projected recurring cost in picoseconds per step, or `None` for a missing estimate. The [combination example](../examples/combinations.rs) attaches a lazy `Fixture` when declaring each typed program. It generates private inputs in the branch's original types and reads both fields at the end of each batch.
+
+```rust
+let budget = Calibration::new("host-example-v1", 1, 8, std::time::Duration::from_secs(2))?;
+let context = ExecutionContext::declare()
+    .memory_limit(24)
+    .with_calibration(budget);
+let selected = declaration.prepare(&context, |_, _| None)?;
+```
+
+With 24 bytes the two allowed mixed assignments fit. Each runs one warmup step and three measured steps, including observations. With 32 bytes the preferred all-f64 plan wins without trials. At 16 bytes no approved assignment fits and preparation fails before running any fixture. This small example checks the selection mechanism only.
+
+When a comparison lacks complete estimates, [compute](https://github.com/dingyisun0101/staged-compute/blob/548e22538a9a14ae497cf5c3ae16913fcae1e1d9/docs/CONTRACT.md#bounded-calibration-at-setup) measures all remaining contenders on the same basis or returns an error if the comparison cannot be completed. Inspect `plan.resolution().calibration` for the setup work and `assessments` for sample sources. The same declarations and configured context can reuse readings from the last successful comparison. Use a fresh calibration configuration after an external environment change. To repeat a specific numerical configuration independently of timing, record the chosen width or tuple and require it on replay.
 
 ## Tensor arithmetic
 
