@@ -1,4 +1,40 @@
-# Mathematical operations for W01
+# Mathematical operations
+
+## Domains and storage
+
+`Integer` supports i32, i64, u32 and u64. `Real` supports f32 and f64. `Complex` uses a `ComplexValue` with two f32 or two f64 components. The default widths are i64, f64 and two f64 components. The native [arithmetic](../src/domain.rs) and [conversions](../src/conversion.rs) do not require compute. All operations check overflow and reject non-finite results. Integer division requires an exact quotient.
+
+With `deferred`, each typed field fixes its representation at declaration. Write `Scalar::<Real, f32>::declare()?` or `Scalar::<Real>::select_representation(Required(F32))?`. Every supported host token is feasible. Preferred and required requests therefore get the named type. For automatic selection use the default declaration or supply an expected result type when passing `Automatic`. Selecting a width creates a fresh declaration. A bound field keeps its representation for its entire lifetime.
+
+```rust
+let n = Scalar::<Integer>::declare()?;
+let x = Scalar::<Real>::select_representation(Required(F32))?;
+let y = (&n)
+    .result_in(NewObject)
+    .into_domain::<Real>()
+    .into_representation::<f32>()
+    .scalar_addition(&x)
+    .finish()?;
+```
+
+Integer inclusion first targets f64. Both conversion steps must be exact. A value of 42 passes and 16,777,217 fails at the f32 conversion. Real to complex preserves component width. The reverse requires zero imaginary part. Real to integer requires a whole value in i64 range. No lossy conversion is enabled. The [scalar tests](../tests/scalars.rs) exercise failures and inspect the logical operations through the prepared plan.
+
+Use `real!(1)` or `integer!(1)` for a literal in an arithmetic chain. Its first representation follows the typed operand. Unsuffixed decimal real literals parse directly at that width. Arithmetic methods never promote a typed operand. A declaration error is returned at `finish()`. Value-dependent errors occur at instantiation for an initial result, observation for a live result or execution for a state write.
+
+```rust
+let y = (&x).result_in(NewObject).scalar_addition(&real!(1)).finish()?;
+let initial = y.at_initialization();
+let step = Transition::ordered(&mut x, |mut state| {
+    (&mut state).result_in(ThisObject)
+        .scalar_addition(&real!(3))
+        .scalar_multiplication(&real!(2))
+        .finish()
+})?;
+```
+
+Retain the initial definition in the program. Each run captures its own baseline. A checkpoint restores that original result. A scoped update keeps the source identity and cannot change its type. The current scalar chains use the host executor. Plan-time negotiation between multiple widths for a single untyped field remains open.
+
+## Tensors and integration
 
 Each `Tensor<D>` has one typed compute field and an ordered list of axes. Rank is the number of axes. A `Vector<D>` wraps a rank-one tensor. Moving a tensor into its vector role preserves identity. Use a common axis declaration or clone its handle when two quantities describe the same sites. Equal lengths alone cannot establish correspondence. Explicit remapping is outside the initial workload.
 
@@ -6,7 +42,7 @@ For a pair of vectors x and v the first method supports x′ = v and v′ = f([x
 
 `sum_sites` receives the same local triple, the second vector's site value and the scalar parameter. It uses `sum_tree` to reduce groups of 256 with zero padding and fixed strides from 128 down to 1. It repeats that rule over the partial sums. A stack traversal avoids an array of all per-site contributions. A live measurement observes the current state. Use `at_initialization()` and retain that measurement in the program for an independent initial value.
 
-The current real representation is binary64. Other representations, conversions, matrix operations and additional integration methods remain outside the initial operation set. See the [target design](https://github.com/dingyisun0101/staged-compute/blob/e3b0be26b6d0375f9cf4ab8f80b196b8d83853a9/docs/MATH-DESIGN.md).
+The paired RK4 method uses binary64. See the [target design](https://github.com/dingyisun0101/staged-compute/blob/e3b0be26b6d0375f9cf4ab8f80b196b8d83853a9/docs/MATH-DESIGN.md).
 
 The optional `parallel` feature enables the compute pool for paired writes. Each tile sees the full immutable fields and writes only its own output interval. The finite check runs inside that loop. The optional `cuda` feature exposes [the device arithmetic](../src/rk4.cu) for operation owners to assemble with their own force and site term. The owner supplies a checked provider with a fixed kernel ABI. Both paths preserve the endpoint rule and the 256-lane reduction order. The CUDA source adapts the independent [W01 kernel](https://github.com/dingyisun0101/staged-physics/blob/26231f6d46fe476a4199a36c82d028496d4bf8b3/verification/w01/src/spring.cu). The CPU tile structure follows its [CPU counterpart](https://github.com/dingyisun0101/staged-physics/blob/26231f6d46fe476a4199a36c82d028496d4bf8b3/verification/w01/src/cpu.rs). A device implementation must check its failure flag after every submitted block.
 

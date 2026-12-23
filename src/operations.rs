@@ -7,26 +7,7 @@ use crate::{
     sum_tree,
 };
 
-/// Declare an independent derived value.
-pub struct NewObject;
-/// Advance the two fields authorized by the enclosing transition.
-///
-/// ```compile_fail
-/// use staged_math::{Axis, Vector, Real, ResultIn, ThisObject};
-/// let axis=Axis::with_length(3).unwrap();
-/// let x=Vector::<Real>::declare(&axis).unwrap();
-/// let v=Vector::<Real>::declare(&axis).unwrap();
-/// let update=(&x,&v).result_in(ThisObject);
-/// ```
-pub struct ThisObject;
-
-/// Select one result destination for a transformation.
-pub trait ResultIn<D> {
-    /// Operations available under this ownership policy.
-    type Chain;
-    /// Start a new description. Numerical work is deferred until observation or execution.
-    fn result_in(self, destination: D) -> Self::Chain;
-}
+use crate::{NewObject, ResultIn, ThisObject};
 
 /// An immutable pair of aligned vector candidates.
 pub struct PairExpression<'a>(&'a Vector<Real>, &'a Vector<Real>);

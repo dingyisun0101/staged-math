@@ -1,13 +1,27 @@
 //! Native numerical methods and opt-in deferred mathematical declarations.
 //! The native methods are usable without an execution backend.
 
+mod conversion;
+mod domain;
 mod numerical;
+pub use conversion::{ExactFrom, IntoDomain};
+pub use domain::{
+    Complex, ComplexValue, Domain, Encoding, F32, F64, I32, I64, Integer, Number, Real, U32, U64,
+};
 pub use numerical::{RungeKutta4, sum_tree};
 
 #[cfg(feature = "deferred")]
 mod scalar;
 #[cfg(feature = "deferred")]
-pub use scalar::{Domain, Real, Scalar};
+pub use scalar::Scalar;
+#[cfg(feature = "deferred")]
+mod destination;
+#[cfg(feature = "deferred")]
+pub use destination::{NewObject, ResultIn, ThisObject};
+#[cfg(feature = "deferred")]
+mod expression;
+#[cfg(feature = "deferred")]
+pub use expression::{Chain, IntegerLiteral, RealLiteral, ScalarOperand, ScalarState};
 /// Exact compute types shared by all deferred consumers.
 #[cfg(feature = "deferred")]
 pub use staged_compute as compute;
@@ -19,9 +33,7 @@ mod operations;
 #[cfg(feature = "tensor")]
 mod tensor;
 #[cfg(feature = "tensor")]
-pub use operations::{
-    NewObject, PairExpression, PairState, PairUpdate, Pending, Reduction, ResultIn, ThisObject,
-};
+pub use operations::{PairExpression, PairState, PairUpdate, Pending, Reduction};
 #[cfg(feature = "tensor")]
 pub use tensor::{Axis, Tensor, Vector};
 
