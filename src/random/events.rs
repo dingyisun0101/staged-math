@@ -62,25 +62,19 @@ impl<F: Copy> IndexedEvents<'_, F> {
     /// Generate a registered sampler for an eligible device implementation.
     /// Host sequences and paired host transforms have no CUDA offer.
     #[cfg(feature = "cuda")]
-    pub fn cuda_source(&self, slot: u32) -> Option<String> {
+    pub fn cuda(&self, slot: u32) -> Option<CudaEvents<'_>> {
         use crate::compute::{Cpu, Required};
         match self.placement {
             None | Some(Required(Cpu)) => None,
             Some(_) => {
                 let purpose = self.sample.purpose();
-                Some(super::cuda::generate(purpose.recipe?, purpose.id, slot))
+                Some(CudaEvents {
+                    source: super::cuda::generate(purpose.recipe?, purpose.id, slot),
+                    seed: &self.seed,
+                    next: &self.next,
+                })
             }
         }
-    }
-
-    /// Register the immutable seed as a typed provider input. Register
-    /// next_event separately as state with the provider's readback callback.
-    #[cfg(feature = "cuda")]
-    pub fn device_seed<B: crate::compute::DeviceBlock>(
-        &self,
-        fields: &mut crate::compute::DeviceBindings<B>,
-    ) -> Result<crate::compute::DeviceField<u64>> {
-        fields.input(&self.seed, [])
     }
 
     /// Check the exact sampler and placement, then bind the resolved
@@ -200,5 +194,38 @@ impl<F: Copy> IndexedEvents<'_, F> {
                 },
             )
         })
+    }
+}
+
+/// Checked CUDA sampler and the exact pair of event fields it consumes.
+/// Only eligible sequences can supply this declaration.
+#[cfg(feature = "cuda")]
+pub struct CudaEvents<'a> {
+    source: String,
+    seed: &'a Field<u64>,
+    next: &'a Field<u64>,
+}
+
+#[cfg(feature = "cuda")]
+impl CudaEvents<'_> {
+    /// Append after INDEXED_CUDA. Neither the seed nor the initial coordinate
+    /// is compiled into the sampler.
+    pub fn source(&self) -> &str {
+        &self.source
+    }
+
+    /// Register the seed input and the mutable coordinate as rank-zero u64
+    /// fields, returning their provider keys in that order.
+    pub fn register<B: crate::compute::DeviceBlock>(
+        &self,
+        fields: &mut crate::compute::DeviceBindings<B>,
+        read_next: impl Fn(&B) -> Result<u64> + Send + Sync + 'static,
+    ) -> Result<(
+        crate::compute::DeviceField<u64>,
+        crate::compute::DeviceField<u64>,
+    )> {
+        let seed = fields.input(self.seed, [])?;
+        let next = fields.state(self.next, [], move |b| Ok(vec![read_next(b)?]))?;
+        Ok((seed, next))
     }
 }

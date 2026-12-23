@@ -166,12 +166,9 @@ fn resolve_transform_before_planning_and_recheck_each_binding() -> Test {
         #[cfg(feature = "cuda")]
         {
             let generated = experiment.bind("free", 0, normal)?.cuda(7)?;
-            assert_eq!(free.cuda_source(7).as_deref(), Some(generated.source()));
-            assert!(normal.events()?.cuda_source(7).is_none());
-            assert_eq!(
-                paired.cuda_source(7).is_some(),
-                native == NormalTransform::Cuda
-            );
+            assert_eq!(free.cuda(7).unwrap().source(), generated.source());
+            assert!(normal.events()?.cuda(7).is_none());
+            assert_eq!(paired.cuda(7).is_some(), native == NormalTransform::Cuda);
         }
     }
     Ok(())

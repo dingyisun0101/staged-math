@@ -19,6 +19,8 @@ mod cuda;
 mod error;
 #[cfg(feature = "tensor")]
 mod events;
+#[cfg(feature = "cuda")]
+pub use events::CudaEvents;
 #[cfg(feature = "tensor")]
 pub use events::IndexedEvents;
 mod experiment;
