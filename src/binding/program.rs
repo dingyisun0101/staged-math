@@ -1,7 +1,8 @@
 //! Bind one group of real operands once, before supplying numerical data.
+use super::sweep::{Declaration, resolve_sweep};
 use super::{ExperimentPrecision, RealBinding, RealWidths};
 use crate::{
-    Encoding, Error, F32, F64, Number, Real, Representation, Result,
+    Encoding, Error, F32, F64, Number, Real, Representation, Result, SweepCase, SweepResolution,
     compute::{Bindings, ExecutionContext, Plan, Program, Resolution, Run, Selection},
 };
 use std::sync::Arc;
@@ -63,6 +64,23 @@ impl RealBinding {
         context: &ExecutionContext,
         recurring_ps: impl Fn(Representation<Real>, &Plan) -> C,
     ) -> Result<PreparedReal<M>> {
+        let mut sweep = self.prepare_sweep_for(
+            experiment,
+            &[SweepCase::new(model, context, 1)],
+            |_, key, plan| recurring_ps(key, plan),
+        )?;
+        Ok(sweep.cases.remove(0))
+    }
+
+    /// Choose one width for all declared cases, weighting each case's
+    /// recurring picoseconds by its expected steps. The estimator receives
+    /// the zero-based case index. Replays recheck every grant without ranking.
+    pub fn prepare_sweep_for<M: RealProgram<f32> + RealProgram<f64>, C: Into<Option<u128>>>(
+        &self,
+        experiment: &mut ExperimentPrecision<1>,
+        cases: &[SweepCase<'_, &M>],
+        recurring_ps: impl Fn(usize, Representation<Real>, &Plan) -> C,
+    ) -> Result<SweepResolution<Representation<Real>, PreparedReal<M>>> {
         let mut binding = self.clone();
         if let Some([width]) = experiment.widths() {
             // A replay requirement must never grant new permission for f32.
@@ -71,11 +89,13 @@ impl RealBinding {
             }
             binding.request.add(Selection::Required(width));
         }
-        let selected = binding
-            .declare(model)?
-            .prepare(context, experiment.estimates(recurring_ps))?;
-        experiment.freeze([selected.resolution().choice])?;
-        Ok(selected)
+        let sweep = resolve_sweep(
+            cases,
+            |model| binding.declare(model),
+            experiment.estimates(recurring_ps),
+        )?;
+        experiment.freeze([sweep.choice])?;
+        Ok(sweep)
     }
 
     fn candidate<R: Number<Domain = Real>, M: RealProgram<R>>(
@@ -107,15 +127,28 @@ impl<M: RealProgram<f32> + RealProgram<f64>> RealDeclaration<M> {
         context: &ExecutionContext,
         recurring_ps: impl Fn(Representation<Real>, &Plan) -> C,
     ) -> Result<PreparedReal<M>> {
-        let choices = [
+        self.resolve(context, recurring_ps)
+    }
+}
+
+impl<M: RealProgram<f32> + RealProgram<f64>> Declaration for RealDeclaration<M> {
+    type Key = Representation<Real>;
+    type Selected = PreparedReal<M>;
+
+    fn policy(&self) -> Selection<Self::Key> {
+        self.policy
+    }
+
+    fn choices(&self) -> impl Iterator<Item = (Self::Key, Result<&Program>)> {
+        [
             offered(&self.double).map(|p| (F64.key(), p)),
             offered(&self.single).map(|p| (F32.key(), p)),
-        ];
-        let selection = context.try_prepare_alternatives(
-            self.policy,
-            choices.into_iter().flatten(),
-            recurring_ps,
-        )?;
+        ]
+        .into_iter()
+        .flatten()
+    }
+
+    fn selected(&self, selection: Resolution<Self::Key>) -> Result<PreparedReal<M>> {
         if selection.choice == F64.key() {
             RealPlan::selected(&self.double, selection).map(PreparedReal::F64)
         } else {

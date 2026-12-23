@@ -34,7 +34,7 @@ pub use expression::{Chain, IntegerLiteral, RealLiteral, ScalarOperand, ScalarSt
 #[cfg(feature = "deferred")]
 pub use staged_compute as compute;
 #[cfg(feature = "deferred")]
-pub use staged_compute::{Error, Result};
+pub use staged_compute::{Error, Result, SweepCase, SweepResolution};
 
 #[cfg(feature = "tensor")]
 mod operations;

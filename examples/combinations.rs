@@ -1,7 +1,7 @@
 //! Each real field may lose one unit to rounding. Their sum may lose at most one.
 use staged_math::{
     ExperimentPrecision, F32, F64, Number, Real, RealCombinations, RealLiteral, RealPlan,
-    RealProgram, Result, ResultIn, Scalar, ScalarOperand, ThisObject,
+    RealProgram, Result, ResultIn, Scalar, ScalarOperand, SweepCase, ThisObject,
     compute::{Calibration, ExecutionContext, Fixture, Inputs, Preferred, Program, Transition},
     real,
 };
@@ -138,9 +138,16 @@ fn compare_grants() -> Result<()> {
 
 fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
-    let (id, model, groups) = ("demo-42", "pair-v1", ["x", "y"]);
-    let (mut experiment, grant, destination) = match args.as_slice() {
-        [] => return Ok(compare_grants()?),
+    if args.is_empty() {
+        return Ok(compare_grants()?);
+    }
+    let (sweep, args) = match args.as_slice() {
+        [flag, rest @ ..] if flag == "sweep" => (true, rest),
+        single => (false, single),
+    };
+    let id = if sweep { "sweep-42" } else { "demo-42" };
+    let (model, groups) = ("pair-v1", ["x", "y"]);
+    let (mut experiment, grant, destination) = match args {
         [mode, path] if mode == "start" => (
             ExperimentPrecision::new(id, model, groups)?,
             context(24)?,
@@ -152,16 +159,30 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
             ExecutionContext::declare().memory_limit(32),
             None,
         ),
-        _ => return Err("usage: combinations [start NEW_PATH | replay PATH]".into()),
+        _ => return Err("usage: combinations [sweep] (start NEW_PATH | replay PATH)".into()),
     };
-    let selected = policy().prepare_for(&mut experiment, &Pair, &grant, |_, _| None)?;
+    let plans = if sweep {
+        // The first case could use full precision. Include both grants before
+        // making any choice. Expected step counts affect only the projection.
+        let roomy = context(32)?;
+        let cases = [
+            SweepCase::new(&Pair, &roomy, 10),
+            SweepCase::new(&Pair, &grant, 100),
+        ];
+        let sweep = policy().prepare_sweep_for(&mut experiment, &cases, |_, _, _| None)?;
+        if let Some(cost) = sweep.total_ps {
+            println!("projected recurring cost {cost} ps");
+        }
+        sweep.cases
+    } else {
+        vec![policy().prepare_for(&mut experiment, &Pair, &grant, |_, _| None)?]
+    };
     if let Some(path) = destination {
         // The application persists the decision before binding scientific inputs.
         let mut file = fs::File::create_new(path)?;
         file.write_all(experiment.record()?.as_bytes())?;
         file.sync_all()?;
     }
-    let values = fields(selected)?;
     let expected = experiment.widths().unwrap().map(|width| {
         if width == F32.key() {
             16_777_216.0
@@ -169,7 +190,10 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
             16_777_217.0
         }
     });
-    assert_eq!(values, expected);
-    println!("fields {values:?}");
+    for plan in plans {
+        let values = fields(plan)?;
+        assert_eq!(values, expected);
+        println!("fields {values:?}");
+    }
     Ok(())
 }

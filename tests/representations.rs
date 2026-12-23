@@ -498,3 +498,51 @@ fn frozen_width_cannot_fall_back_on_lost_resources_or_a_failed_declaration() -> 
     assert_eq!(narrow.widths(), Some([F32.key()]));
     Ok(())
 }
+
+#[test]
+fn a_sweep_freezes_only_after_every_case_succeeds() -> Result<()> {
+    let policy = Real::unbound().allow_representation(F32);
+    let mut experiment = ExperimentPrecision::new("sweep", "increment-v1", ["x"])?;
+    let host = ExecutionContext::declare();
+    let small = host.clone().memory_limit(12);
+    let narrow = Increment::one();
+    let exact = Increment {
+        amount: real!(16_777_217),
+        ..Increment::one()
+    };
+    let cheap = SweepCase::new(&narrow, &small, 5);
+    let wide = SweepCase::new(&exact, &host, 1);
+    let no_cost = |_, _, _: &compute::Plan| -> u128 { panic!() };
+    // f64 cannot fit case zero and f32 cannot express case one's literal.
+    assert!(
+        matches!(policy.prepare_sweep_for(&mut experiment,&[cheap,wide],no_cost),
+        Err(Error::RejectedAlternatives(errors)) if matches!(errors.as_slice(), [
+            Error::SweepCase{index:0,..},Error::SweepCase{index:1,..}
+        ]))
+    );
+    assert!(experiment.widths().is_none());
+    let flexible = SweepCase::new(&narrow, &host, 5);
+    assert!(
+        matches!(policy.prepare_sweep_for(&mut experiment,&[flexible,flexible],|_,_,_| None),
+        Err(Error::SweepCase{index:0,cause}) if *cause == Error::MissingCostEvidence)
+    );
+    assert!(experiment.widths().is_none());
+    let success = policy.prepare_sweep_for(&mut experiment, &[flexible, wide], |_, key, _| {
+        assert_eq!(key, F64.key());
+        7
+    })?;
+    assert_eq!(success.total_ps, Some(42));
+    assert!(
+        success
+            .cases
+            .iter()
+            .all(|s| matches!(s, PreparedReal::F64(_)))
+    );
+    let record = experiment.record()?;
+    assert!(
+        matches!(policy.prepare_sweep_for(&mut experiment,&[wide,cheap],no_cost),
+        Err(Error::SweepCase{index:1,cause}) if *cause == Error::MemoryLimit{required:24,limit:12})
+    );
+    assert_eq!(experiment.record()?, record);
+    Ok(())
+}

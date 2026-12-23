@@ -111,12 +111,12 @@ impl<const N: usize> ExperimentPrecision<N> {
     }
 
     /// A frozen assignment has no remaining precision decision to cost.
-    pub(super) fn estimates<K, C: Into<Option<u128>>, F: Fn(K, &Plan) -> C>(
+    pub(super) fn estimates<K, C: Into<Option<u128>>, F: Fn(usize, K, &Plan) -> C>(
         &self,
         estimate: F,
-    ) -> impl Fn(K, &Plan) -> Option<u128> {
+    ) -> impl Fn(usize, K, &Plan) -> Option<u128> {
         let initial = self.widths.is_none();
-        move |key, plan| initial.then(|| estimate(key, plan).into()).flatten()
+        move |index, key, plan| initial.then(|| estimate(index, key, plan).into()).flatten()
     }
 }
 

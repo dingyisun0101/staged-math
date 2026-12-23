@@ -4,6 +4,7 @@ mod combinations;
 mod experiment;
 mod policy;
 mod program;
+mod sweep;
 mod widths;
 
 pub use combinations::{CombinationDeclaration, RealCombinations};

@@ -71,7 +71,7 @@ match selected {
 
 Inside either branch, `plan.handles()` supplies the original declarations. Bind inputs and call `plan.instantiate(inputs)?` or `plan.instantiate(&inputs)?`. The run uses ordinary typed observations. The prepared result can outlive the declaration. Repreparing the same declaration at the same width keeps its field identities and permits reuse of bindings. A checkpoint belongs to one preparation, even if both preparations choose the same width. Callers using a fixed representation can keep their existing scalar and tensor declarations.
 
-Each `Representation<D>` key identifies one exact Rust storage type within a domain. This distinguishes signed and unsigned integers even at the same width. The keys are local to a process. No value is converted when the owner obtains one. The [compute planner](https://github.com/dingyisun0101/staged-compute/blob/548e22538a9a14ae497cf5c3ae16913fcae1e1d9/docs/CONTRACT.md#choosing-among-explicit-alternatives) checks placement and workspace constraints. It compares projected recurring costs only among eligible choices. Keep setup estimates separate from recurring work. If all preferences and costs tie, f64 wins. Use `resolution()` to inspect the plan, costs and exclusions before or after matching. For example, `real!(16_777_217)` cannot bind exactly to f32. That candidate fails before costing. A preference for f32 can then fall back to f64, while a requirement for f32 returns the literal error.
+Each `Representation<D>` key identifies one exact Rust storage type within a domain. This distinguishes signed and unsigned integers even at the same width. The keys are local to a process. No value is converted when the owner obtains one. The [compute planner](https://github.com/dingyisun0101/staged-compute/blob/2ca340dcd10426c6116f96f73ee1b82dbba205d3/docs/CONTRACT.md#choosing-among-explicit-alternatives) checks placement and workspace constraints. It compares projected recurring costs only among eligible choices. Keep setup estimates separate from recurring work. If all preferences and costs tie, f64 wins. Use `resolution()` to inspect the plan, costs and exclusions before or after matching. For example, `real!(16_777_217)` cannot bind exactly to f32. That candidate fails before costing. A preference for f32 can then fall back to f64, while a requirement for f32 returns the literal error.
 
 In the example, one scalar and two three-element tensor buffers need 56 bytes at f64 and 28 bytes at f32. The preferred f64 plan wins at 56 bytes. At 28 bytes, the default binding fails and the policy above can select the expressly admitted f32 option. Requiring f64 instead produces an error. Bind the chosen program through its own handles. A later value error cannot change that choice or select a different plan during execution.
 
@@ -122,11 +122,11 @@ let selected = declaration.prepare(&context, |_, _| None)?;
 
 With 24 bytes the two allowed mixed assignments fit. Each runs one warmup step and three measured steps, including observations. With 32 bytes the preferred all-f64 plan wins without trials. At 16 bytes no approved assignment fits and preparation fails before running any fixture. This small example checks the selection mechanism only.
 
-When a comparison lacks complete estimates, [compute](https://github.com/dingyisun0101/staged-compute/blob/548e22538a9a14ae497cf5c3ae16913fcae1e1d9/docs/CONTRACT.md#bounded-calibration-at-setup) measures all remaining contenders on the same basis or returns an error if the comparison cannot be completed. Inspect `plan.resolution().calibration` for the setup work and `assessments` for sample sources. The same declarations and configured context can reuse readings from the last successful comparison. Use a fresh calibration configuration after an external environment change.
+When a comparison lacks complete estimates, [compute](https://github.com/dingyisun0101/staged-compute/blob/2ca340dcd10426c6116f96f73ee1b82dbba205d3/docs/CONTRACT.md#bounded-calibration-at-setup) measures all remaining contenders on the same basis or returns an error if the comparison cannot be completed. Inspect `plan.resolution().calibration` for the setup work and `assessments` for sample sources. The same declarations and configured context can reuse readings from the last successful comparison. Use a fresh calibration configuration after an external environment change.
 
 ### Freezing precision for an experiment
 
-Independent calls to `declare(...).prepare(...)` can choose different assignments. Even the same sum can hide different rounding in individual fields. When the experiment needs one assignment across launches, call `prepare_for` on a `RealBinding` or `RealCombinations` policy. The first successful preparation fixes all the widths together. A failed initial attempt leaves the choice open.
+Independent calls to `declare(...).prepare(...)` can choose different assignments. Even the same sum can hide different rounding in individual fields. For a single workload or an open-ended experiment, call `prepare_for` on a `RealBinding` or `RealCombinations` policy. For a [declared sweep](#selecting-precision-across-a-sweep), pass the complete set of cases before freezing. The first successful preparation fixes all the widths together. A failed initial attempt leaves the choice open.
 
 ```rust
 // The application supplies a stable experiment ID, model revision and group order.
@@ -156,6 +156,34 @@ python3 tools/limited_run.py --record target/replay.json -- cargo run --locked -
 ```
 
 Choose a fresh path for a new experiment. The example refuses to overwrite the existing file.
+
+### Selecting precision across a sweep
+
+When the workloads are known, call `prepare_sweep_for` on a single-width or combination policy. Supply a nonempty slice of `SweepCase` values. Each carries a reference to its model, the case's execution context and a positive expected total step count including repeats. Use the same model type, group order and permission list across the experiment. Model parameters, shapes and grants can vary.
+
+```rust
+let mut experiment = ExperimentPrecision::new("sweep-42", "pair-v1", ["x", "y"])?;
+let cases = [
+    SweepCase::new(&Pair, &roomy, 10),
+    SweepCase::new(&Pair, &tight, 100),
+];
+let sweep = policy().prepare_sweep_for(&mut experiment, &cases, |_, _, _| None)?;
+let record = experiment.record()?;
+// Persist the record before executing sweep.cases in the chosen schedule.
+```
+
+The [compute planner](https://github.com/dingyisun0101/staged-compute/blob/2ca340dcd10426c6116f96f73ee1b82dbba205d3/docs/CONTRACT.md#one-choice-for-a-declared-sweep) excludes a width assignment everywhere if even one case cannot declare or prepare it. A preference applies among common feasible choices. The estimator receives the zero-based case index, width key and actual plan. Return comparable picoseconds per step, or `None` for missing projections. Cases still requiring comparison need their own representative fixtures and calibration budgets. The planner minimizes the sum of each case's recurring cost times its step count, preserving the policy's tie order. Preparation and calibration time stay outside that total.
+
+`sweep.choice` gives the shared key. `sweep.total_ps` gives the projected total when available. Each entry in `sweep.cases` carries the corresponding model's typed handles and resolution report in input order. Expected steps only weight planning. The application controls execution. The [single-width tests](../tests/representations.rs) cover incompatible literal and memory constraints. The [combination tests](../tests/combinations.rs) reverse case order and check each plan's own arithmetic.
+
+The first successful sweep freezes its choice. An empty intersection, conflicting preferences or failed comparison leaves the experiment unresolved. On replay, restore the record and call `prepare_sweep_for` again. Every case must admit the frozen choice. Failure leaves the record unchanged. The application keeps the case definitions, grants and step counts in its experiment manifest. The precision record contains the ordered widths and their identifiers only.
+
+Run the [two-case example](../examples/combinations.rs) across launches. Initial grants of 32 and 24 bytes exclude the preferred all-f64 assignment. The second process has 32 bytes in both cases and reproduces the same mixed assignment without trials.
+
+```sh
+python3 tools/limited_run.py --record target/sweep-start.json -- cargo run --locked --features deferred --example combinations -- sweep start target/sweep.precision
+python3 tools/limited_run.py --record target/sweep-replay.json -- cargo run --locked --features deferred --example combinations -- sweep replay target/sweep.precision
+```
 
 ## Tensor arithmetic
 

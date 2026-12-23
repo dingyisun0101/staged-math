@@ -1,8 +1,9 @@
 //! A finite list of authorized complete real representations. Entry builders
 //! and result constructors run only during declaration and preparation.
+use super::sweep::{Declaration, resolve_sweep};
 use super::{ExperimentPrecision, RealPlan, RealProgram, RealWidths, policy::Request};
 use crate::{
-    Error, Real, Representation, Result,
+    Error, Real, Representation, Result, SweepCase, SweepResolution,
     compute::{ExecutionContext, Plan, Program, Resolution, Selection},
 };
 use std::sync::Arc;
@@ -100,10 +101,32 @@ impl<'a, M: 'a, P: 'a, const N: usize> RealCombinations<'a, M, P, N> {
         context: &ExecutionContext,
         recurring_ps: impl Fn(Key<N>, &Plan) -> C,
     ) -> Result<P> {
-        let declaration = self.declare_matching(model, experiment.widths())?;
-        let (key, selected) = declaration.resolve(context, experiment.estimates(recurring_ps))?;
-        experiment.freeze(key)?;
-        Ok(selected)
+        let mut sweep = self.prepare_sweep_for(
+            experiment,
+            &[SweepCase::new(model, context, 1)],
+            |_, key, plan| recurring_ps(key, plan),
+        )?;
+        Ok(sweep.cases.remove(0))
+    }
+
+    /// Select one complete assignment feasible across the declared sweep.
+    /// Each case carries its own model, context and expected steps. The
+    /// estimator receives the zero-based case index, tuple and prepared plan.
+    /// A restored assignment is required across all cases without new trials.
+    pub fn prepare_sweep_for<C: Into<Option<u128>>>(
+        &self,
+        experiment: &mut ExperimentPrecision<N>,
+        cases: &[SweepCase<'_, &M>],
+        recurring_ps: impl Fn(usize, Key<N>, &Plan) -> C,
+    ) -> Result<SweepResolution<Key<N>, P>> {
+        let frozen = experiment.widths();
+        let sweep = resolve_sweep(
+            cases,
+            |model| self.declare_matching(model, frozen),
+            experiment.estimates(recurring_ps),
+        )?;
+        experiment.freeze(sweep.choice)?;
+        Ok(sweep)
     }
 
     fn declare_matching(
@@ -149,27 +172,33 @@ impl<P, const N: usize> CombinationDeclaration<'_, P, N> {
         recurring_ps: impl Fn(Key<N>, &Plan) -> C,
     ) -> Result<P> {
         self.resolve(context, recurring_ps)
-            .map(|(_, selected)| selected)
+    }
+}
+
+impl<P, const N: usize> Declaration for CombinationDeclaration<'_, P, N> {
+    type Key = Key<N>;
+    type Selected = P;
+
+    fn policy(&self) -> Selection<Self::Key> {
+        self.policy
     }
 
-    fn resolve<C: Into<Option<u128>>>(
-        &self,
-        context: &ExecutionContext,
-        recurring_ps: impl Fn(Key<N>, &Plan) -> C,
-    ) -> Result<(Key<N>, P)> {
-        let choices = self.rows.iter().map(|(key, result)| {
+    fn choices(&self) -> impl Iterator<Item = (Self::Key, Result<&Program>)> {
+        self.rows.iter().map(|(key, result)| {
             (
                 *key,
                 result.as_ref().map(|c| &c.program).map_err(Clone::clone),
             )
-        });
-        let selection = context.try_prepare_alternatives(self.policy, choices, recurring_ps)?;
+        })
+    }
+
+    fn selected(&self, selection: Resolution<Self::Key>) -> Result<P> {
         let winner = self
             .rows
             .iter()
             .find(|(key, _)| *key == selection.choice)
             .and_then(|(_, c)| c.as_ref().ok())
             .ok_or(Error::NoAlternative)?;
-        Ok((selection.choice, (winner.selected)(selection)))
+        Ok((winner.selected)(selection))
     }
 }

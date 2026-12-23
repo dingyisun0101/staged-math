@@ -3,7 +3,7 @@
 
 use staged_math::{
     ExperimentPrecision, F32, F64, Number, Real, RealLiteral, RealPlan, RealProgram, RealWidths,
-    Representation, Result, ResultIn, Scalar, ScalarOperand, ThisObject,
+    Representation, Result, ResultIn, Scalar, ScalarOperand, SweepCase, ThisObject,
     compute::{
         Automatic, Calibration, Error, ExecutionContext, Fixture, Inputs, Preferred, Program,
         Required, Transition,
@@ -489,5 +489,120 @@ fn records_reject_mismatched_experiments_and_malformed_widths() -> Result<()> {
     assert!(ExperimentPrecision::new("study-42", "pair-v1", ["x", "x"]).is_err());
     assert!(ExperimentPrecision::new("study-42", "pair-v1", ["x\ny"]).is_err());
     assert!(ExperimentPrecision::new("study-42", "pair-v1", ["x=y"]).is_err());
+    Ok(())
+}
+
+#[test]
+fn one_assignment_across_grants_and_case_orders_preserves_per_case_handles() -> Result<()> {
+    let policy = permitted().select_representation(Preferred(<(f64, f64)>::key()));
+    let roomy = ExecutionContext::declare().memory_limit(32);
+    let tight = ExecutionContext::declare().memory_limit(24);
+    let (a, b) = (
+        Pair::new(),
+        Pair {
+            increment: real!(2),
+            ..Pair::new()
+        },
+    );
+    for reversed in [false, true] {
+        let mut cases = [
+            SweepCase::new(&a, &roomy, 1),
+            SweepCase::new(&b, &tight, 100),
+        ];
+        if reversed {
+            cases.reverse();
+        }
+        let mut experiment = ExperimentPrecision::new("sweep", "pair-v1", ["x", "y"])?;
+        let result = policy.prepare_sweep_for(&mut experiment, &cases, |i, key, _| {
+            assert_ne!(key, <(f64, f64)>::key());
+            match (cases[i].steps, key[0] == F32.key()) {
+                (1, true) | (100, false) => 1,
+                (1, false) => 10,
+                _ => 2,
+            }
+        })?;
+        assert_eq!(result.choice, <(f64, f32)>::key());
+        assert_eq!(result.total_ps, Some(110));
+        assert_eq!(experiment.widths(), Some(result.choice));
+        assert_eq!(result.cases.len(), 2);
+        for (case, selected) in cases.iter().zip(result.cases) {
+            let Precision::NarrowY(plan) = selected else {
+                panic!()
+            };
+            assert_eq!(
+                plan.resolution().unmet_preference,
+                Some(<(f64, f64)>::key())
+            );
+            let (x, y) = plan.handles();
+            let mut inputs = Inputs::new();
+            x.bind(&mut inputs, 1.0_f64)?;
+            y.bind(&mut inputs, 1.0_f32)?;
+            let mut run = plan.instantiate(inputs)?;
+            run.execute()?;
+            assert_eq!(
+                run.observe(x.field())?,
+                [if case.steps == 1 { 2.0 } else { 3.0 }]
+            );
+            assert_eq!(run.observe(y.field())?, [2.0]);
+        }
+    }
+    // Every specialization was declared once per workload per preparation.
+    for model in [a, b] {
+        assert_eq!(model.declared.borrow().len(), 6);
+    }
+    Ok(())
+}
+
+#[test]
+fn replay_checks_every_case_without_recosting_or_changing_the_record() -> Result<()> {
+    let host = ExecutionContext::declare();
+    let tight = host
+        .clone()
+        .memory_limit(24)
+        .with_calibration(Calibration::new(
+            "test",
+            1,
+            8,
+            std::time::Duration::from_secs(3),
+        )?);
+    let mut original = ExperimentPrecision::new("sweep", "pair-v1", ["x", "y"])?;
+    let model = Pair::new();
+    let mixed = [
+        SweepCase::new(&model, &tight, 20),
+        SweepCase::new(&model, &tight, 10),
+    ];
+    let first = permitted().prepare_sweep_for(&mut original, &mixed, |_, _, _| None)?;
+    for selected in first.cases {
+        let report = match selected {
+            Precision::NarrowX(ref p) => p.resolution(),
+            Precision::NarrowY(ref p) => p.resolution(),
+            _ => panic!(),
+        };
+        assert_eq!(report.choice, first.choice);
+        assert_eq!(report.calibration.as_ref().unwrap().executed_steps, 8);
+    }
+    let record = original.record()?;
+    let mut restored = ExperimentPrecision::restore("sweep", "pair-v1", ["x", "y"], &record)?;
+    let policy = permitted().select_representation(Preferred(<(f64, f64)>::key()));
+    let no_cost = |_, _, _: &staged_math::compute::Plan| -> u128 { panic!() };
+    let model = Pair::new();
+    let roomy = [
+        SweepCase::new(&model, &host, 20),
+        SweepCase::new(&model, &host, 10),
+    ];
+    let replay = policy.prepare_sweep_for(&mut restored, &roomy, no_cost)?;
+    assert_eq!(replay.choice, first.choice);
+    assert_eq!(replay.total_ps, None);
+    assert_eq!(*model.declared.borrow(), [first.choice, first.choice]);
+    let impossible = host.clone().memory_limit(16);
+    let later = [
+        SweepCase::new(&model, &host, 1),
+        SweepCase::new(&model, &impossible, 1),
+    ];
+    assert!(
+        matches!(policy.prepare_sweep_for(&mut restored,&later,no_cost),
+        Err(Error::SweepCase{index:1,cause}) if *cause == Error::MemoryLimit{required:24,limit:16})
+    );
+    assert_eq!(restored.record()?, record);
     Ok(())
 }
