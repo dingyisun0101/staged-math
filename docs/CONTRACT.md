@@ -122,7 +122,40 @@ let selected = declaration.prepare(&context, |_, _| None)?;
 
 With 24 bytes the two allowed mixed assignments fit. Each runs one warmup step and three measured steps, including observations. With 32 bytes the preferred all-f64 plan wins without trials. At 16 bytes no approved assignment fits and preparation fails before running any fixture. This small example checks the selection mechanism only.
 
-When a comparison lacks complete estimates, [compute](https://github.com/dingyisun0101/staged-compute/blob/548e22538a9a14ae497cf5c3ae16913fcae1e1d9/docs/CONTRACT.md#bounded-calibration-at-setup) measures all remaining contenders on the same basis or returns an error if the comparison cannot be completed. Inspect `plan.resolution().calibration` for the setup work and `assessments` for sample sources. The same declarations and configured context can reuse readings from the last successful comparison. Use a fresh calibration configuration after an external environment change. To repeat a specific numerical configuration independently of timing, record the chosen width or tuple and require it on replay.
+When a comparison lacks complete estimates, [compute](https://github.com/dingyisun0101/staged-compute/blob/548e22538a9a14ae497cf5c3ae16913fcae1e1d9/docs/CONTRACT.md#bounded-calibration-at-setup) measures all remaining contenders on the same basis or returns an error if the comparison cannot be completed. Inspect `plan.resolution().calibration` for the setup work and `assessments` for sample sources. The same declarations and configured context can reuse readings from the last successful comparison. Use a fresh calibration configuration after an external environment change.
+
+### Freezing precision for an experiment
+
+Independent calls to `declare(...).prepare(...)` can choose different assignments. Even the same sum can hide different rounding in individual fields. When the experiment needs one assignment across launches, call `prepare_for` on a `RealBinding` or `RealCombinations` policy. The first successful preparation fixes all the widths together. A failed initial attempt leaves the choice open.
+
+```rust
+// The application supplies a stable experiment ID, model revision and group order.
+let mut experiment = ExperimentPrecision::new("demo-42", "pair-v1", ["x", "y"])?;
+let selected = policy().prepare_for(&mut experiment, &Pair, &context, |_, _| None)?;
+let record = experiment.record()?;
+// Save this record with the experiment before using selected.
+
+// On another launch, read that same record and check the expected identifiers.
+let mut restored = ExperimentPrecision::restore("demo-42", "pair-v1", ["x", "y"], &record)?;
+let replay = policy().prepare_for(&mut restored, &Pair, &new_context, |_, _| None)?;
+```
+
+For a single group, pass a one-element array such as `["state"]`. Keep one owner for initial selection. The application or Workflow persists the [precision record](../src/binding/experiment.rs) and distributes it to workers. Use a new model revision when the formula or the meaning of a group changes. The caller supplies the mapping from names to group positions. Math cannot infer this mapping from the Rust types.
+
+The UTF-8 record starts with `staged-math/real-precision/v1`, then the experiment ID, model revision and one ordered `name=f32` or `name=f64` line per group. Each line ends with LF. Labels must be nonempty and free of surrounding whitespace and control characters. Group names must be unique and cannot contain `=`. Restoration rejects mismatched identities or group order, unknown versions or widths, and missing or extra lines. Treat a missing record on replay as an error.
+
+Every subsequent `prepare_for` checks the frozen assignment against current permissions and requirements before declaring it. Compute rechecks resources and placement. If any check fails, the choice stays fixed and preparation fails. A preference for a different width is reported as unmet. The estimator and calibration are skipped. Each launch gets fresh typed handles. Reuse the returned plan within a launch.
+
+The record covers only real widths. Checkpoints still belong to one preparation. Bitwise replay also depends on the inputs, executable, hardware, providers, execution plan, resources, numerical environment and any stochastic specification.
+
+Run the [example](../examples/combinations.rs) in two processes. The initial 24-byte grant requires a mixed assignment. Replay has 32 bytes and could fit two f64 fields. Both launches must print the same ordered field values, and only the first prints setup steps.
+
+```sh
+python3 tools/limited_run.py --record target/start.json -- cargo run --locked --features deferred --example combinations -- start target/pair.precision
+python3 tools/limited_run.py --record target/replay.json -- cargo run --locked --features deferred --example combinations -- replay target/pair.precision
+```
+
+Choose a fresh path for a new experiment. The example refuses to overwrite the existing file.
 
 ## Tensor arithmetic
 

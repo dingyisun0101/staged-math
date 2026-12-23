@@ -1,10 +1,11 @@
 //! Each real field may lose one unit to rounding. Their sum may lose at most one.
 use staged_math::{
-    F64, Number, Real, RealLiteral, RealPlan, RealProgram, Result, ResultIn, Scalar, ScalarOperand,
-    ThisObject,
+    ExperimentPrecision, F32, F64, Number, Real, RealCombinations, RealLiteral, RealPlan,
+    RealProgram, Result, ResultIn, Scalar, ScalarOperand, ThisObject,
     compute::{Calibration, ExecutionContext, Fixture, Inputs, Preferred, Program, Transition},
     real,
 };
+use std::{fs, io::Write, path::Path};
 
 struct Pair;
 
@@ -56,7 +57,7 @@ enum Precision {
     NarrowY(RealPlan<Pair, (f64, f32)>),
 }
 
-fn evaluate<A, B>(plan: RealPlan<Pair, (A, B)>, a: A, b: B) -> Result<f64>
+fn evaluate<A, B>(plan: RealPlan<Pair, (A, B)>, a: A, b: B) -> Result<[f64; 2]>
 where
     A: Number<Domain = Real>,
     B: Number<Domain = Real>,
@@ -76,25 +77,42 @@ where
     let mut run = plan.instantiate(inputs)?;
     run.execute()?;
     // Explicitly widen the observations before checking the combined error.
-    Ok(f64::from(run.observe(x.field())?[0]) + f64::from(run.observe(y.field())?[0]))
+    Ok([
+        f64::from(run.observe(x.field())?[0]),
+        f64::from(run.observe(y.field())?[0]),
+    ])
 }
 
-fn main() -> Result<()> {
-    let declaration = Real::combinations()
+fn fields(selected: Precision) -> Result<[f64; 2]> {
+    match selected {
+        Precision::Full(plan) => evaluate(plan, 16_777_216_f64, 16_777_216_f64),
+        Precision::NarrowX(plan) => evaluate(plan, 16_777_216_f32, 16_777_216_f64),
+        Precision::NarrowY(plan) => evaluate(plan, 16_777_216_f64, 16_777_216_f32),
+    }
+}
+
+fn policy() -> RealCombinations<'static, Pair, Precision, 2> {
+    Real::combinations()
         .allow_combination(Precision::Full)
         .allow_combination(Precision::NarrowX)
         .allow_combination(Precision::NarrowY)
         .select_representation(Preferred([F64.key(), F64.key()]))
-        .declare(&Pair)?;
+}
+
+fn context(limit: usize) -> Result<ExecutionContext> {
+    let budget = Calibration::new("host-example-v1", 1, 8, std::time::Duration::from_secs(2))?;
+    Ok(ExecutionContext::declare()
+        .memory_limit(limit)
+        .with_calibration(budget))
+}
+
+fn compare_grants() -> Result<()> {
+    let declaration = policy().declare(&Pair)?;
 
     for limit in [32, 24, 16] {
         // At 24 bytes two mixed rows compete. Each trial observes both
         // fields after every step. The other limits require no comparison.
-        let budget = Calibration::new("host-example-v1", 1, 8, std::time::Duration::from_secs(2))?;
-        let context = ExecutionContext::declare()
-            .memory_limit(limit)
-            .with_calibration(budget);
-        let selected = declaration.prepare(&context, |_, _| None);
+        let selected = declaration.prepare(&context(limit)?, |_, _| None);
         if limit == 16 {
             assert!(matches!(
                 selected,
@@ -103,11 +121,8 @@ fn main() -> Result<()> {
             println!("16 bytes cannot fit an approved combination");
             continue;
         }
-        let sum = match selected? {
-            Precision::Full(plan) => evaluate(plan, 16_777_216_f64, 16_777_216_f64)?,
-            Precision::NarrowX(plan) => evaluate(plan, 16_777_216_f32, 16_777_216_f64)?,
-            Precision::NarrowY(plan) => evaluate(plan, 16_777_216_f64, 16_777_216_f32)?,
-        };
+        let [x, y] = fields(selected?)?;
+        let sum = x + y;
         assert_eq!(
             sum,
             if limit == 32 {
@@ -118,5 +133,43 @@ fn main() -> Result<()> {
         );
         println!("{limit} bytes available, sum {sum}");
     }
+    Ok(())
+}
+
+fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
+    let args: Vec<_> = std::env::args_os().skip(1).collect();
+    let (id, model, groups) = ("demo-42", "pair-v1", ["x", "y"]);
+    let (mut experiment, grant, destination) = match args.as_slice() {
+        [] => return Ok(compare_grants()?),
+        [mode, path] if mode == "start" => (
+            ExperimentPrecision::new(id, model, groups)?,
+            context(24)?,
+            Some(Path::new(path)),
+        ),
+        [mode, path] if mode == "replay" => (
+            ExperimentPrecision::restore(id, model, groups, &fs::read_to_string(path)?)?,
+            // Both f64 fields would now fit. Replay must retain the mixed pair.
+            ExecutionContext::declare().memory_limit(32),
+            None,
+        ),
+        _ => return Err("usage: combinations [start NEW_PATH | replay PATH]".into()),
+    };
+    let selected = policy().prepare_for(&mut experiment, &Pair, &grant, |_, _| None)?;
+    if let Some(path) = destination {
+        // The application persists the decision before binding scientific inputs.
+        let mut file = fs::File::create_new(path)?;
+        file.write_all(experiment.record()?.as_bytes())?;
+        file.sync_all()?;
+    }
+    let values = fields(selected)?;
+    let expected = experiment.widths().unwrap().map(|width| {
+        if width == F32.key() {
+            16_777_216.0
+        } else {
+            16_777_217.0
+        }
+    });
+    assert_eq!(values, expected);
+    println!("fields {values:?}");
     Ok(())
 }

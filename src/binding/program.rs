@@ -1,5 +1,5 @@
 //! Bind one group of real operands once, before supplying numerical data.
-use super::{RealBinding, RealWidths};
+use super::{ExperimentPrecision, RealBinding, RealWidths};
 use crate::{
     Encoding, Error, F32, F64, Number, Real, Representation, Result,
     compute::{Bindings, ExecutionContext, Plan, Program, Resolution, Run, Selection},
@@ -51,6 +51,31 @@ impl RealBinding {
             double,
             single,
         })
+    }
+
+    /// Make a fresh declaration for one experiment. On the first successful
+    /// preparation, freeze its width. On subsequent preparations only the
+    /// previously selected and still permitted width can be declared.
+    pub fn prepare_for<M: RealProgram<f32> + RealProgram<f64>, C: Into<Option<u128>>>(
+        &self,
+        experiment: &mut ExperimentPrecision<1>,
+        model: &M,
+        context: &ExecutionContext,
+        recurring_ps: impl Fn(Representation<Real>, &Plan) -> C,
+    ) -> Result<PreparedReal<M>> {
+        let mut binding = self.clone();
+        if let Some([width]) = experiment.widths() {
+            // A replay requirement must never grant new permission for f32.
+            if !binding.admits(width) {
+                return Err(Error::NoAlternative);
+            }
+            binding.request.add(Selection::Required(width));
+        }
+        let selected = binding
+            .declare(model)?
+            .prepare(context, experiment.estimates(recurring_ps))?;
+        experiment.freeze([selected.resolution().choice])?;
+        Ok(selected)
     }
 
     fn candidate<R: Number<Domain = Real>, M: RealProgram<R>>(

@@ -2,8 +2,8 @@
 #![cfg(feature = "deferred")]
 
 use staged_math::{
-    F32, F64, Number, Real, RealLiteral, RealPlan, RealProgram, RealWidths, Representation, Result,
-    ResultIn, Scalar, ScalarOperand, ThisObject,
+    ExperimentPrecision, F32, F64, Number, Real, RealLiteral, RealPlan, RealProgram, RealWidths,
+    Representation, Result, ResultIn, Scalar, ScalarOperand, ThisObject,
     compute::{
         Automatic, Calibration, Error, ExecutionContext, Fixture, Inputs, Preferred, Program,
         Required, Transition,
@@ -390,5 +390,104 @@ fn calibrate_only_the_two_permitted_rows_that_fit() -> Result<()> {
         previous = Some(report.choice);
     }
     assert_eq!(model.declared.borrow().len(), 3);
+    Ok(())
+}
+
+#[test]
+fn fresh_experiment_preparations_preserve_the_whole_ordered_assignment() -> Result<()> {
+    let ctx = ExecutionContext::declare()
+        .memory_limit(24)
+        .with_calibration(Calibration::new(
+            "host",
+            2,
+            16,
+            std::time::Duration::from_secs(3),
+        )?);
+    let mut experiment = ExperimentPrecision::new("study-42", "pair-v1", ["x", "y"])?;
+    let model = Pair::new();
+    let selected = permitted().prepare_for(&mut experiment, &model, &ctx, |_, _| None)?;
+    let report = match selected {
+        Precision::NarrowX(ref p) => p.resolution(),
+        Precision::NarrowY(ref p) => p.resolution(),
+        _ => panic!("only mixed assignments fit"),
+    };
+    let chosen = report.choice;
+    assert_eq!(report.calibration.as_ref().unwrap().executed_steps, 16);
+    assert_eq!(experiment.widths(), Some(chosen));
+    let text = experiment.record()?;
+    let mut restored = ExperimentPrecision::restore("study-42", "pair-v1", ["x", "y"], &text)?;
+    let model = Pair::new();
+    let wider = ExecutionContext::declare();
+    let prefer_full = permitted().select_representation(Preferred(<(f64, f64)>::key()));
+    let selected = prefer_full.prepare_for(&mut restored, &model, &wider, |_, _| -> u128 {
+        panic!("frozen precision must not be ranked again")
+    })?;
+    let report = match selected {
+        Precision::NarrowX(ref p) => p.resolution(),
+        Precision::NarrowY(ref p) => p.resolution(),
+        _ => panic!("additional memory cannot change experiment precision"),
+    };
+    assert_eq!(report.choice, chosen);
+    assert_eq!(report.assessments.len(), 1);
+    assert_eq!(report.unmet_preference, Some(<(f64, f64)>::key()));
+    assert!(report.calibration.is_none());
+    assert_eq!(*model.declared.borrow(), [chosen]);
+    assert!(matches!(
+        Real::combinations()
+            .allow_combination(Precision::Full)
+            .prepare_for(&mut restored, &model, &wider, |_, _| None),
+        Err(Error::NoAlternative)
+    ));
+    assert!(matches!(
+        permitted()
+            .select_representation(Required(<(f64, f64)>::key()))
+            .prepare_for(&mut restored, &model, &wider, |_, _| None),
+        Err(Error::NoAlternative)
+    ));
+    assert_eq!(*model.declared.borrow(), [chosen]);
+    assert!(matches!(
+        permitted().allow_combination(Precision::Both).prepare_for(
+            &mut restored,
+            &model,
+            &wider.memory_limit(16),
+            |_, _| None
+        ),
+        Err(Error::MemoryLimit {
+            required: 24,
+            limit: 16
+        })
+    ));
+    assert_eq!(restored.record()?, text);
+    Ok(())
+}
+
+#[test]
+fn records_reject_mismatched_experiments_and_malformed_widths() -> Result<()> {
+    let record = "staged-math/real-precision/v1\nstudy-42\npair-v1\nx=f32\ny=f64\n";
+    let read = |text: &str| ExperimentPrecision::restore("study-42", "pair-v1", ["x", "y"], text);
+    let expected = read(record)?;
+    assert_eq!(expected.widths(), Some([F32.key(), F64.key()]));
+    assert_eq!(expected.record()?, record);
+    for invalid in [
+        String::new(),
+        record.replace("/v1", "/v2"),
+        record.replace("study-42", "study-43"),
+        record.replace("pair-v1", "pair-v2"),
+        record.replace("f32", "i32"),
+        record.replace("f64", "f16"),
+        record.replace("x=", "y="),
+        record.replace("x=f32\n", ""),
+        record.trim_end().to_owned(),
+        format!("{record}z=f32\n"),
+        format!("{record}\n"),
+    ] {
+        assert!(read(&invalid).is_err());
+    }
+    assert!(ExperimentPrecision::restore("study-42", "pair-v1", ["y", "x"], record).is_err());
+    assert!(ExperimentPrecision::restore("study-42", "pair-v1", ["x"], record).is_err());
+    assert!(ExperimentPrecision::new("", "pair-v1", ["x"]).is_err());
+    assert!(ExperimentPrecision::new("study-42", "pair-v1", ["x", "x"]).is_err());
+    assert!(ExperimentPrecision::new("study-42", "pair-v1", ["x\ny"]).is_err());
+    assert!(ExperimentPrecision::new("study-42", "pair-v1", ["x=y"]).is_err());
     Ok(())
 }

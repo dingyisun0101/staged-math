@@ -1,6 +1,6 @@
 //! A finite list of authorized complete real representations. Entry builders
 //! and result constructors run only during declaration and preparation.
-use super::{RealPlan, RealProgram, RealWidths, policy::Request};
+use super::{ExperimentPrecision, RealPlan, RealProgram, RealWidths, policy::Request};
 use crate::{
     Error, Real, Representation, Result,
     compute::{ExecutionContext, Plan, Program, Resolution, Selection},
@@ -87,6 +87,30 @@ impl<'a, M: 'a, P: 'a, const N: usize> RealCombinations<'a, M, P, N> {
     /// Reject duplicate rows and conflicting requirements before building
     /// any candidate. Declare each eligible tuple exactly once.
     pub fn declare(&self, model: &M) -> Result<CombinationDeclaration<'a, P, N>> {
+        self.declare_matching(model, None)
+    }
+
+    /// Select the experiment's complete assignment once. A later preparation
+    /// checks the current permission list and resource grant, skipping all
+    /// other combinations, cost estimates and calibration trials.
+    pub fn prepare_for<C: Into<Option<u128>>>(
+        &self,
+        experiment: &mut ExperimentPrecision<N>,
+        model: &M,
+        context: &ExecutionContext,
+        recurring_ps: impl Fn(Key<N>, &Plan) -> C,
+    ) -> Result<P> {
+        let declaration = self.declare_matching(model, experiment.widths())?;
+        let (key, selected) = declaration.resolve(context, experiment.estimates(recurring_ps))?;
+        experiment.freeze(key)?;
+        Ok(selected)
+    }
+
+    fn declare_matching(
+        &self,
+        model: &M,
+        frozen: Option<Key<N>>,
+    ) -> Result<CombinationDeclaration<'a, P, N>> {
         let policy = self.request.preference()?;
         for (i, (key, _)) in self.rows.iter().enumerate() {
             if self.rows[..i].iter().any(|(other, _)| key == other) {
@@ -96,7 +120,9 @@ impl<'a, M: 'a, P: 'a, const N: usize> RealCombinations<'a, M, P, N> {
         let rows: Vec<_> = self
             .rows
             .iter()
-            .filter(|(key, _)| self.request.permits(*key))
+            .filter(|(key, _)| {
+                self.request.permits(*key) && frozen.is_none_or(|widths| widths == *key)
+            })
             .map(|(key, build)| (*key, build(model)))
             .collect();
         if rows.is_empty() {
@@ -122,6 +148,15 @@ impl<P, const N: usize> CombinationDeclaration<'_, P, N> {
         context: &ExecutionContext,
         recurring_ps: impl Fn(Key<N>, &Plan) -> C,
     ) -> Result<P> {
+        self.resolve(context, recurring_ps)
+            .map(|(_, selected)| selected)
+    }
+
+    fn resolve<C: Into<Option<u128>>>(
+        &self,
+        context: &ExecutionContext,
+        recurring_ps: impl Fn(Key<N>, &Plan) -> C,
+    ) -> Result<(Key<N>, P)> {
         let choices = self.rows.iter().map(|(key, result)| {
             (
                 *key,
@@ -135,6 +170,6 @@ impl<P, const N: usize> CombinationDeclaration<'_, P, N> {
             .find(|(key, _)| *key == selection.choice)
             .and_then(|(_, c)| c.as_ref().ok())
             .ok_or(Error::NoAlternative)?;
-        Ok((winner.selected)(selection))
+        Ok((selection.choice, (winner.selected)(selection)))
     }
 }

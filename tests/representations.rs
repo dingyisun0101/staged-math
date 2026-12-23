@@ -413,3 +413,88 @@ fn calibration_keeps_the_initial_measurement_private_to_the_fixture_run() -> Res
     }
     Ok(())
 }
+
+#[test]
+fn frozen_single_width_never_grants_new_permission() -> Result<()> {
+    let mut experiment = ExperimentPrecision::new("run-42", "increment-v1", ["x"])?;
+    assert!(experiment.record().is_err());
+    let allowed = Real::unbound().allow_representation(F32);
+    let model = Increment::one();
+    let ctx = ExecutionContext::declare();
+    // Initial failure must leave the experiment unresolved.
+    assert!(matches!(
+        allowed.prepare_for(&mut experiment, &model, &ctx, |_, _| None),
+        Err(Error::MissingCostEvidence)
+    ));
+    assert!(experiment.widths().is_none());
+    let first = allowed.prepare_for(&mut experiment, &model, &ctx, |key, _| {
+        if key == F32.key() { 1 } else { 2 }
+    })?;
+    assert!(matches!(first, PreparedReal::F32(_)));
+    let text = experiment.record()?;
+    assert_eq!(
+        text,
+        "staged-math/real-precision/v1\nrun-42\nincrement-v1\nx=f32\n"
+    );
+
+    let mut replay = ExperimentPrecision::restore("run-42", "increment-v1", ["x"], &text)?;
+    let model = Increment::one();
+    let no_cost = |_, _: &compute::Plan| -> u128 { panic!("replay cannot rank widths") };
+    for restricted in [
+        Real::unbound(),
+        allowed.clone().select_representation(Required(F64.key())),
+    ] {
+        assert!(matches!(
+            restricted.prepare_for(&mut replay, &model, &ctx, no_cost),
+            Err(Error::NoAlternative)
+        ));
+    }
+    assert_eq!(model.declarations.get(), 0);
+    let preferred = allowed.select_representation(Preferred(F64.key()));
+    for frozen in [&mut experiment, &mut replay] {
+        let selected = preferred.prepare_for(frozen, &model, &ctx, no_cost)?;
+        assert!(matches!(selected, PreparedReal::F32(_)));
+        let report = selected.resolution();
+        assert_eq!(report.unmet_preference, Some(F64.key()));
+        assert!(report.calibration.is_none());
+        assert_eq!(report.assessments.len(), 1);
+        assert_eq!(report.assessments[0].recurring_ps, Ok(None));
+        assert_eq!(frozen.record()?, text);
+    }
+    assert_eq!(model.declarations.get(), 2);
+    Ok(())
+}
+
+#[test]
+fn frozen_width_cannot_fall_back_on_lost_resources_or_a_failed_declaration() -> Result<()> {
+    let ctx = ExecutionContext::declare();
+    let mut frozen = ExperimentPrecision::new("test", "increment-v1", ["x"])?;
+    let model = Increment::one();
+    let allowed = Real::unbound().allow_representation(F32);
+    let selected = allowed.prepare_for(&mut frozen, &model, &ctx, |_, _| 1)?;
+    assert!(matches!(selected, PreparedReal::F64(_)));
+    let tight = ctx.clone().memory_limit(12);
+    assert!(matches!(
+        allowed.prepare_for(&mut frozen, &model, &tight, |_, _| None),
+        Err(Error::MemoryLimit {
+            required: 24,
+            limit: 12
+        })
+    ));
+    assert_eq!(frozen.widths(), Some([F64.key()]));
+
+    let mut narrow = ExperimentPrecision::new("test-2", "increment-v1", ["x"])?;
+    let selected = allowed.prepare_for(&mut narrow, &model, &tight, |_, _| None)?;
+    assert!(matches!(selected, PreparedReal::F32(_)));
+    let bad = Increment {
+        amount: real!(16_777_217),
+        ..Increment::one()
+    };
+    assert!(matches!(
+        allowed.prepare_for(&mut narrow, &bad, &ctx, |_, _| None),
+        Err(Error::Kernel("real literal outside representation"))
+    ));
+    assert_eq!(bad.declarations.get(), 1);
+    assert_eq!(narrow.widths(), Some([F32.key()]));
+    Ok(())
+}
