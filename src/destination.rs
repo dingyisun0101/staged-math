@@ -1,12 +1,11 @@
 /// Declare an independent derived value.
 pub struct NewObject;
-/// Advance the two fields authorized by the enclosing transition.
+/// Advance the receiver authorized by the enclosing transition.
 ///
 /// ```compile_fail
 /// use staged_math::{Scalar, Real, ResultIn, ThisObject};
 /// let x=Scalar::<Real>::declare().unwrap();
-/// let v=Vector::<Real>::declare(&axis).unwrap();
-/// let update=(&x,&v).result_in(ThisObject);
+/// let update=(&x).result_in(ThisObject);
 /// ```
 pub struct ThisObject;
 

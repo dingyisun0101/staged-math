@@ -34,9 +34,39 @@ let step = Transition::ordered(&mut x, |mut state| {
 
 Retain the initial definition in the program. Each run captures its own baseline. A checkpoint restores that original result. A scoped update keeps the source identity and cannot change its type. The current scalar chains use the host executor. Plan-time negotiation between multiple widths for a single untyped field remains open.
 
-## Tensors and integration
+## Tensor arithmetic
 
-Each `Tensor<D>` has one typed compute field and an ordered list of axes. Rank is the number of axes. A `Vector<D>` wraps a rank-one tensor. Moving a tensor into its vector role preserves identity. Use a common axis declaration or clone its handle when two quantities describe the same sites. Equal lengths alone cannot establish correspondence. Explicit remapping is outside the initial workload.
+A [tensor](../src/tensor.rs) has one compute field. Its ordered axes determine its rank and extents. `Tensor::<Real>::declare([&rows, &columns])?` uses f64. Specify `Tensor::<Real, f32>` or `Tensor::<Real>::select_representation([&rows, &columns], Required(F32))?` to use f32. Bind a flat array with the last axis varying fastest. For a source carrying its own shape, use `inputs.bind_shaped(tensor.field(), shape, values)?` to check every extent.
+
+The [tensor example](../examples/tensor.rs) computes the average of two measurements in different site orders. Entry i of the permutation gives the source index for output site i.
+
+```rust
+let average = (&y)
+    .result_in(NewObject)
+    .align_axis(0, &sites, [2, 0, 1])
+    .tensor_addition(&x)
+    .scalar_division(&real!(2))
+    .finish()?;
+```
+
+The four `tensor_*` arithmetic methods work element by element. Each corresponding axis must have the same identity, including in a scoped update. Reuse the declaration or clone its handle. Equal lengths are insufficient. A new result can explicitly align one axis with a bijection over its full extent. The plan records the operation and the kernel uses the permutation directly. A `scalar_*` method applies one scalar across all entries. There is no implicit broadcasting between tensors.
+
+Inspect the ordered axes with `chain.axes()` before finishing. A completed new result is a compute measurement that returns an independent row-major vector. An update through `ThisObject` keeps its axes and numerical type. All elements must succeed for the step to publish. The [tensor tests](../tests/tensors.rs) cover ownership, permutation, exactness, failed writes and checkpoint replay.
+
+## Vector and matrix roles
+
+Use `Vector::from_tensor` or `Matrix::from_tensor` to move a tensor into an owning role. Use `tensor.as_vector()?` or `tensor.as_matrix()?` for a checked read-only view. Vector roles require rank one and matrix roles require rank two. Both preserve the original field and share one input binding with it.
+
+```rust
+let product = left.as_matrix()?
+    .result_in(NewObject)
+    .matrix_multiplication(&right.as_matrix()?)
+    .finish()?;
+```
+
+Matrix multiplication requires a shared identity for the left column and right row axes. The result takes its rows from the left and columns from the right. The host implementation accumulates each dot product from its first term in increasing inner index order, using the declared width. It evaluates the left expression on demand, so nested products may repeat work. These general operations have no device provider or sustained timing qualification yet.
+
+## Paired integration
 
 For a pair of vectors x and v the first method supports x′ = v and v′ = f([x_left, x, x_right], p), with one scalar parameter p per run. Every intermediate stage uses its own current values. A missing neighbor repeats the endpoint at that stage. Reconstructing the intermediate triples needs at most five input sites. The implementation computes the two final values together in one paired dispatch and checks them for finiteness before publication. The acceleration function must be pure. Time-dependent and velocity-dependent acceleration require other methods.
 

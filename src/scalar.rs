@@ -1,7 +1,7 @@
 //! A scalar declaration fixes one mathematical domain and one exact storage type.
 use crate::{
     Domain, Encoding, Number, Result,
-    compute::{Field, Inputs, Selection, State, Target},
+    compute::{Field, Inputs, Selection, Target, TargetScope},
     expression::ScalarState,
 };
 
@@ -69,13 +69,8 @@ impl<D: Domain, R: Number<Domain = D>> Scalar<D, R> {
 }
 
 impl<D: Domain, R: Number<Domain = D>> Target for Scalar<D, R> {
-    type Value = R;
-    type Metadata = ();
     type Handle<'a> = ScalarState<'a, R>;
-    fn target(&mut self) -> (&mut Field<R>, ()) {
-        (&mut self.field, ())
-    }
-    fn scoped(state: State<'_, R>, (): ()) -> ScalarState<'_, R> {
-        ScalarState(state)
+    fn open_target<'a>(&mut self, scope: TargetScope<'a>) -> Self::Handle<'a> {
+        ScalarState(scope.bind(&mut self.field))
     }
 }

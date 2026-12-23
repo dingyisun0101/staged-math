@@ -31,11 +31,15 @@ pub use staged_compute::{Error, Result};
 #[cfg(feature = "tensor")]
 mod operations;
 #[cfg(feature = "tensor")]
+mod pointwise;
+#[cfg(feature = "tensor")]
 mod tensor;
 #[cfg(feature = "tensor")]
 pub use operations::{PairExpression, PairState, PairUpdate, Pending, Reduction};
 #[cfg(feature = "tensor")]
-pub use tensor::{Axis, Tensor, Vector};
+pub use pointwise::{MatrixOperand, TensorOperand};
+#[cfg(feature = "tensor")]
+pub use tensor::{Axis, Matrix, MatrixView, Tensor, TensorState, Vector, VectorView};
 
 /// CUDA C++ implementation of binary64 RK4 and fixed-order sums. A trusted
 /// operation owner supplies the device functions for force and site energy.
