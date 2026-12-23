@@ -71,6 +71,33 @@ An experiment record describes the assignment of draws. To resume a simulation, 
 
 The [record reader](../src/random/record.rs) rejects unsupported generator identities or versions with `RandomError::UnsupportedVersion`. This includes the six stateful methods `pcg64`, `pcg64_mcg`, `small_rng`, `chacha8`, `chacha12` and `chacha20`. Passing their seed to `IndexedRng::splitmix64_v1` would start a different sequence. For historical runs use the original library revision, lockfile, lane layout, distribution calls and numerical environment. The [legacy implementation](../legacy/src/algorithm/random/stream.rs) remains outside the active build. A mid-run restart also requires sufficient continuation information from the original method.
 
+## Indexed vector transitions
+
+With the `tensor` feature a [typed event sequence](../src/random/events.rs) updates a vector and its next event number together. Declare one sequence per sampling purpose. Prepare once, then bind the stream and first coordinate for each run.
+
+```rust
+let sign = Purpose::named("walk.sign.v1").word(0);
+let experiment = ExperimentRng::splitmix64_v1(
+    17, [Stream::independent("walk", 0)], [sign.purpose()],
+)?;
+let mut events = sign.events()?;
+let mut x = Vector::<Real>::declare(&Axis::with_length(3)?)?;
+let step = events.transition(&mut x, "walk", |v, word| {
+    Ok(v + if word >> 63 == 0 { -1.0 } else { 1.0 })
+})?;
+let plan = Program::declare().transition(step).prepare(&ExecutionContext::declare())?;
+let mut data = Inputs::new();
+x.bind(&mut data, [0.0; 3])?;
+events.bind(&mut data, &experiment, "walk", 0, 0)?;
+let mut run = plan.instantiate(data)?;
+run.execute_steps(12)?;
+assert_eq!(run.observe(events.next_event())?, [12]);
+```
+
+The host transition evaluates one typed draw per global vector index at component zero. The map must be pure. Lookup of the experiment, case, replicate and transform takes place during binding. Each transition invocation prepares the step prefix once, then computes each sample directly. A rejected step leaves the vector and event number unchanged. Reusing a sequence twice in program order consumes consecutive coordinates. Use distinct purposes for different mechanisms.
+
+For restart, register `events.checkpoint(&mut schema, "seed", "next-event")?` alongside the vector and save the matching experiment record. The [event tests](../tests/events.rs) exercise paired and independent runs, exhaustion, rejection of a late invalid result and restoration above $2^{54}$. A required GPU plan cannot use this host transition.
+
 ## Verified migration
 
 A model drawing indexed samples during continuation registers the active purposes with [`ExperimentRng::migration_schema`](../src/random/migration.rs). Start from a complete checkpoint schema. The last argument lists exactly the purposes sampled by the migrating operation after restart.

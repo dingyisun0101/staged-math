@@ -17,6 +17,10 @@
 #[cfg(feature = "cuda")]
 mod cuda;
 mod error;
+#[cfg(feature = "tensor")]
+mod events;
+#[cfg(feature = "tensor")]
+pub use events::IndexedEvents;
 mod experiment;
 mod indexed;
 #[cfg(feature = "deferred")]

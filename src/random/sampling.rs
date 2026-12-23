@@ -40,7 +40,7 @@ impl Recipe {
 #[derive(Clone, Copy)]
 pub struct Sample<'a, F> {
     purpose: Purpose<'a>,
-    evaluate: F,
+    pub(super) evaluate: F,
 }
 
 impl<'a, F> Sample<'a, F> {

@@ -1,0 +1,132 @@
+//! Exercise the vector transition as a standalone math consumer.
+#![cfg(feature = "tensor")]
+
+use staged_math::{
+    Axis, Integer, Real, Vector,
+    compute::{Error, ExecutionContext, Gpu, Inputs, Program, Required},
+    random::{ExperimentRng, NormalTransform, Purpose, Stream},
+};
+
+type Test = Result<(), Box<dyn std::error::Error>>;
+
+#[test]
+fn one_plan_tracks_each_bound_stream_and_restores_the_next_draw() -> Test {
+    let word = Purpose::named("sign").word(5);
+    let e = ExperimentRng::splitmix64_v1(
+        91,
+        [
+            Stream::paired("a", 0, "ab"),
+            Stream::paired("b", 0, "ab"),
+            Stream::independent("c", 1),
+        ],
+        [word.purpose()],
+    )?;
+    let mut events = word.events()?;
+    let mut x = Vector::<Integer, u64>::declare(&Axis::with_length(9)?)?;
+    let transition = events.transition(&mut x, "xor", |old, draw| Ok(old ^ draw))?;
+    let program = Program::declare().transition(transition);
+    assert!(
+        program
+            .prepare(&ExecutionContext::declare().select_device(Required(Gpu)))
+            .is_err()
+    );
+    let plan = program.prepare(&ExecutionContext::declare())?;
+    let mut schema = plan.checkpoint_schema("xor", 1)?;
+    schema.field("value", x.field())?;
+    events.checkpoint(&mut schema, "seed", "counter")?;
+    let mut results = Vec::new();
+    for (case, replicate) in [("a", 0), ("b", 0), ("c", 1)] {
+        let sample = e.bind(case, replicate, word)?.host()?;
+        let first = (1_u64 << 54) + 9;
+        let mut data = Inputs::new();
+        x.bind(&mut data, [0; 9])?;
+        events.bind(&mut data, &e, case, replicate, first)?;
+        let mut run = plan.instantiate(data)?;
+        run.execute_steps(3)?;
+        let mut resumed = schema
+            .import(&schema.export(&run.checkpoint()?)?)?
+            .into_run()?;
+        resumed.execute_steps(7)?;
+        run.execute_steps(7)?;
+        assert_eq!(resumed.observe(events.next_event())?, [first + 10]);
+        let result = resumed.observe(x.field())?;
+        assert_eq!(result, run.observe(x.field())?);
+        for (i, value) in result.iter().enumerate() {
+            let item = u64::try_from(i)?;
+            let expected = (first..first + 10).fold(0, |a, t| a ^ sample.at(t).sample(item, 0));
+            assert_eq!(*value, expected);
+        }
+        results.push(result);
+    }
+    assert_eq!(results[0], results[1]);
+    assert_ne!(results[0], results[2]);
+    Ok(())
+}
+
+#[test]
+fn binding_checks_the_transform_before_publishing_inputs() -> Test {
+    let gpu = Purpose::named("bath").standard_normal_f64(NormalTransform::Cuda);
+    let host = Purpose::named("bath").standard_normal_f64(NormalTransform::Host);
+    let e = ExperimentRng::splitmix64_v1(
+        17,
+        [
+            Stream::paired("paired", 0, "group"),
+            Stream::independent("free", 1),
+        ],
+        [gpu.purpose()],
+    )?;
+    let mut data = Inputs::new();
+    let events = gpu.events()?;
+    assert_eq!(events.normal_transform_f64(), Some(NormalTransform::Cuda));
+    assert_eq!(
+        Purpose::named("uniform")
+            .unit_f64(0)
+            .events()?
+            .normal_transform_f64(),
+        None
+    );
+    assert_eq!(
+        events.bind(&mut data, &e, "paired", 0, 0),
+        Err(Error::IncompatibleProvider)
+    );
+    assert!(host.events()?.bind(&mut data, &e, "free", 1, 0).is_err());
+    assert!(events.bind(&mut data, &e, "missing", 0, 0).is_err());
+    events.bind(&mut data, &e, "free", 1, 0)?;
+    Ok(())
+}
+
+#[test]
+fn late_failure_and_exhaustion_preserve_the_entire_vector_and_counter() -> Test {
+    let uniform = Purpose::named("add").unit_f64(0);
+    let e = ExperimentRng::splitmix64_v1(17, [Stream::independent("a", 0)], [uniform.purpose()])?;
+    let mut events = uniform.events()?;
+    let mut x = Vector::<Real>::declare(&Axis::with_length(3)?)?;
+    let add = events.transition(&mut x, "add", |old, sample| {
+        Ok(if old < 0.0 {
+            f64::INFINITY
+        } else {
+            old + sample
+        })
+    })?;
+    let plan = Program::declare()
+        .transition(add)
+        .prepare(&ExecutionContext::declare())?;
+    for (first, last, expected) in [
+        (0, -1.0, Error::Kernel("invalid indexed result")),
+        (u64::MAX, 1.0, Error::StepOverflow),
+    ] {
+        let mut data = Inputs::new();
+        x.bind(&mut data, [1.0, 2.0, last])?;
+        events.bind(&mut data, &e, "a", 0, first)?;
+        let mut run = plan.instantiate(data)?;
+        for _ in 0..2 {
+            assert!(
+                matches!(run.execute(), Err(Error::Execution {cause, ..}) if *cause == expected)
+            );
+            assert_eq!(run.completed_steps(), 0);
+            assert_eq!(run.observe(x.field())?, [1.0, 2.0, last]);
+            assert_eq!(run.observe(events.next_event())?, [first]);
+        }
+    }
+    Ok(())
+}
