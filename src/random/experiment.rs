@@ -1,5 +1,5 @@
 //! Stream assignments are resolved before dispatch and immutable during runs.
-use super::{IndexedRng, RandomError, domain};
+use super::{IndexedRng, RandomError, domain, sampling::Recipe};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Reserved purpose used only to derive v1 per-replicate seeds.
@@ -23,7 +23,7 @@ impl<'a> Stream<'a> {
         }
     }
 
-    /// Share corresponding indexed draws across all cases with this group
+    /// Share corresponding final samples across all cases with this group
     /// and replicate. Different replicates still receive different seeds.
     pub const fn paired(case: &'a str, replicate: u64, group: &'a str) -> Self {
         Self {
@@ -37,8 +37,9 @@ impl<'a> Stream<'a> {
 /// A purpose for an indexed step, including any reserved application domains.
 #[derive(Clone, Copy, Debug)]
 pub struct Purpose<'a> {
-    name: &'a str,
-    id: u64,
+    pub(super) name: &'a str,
+    pub(super) id: u64,
+    pub(super) recipe: Option<Recipe>,
 }
 
 impl<'a> Purpose<'a> {
@@ -49,7 +50,11 @@ impl<'a> Purpose<'a> {
 
     /// Register an existing numeric purpose, e.g. a historical physics domain.
     pub const fn fixed(name: &'a str, id: u64) -> Self {
-        Self { name, id }
+        Self {
+            name,
+            id,
+            recipe: None,
+        }
     }
 }
 
@@ -65,7 +70,7 @@ pub(super) struct Case {
 pub struct ExperimentRng {
     pub(super) root: u64,
     pub(super) cases: BTreeMap<String, Case>,
-    pub(super) purposes: BTreeMap<String, u64>,
+    pub(super) purposes: BTreeMap<String, (u64, Option<Recipe>)>,
 }
 
 /// Names are exact, unnormalized UTF-8. Control characters include the record
@@ -89,11 +94,11 @@ impl ExperimentRng {
     ) -> Result<Self, RandomError> {
         let mut names = BTreeMap::new();
         let mut numbers = BTreeSet::from([domain(DERIVATION)]);
-        for Purpose { name, id } in purposes {
+        for Purpose { name, id, recipe } in purposes {
             check_name(name)?;
             if name == DERIVATION
                 || !numbers.insert(id)
-                || names.insert(name.to_owned(), id).is_some()
+                || names.insert(name.to_owned(), (id, recipe)).is_some()
             {
                 return Err(RandomError::PurposeCollision);
             }
@@ -156,22 +161,31 @@ impl ExperimentRng {
         self.root
     }
 
-    /// Resolve the case and replicate before numerical execution. An omitted
-    /// stream never receives an automatically generated replacement seed.
-    pub fn stream(&self, case: &str, replicate: u64) -> Result<IndexedRng, RandomError> {
+    /// Expose the recorded seed for provenance and direct historical replay.
+    /// The seed alone carries no permission to run a paired transform.
+    pub fn resolved_seed(&self, case: &str, replicate: u64) -> Result<u64, RandomError> {
         self.cases
             .get(case)
             .and_then(|c| c.seeds.get(&replicate))
             .copied()
-            .map(IndexedRng::splitmix64_v1)
             .ok_or(RandomError::UnknownStream)
+    }
+
+    /// Obtain an unrestricted generator for an independent stream.
+    /// Paired cases require [Self::bind] and a declared final sample.
+    pub fn stream(&self, case: &str, replicate: u64) -> Result<IndexedRng, RandomError> {
+        let seed = self.resolved_seed(case, replicate)?;
+        if self.cases[case].group.is_some() {
+            return Err(RandomError::PairedSamplerRequired);
+        }
+        Ok(IndexedRng::splitmix64_v1(seed))
     }
 
     /// Look up a declared numeric purpose once, before the step loop.
     pub fn purpose(&self, name: &str) -> Result<u64, RandomError> {
         self.purposes
             .get(name)
-            .copied()
+            .map(|&(id, _)| id)
             .ok_or(RandomError::UnknownPurpose)
     }
 }

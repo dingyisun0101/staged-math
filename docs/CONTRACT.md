@@ -189,6 +189,8 @@ python3 tools/limited_run.py --record target/sweep-replay.json -- cargo run --lo
 
 Use the [indexed randomness contract](RANDOM.md) for simulation inputs and stochastic steps. Keep case and replicate IDs stable across sweep order, worker placement and retries. Each stream assignment is explicit. A shared numerical representation across cases creates no shared randomness. Save the stream record alongside the precision record. Use separate disposable inputs for calibration.
 
+Paired comparisons require identical final sample bits. Register a typed sampler per purpose, bind it before preparation and apply its placement rule to the operation that generates the sample. The selected provider must use the checked host sampler or CUDA function. Paired normal draws fix one native transform and numerical environment. An operation consuming already sampled values can run elsewhere. Independent streams, portable indexed samplers and standalone direct seeds retain their placement freedom.
+
 ## Tensor arithmetic
 
 A [tensor](../src/tensor.rs) has one compute field. Its ordered axes determine its rank and extents. `Tensor::<Real>::declare([&rows, &columns])?` uses f64. Specify `Tensor::<Real, f32>` or `Tensor::<Real>::select_representation([&rows, &columns], Required(F32))?` to use f32. Bind a flat array with the last axis varying fastest. For a source carrying its own shape, use `inputs.bind_shaped(tensor.field(), shape, values)?` to check every extent.

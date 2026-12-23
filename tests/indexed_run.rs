@@ -97,3 +97,66 @@ fn observations_retries_and_checkpoints_preserve_the_next_draw()
     }
     Ok(())
 }
+
+#[test]
+fn paired_sampler_constrains_only_the_generating_operation()
+-> Result<(), Box<dyn std::error::Error>> {
+    use staged_math::{
+        compute::{Automatic, Cpu, Gpu, Preferred, Reason, Required, Scope},
+        random::NormalTransform,
+    };
+    let noise = Purpose::named("bath").standard_normal_f64(NormalTransform::Host);
+    let coin = Purpose::named("coin").word(0);
+    let experiment = ExperimentRng::splitmix64_v1(
+        17,
+        [
+            Stream::paired("A", 1, "trial"),
+            Stream::paired("B", 1, "trial"),
+            Stream::independent("free", 1),
+        ],
+        [noise.purpose(), coin.purpose()],
+    )?;
+    assert_eq!(experiment.bind("free", 1, noise)?.placement()?, Automatic);
+    assert_eq!(experiment.bind("B", 1, coin)?.placement()?, Automatic);
+    let bound = experiment.bind("A", 1, noise)?;
+    let rule = bound.placement()?;
+    assert_eq!(rule, Required(Cpu));
+    let sampler = bound.host()?;
+    let mut value = Field::<f64>::new([])?;
+    let operation = Transition::ordered(&mut value, |mut state| {
+        state
+            .select_device(rule)
+            .update("paired noise", move |_, out| {
+                out[0] = sampler.at(12).sample(42, 0);
+                Ok(())
+            })
+    })?;
+    let program = Program::declare().transition(operation);
+    let context = ExecutionContext::declare();
+    assert!(matches!(
+        program.prepare(&context.clone().select_device(Required(Gpu))),
+        Err(Error::ConflictingRequirements {
+            first: Scope::Context,
+            second: Scope::Operation("paired noise")
+        })
+    ));
+    let plan = program.prepare(&context.select_device(Preferred(Gpu)))?;
+    assert_eq!(
+        plan.fallbacks()[0].reason,
+        Reason::RequiredBy(Scope::Operation("paired noise"))
+    );
+    let mut inputs = Inputs::new();
+    inputs.bind_shaped(&value, [], [0.0])?;
+    let mut run = plan.instantiate(inputs)?;
+    run.execute()?;
+    assert_eq!(
+        run.observe(&value)?[0].to_bits(),
+        experiment
+            .bind("B", 1, noise)?
+            .host()?
+            .at(12)
+            .sample(42, 0)
+            .to_bits()
+    );
+    Ok(())
+}

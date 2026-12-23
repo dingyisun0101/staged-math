@@ -1,5 +1,7 @@
 //! Public indexed randomness checks. No dependency on execution or a global pool.
-use staged_math::random::{ExperimentRng, IndexedRng, Purpose, RandomError, Stream, domain};
+use staged_math::random::{
+    ExperimentRng, IndexedRng, NormalTransform, Purpose, RandomError, Stream, domain,
+};
 
 type Result<T> = std::result::Result<T, RandomError>;
 
@@ -48,19 +50,22 @@ fn stable_streams_ignore_dispatch_order_and_unrelated_cases() -> Result<()> {
         experiment.stream("control", 0)?.seed(),
         9_064_354_283_109_703_212
     );
-    assert_eq!(experiment.stream("A", 0)?.seed(), 1_776_878_045_060_680_397);
+    assert_eq!(experiment.resolved_seed("A", 0)?, 1_776_878_045_060_680_397);
     assert_eq!(
-        experiment.stream("A", 1)?.seed(),
+        experiment.resolved_seed("A", 1)?,
         14_976_176_820_661_570_191
     );
     assert_eq!(
         experiment.stream("μ-force", u64::MAX)?.seed(),
         16_158_056_340_349_696_019
     );
-    assert_eq!(experiment.stream("A", 0)?, experiment.stream("B", 0)?);
+    assert_eq!(
+        experiment.resolved_seed("A", 0)?,
+        experiment.resolved_seed("B", 0)?
+    );
     assert_ne!(
-        experiment.stream("A", 0)?,
-        experiment.stream("comparison", 0)?
+        experiment.resolved_seed("A", 0)?,
+        experiment.resolved_seed("comparison", 0)?
     );
     assert_eq!(experiment.stream("B", 1), Err(RandomError::UnknownStream));
     assert_eq!(
@@ -68,19 +73,23 @@ fn stable_streams_ignore_dispatch_order_and_unrelated_cases() -> Result<()> {
         Err(RandomError::UnknownPurpose)
     );
     let subset = ExperimentRng::splitmix64_v1(17, [declarations[2]], [])?;
-    assert_eq!(subset.stream("B", 0)?, experiment.stream("A", 0)?);
-    let changed = ExperimentRng::splitmix64_v1(18, declarations, purposes)?;
-    assert_ne!(experiment.stream("A", 0)?, changed.stream("A", 0)?);
-    let a = experiment.stream("A", 0)?.at(7, 71).event(13, 5);
-    let b = experiment.stream("B", 0)?.at(7, 71).event(13, 5);
-    // A sampler's rejection count cannot advance another event or its partner.
-    for bound in [3, 127, u64::MAX / 2 + 2, u64::MAX] {
-        assert_eq!(a.uniform_index(bound)?, b.uniform_index(bound)?);
-    }
     assert_eq!(
-        a.standard_normal_f64().to_bits(),
-        b.standard_normal_f64().to_bits()
+        subset.resolved_seed("B", 0)?,
+        experiment.resolved_seed("A", 0)?
     );
+    let changed = ExperimentRng::splitmix64_v1(18, declarations, purposes)?;
+    assert_ne!(
+        experiment.resolved_seed("A", 0)?,
+        changed.resolved_seed("A", 0)?
+    );
+    assert_eq!(
+        experiment.stream("A", 0),
+        Err(RandomError::PairedSamplerRequired)
+    );
+    assert!(matches!(
+        experiment.bind("B", 0, Purpose::fixed("initial", 71).word(0)),
+        Err(RandomError::IncompatibleSampler)
+    ));
     Ok(())
 }
 
@@ -199,5 +208,112 @@ fn partitions_workers_and_item_order_preserve_each_draw() -> Result<()> {
         });
         assert_eq!(actual, expected);
     }
+    Ok(())
+}
+
+#[test]
+fn replay_binds_the_final_sample_before_execution() -> Result<()> {
+    use NormalTransform::{Cuda, Host};
+    let noise = Purpose::fixed("bath", 71).standard_normal_f64(Host);
+    let device = Purpose::named("native").standard_normal_f32(Cuda);
+    let word = Purpose::named("word").word(u64::MAX);
+    let first = Purpose::named("first").unit_f32(0);
+    let second = Purpose::named("second").unit_f64(1);
+    let choice = Purpose::named("choice").uniform_index((1_u64 << 63) + 1);
+    let experiment = ExperimentRng::splitmix64_v1(
+        17,
+        [
+            Stream::paired("A", 0, "trial"),
+            Stream::paired("B", 0, "trial"),
+            Stream::independent("free", 0),
+        ],
+        [
+            noise.purpose(),
+            device.purpose(),
+            word.purpose(),
+            first.purpose(),
+            second.purpose(),
+            choice.purpose(),
+            Purpose::named("reserved"),
+        ],
+    )?;
+    let text = experiment.record();
+    assert!(text.starts_with("staged-math/experiment-rng/v2\n"));
+    assert!(text.contains("purpose\tbath\t71\tnormal-f64-v1\thost\n"));
+    let replay = ExperimentRng::restore(&text)?;
+    assert_eq!(replay.record(), text);
+    for invalid in [
+        text.replace("/v2", "/v1"),
+        text.replace("normal-f32-v1", "normal-f32-v2"),
+        text.replace("cuda", "other"),
+        text.replace("index-v1\t9", "index-v1\t09"),
+        text.replace("\thost\n", "\n"),
+    ] {
+        assert!(ExperimentRng::restore(&invalid).is_err());
+    }
+    let switched = ExperimentRng::restore(&text.replace("\thost\n", "\tcuda\n"))?;
+    assert!(matches!(
+        switched.bind("A", 0, noise),
+        Err(RandomError::IncompatibleSampler)
+    ));
+    assert!(matches!(
+        replay.stream("A", 0),
+        Err(RandomError::PairedSamplerRequired)
+    ));
+    assert!(matches!(
+        replay.bind("B", 0, Purpose::fixed("bath", 71).standard_normal_f32(Host)),
+        Err(RandomError::IncompatibleSampler)
+    ));
+    assert!(matches!(
+        replay.bind("B", 0, Purpose::fixed("bath", 72).standard_normal_f64(Host)),
+        Err(RandomError::IncompatibleSampler)
+    ));
+    assert!(matches!(
+        replay.bind("B", 0, Purpose::named("first").unit_f32(1)),
+        Err(RandomError::IncompatibleSampler)
+    ));
+    assert!(matches!(
+        replay.bind("B", 0, Purpose::named("choice").uniform_index(4)),
+        Err(RandomError::IncompatibleSampler)
+    ));
+    assert!(matches!(
+        replay.bind("B", 0, Purpose::named("word").unit_f64(u64::MAX)),
+        Err(RandomError::IncompatibleSampler)
+    ));
+    assert!(matches!(
+        replay.bind("B", 0, device)?.host(),
+        Err(RandomError::IncompatiblePlacement)
+    ));
+    let independent = replay.bind("free", 0, device)?.host()?.at(12);
+    assert_eq!(
+        independent.sample(5, 0).to_bits(),
+        replay
+            .stream("free", 0)?
+            .at(12, replay.purpose("native")?)
+            .event(5, 0)
+            .standard_normal_f32()
+            .to_bits()
+    );
+
+    let values = |e: &ExperimentRng, case: &str| -> Result<_> {
+        let normal = e.bind(case, 0, noise)?.host()?.at(12);
+        let index = e.bind(case, 0, choice)?.host()?.at(12);
+        let raw = e.bind(case, 0, word)?.host()?.at(12);
+        let single = e.bind(case, 0, first)?.host()?.at(12);
+        let double = e.bind(case, 0, second)?.host()?.at(12);
+        (0..1027)
+            .map(|i| {
+                let c = i % 7;
+                Ok((
+                    normal.sample(i, c).to_bits(),
+                    index.sample(i, c)?,
+                    raw.sample(i, c),
+                    single.sample(i, c).to_bits(),
+                    double.sample(i, c).to_bits(),
+                ))
+            })
+            .collect::<Result<Vec<_>>>()
+    };
+    assert_eq!(values(&experiment, "A")?, values(&replay, "B")?);
     Ok(())
 }

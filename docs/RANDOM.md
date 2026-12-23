@@ -5,30 +5,51 @@ The default build supports standalone IndexedSplitMix64 v1. An experiment assign
 ## Declare the relationship between cases
 
 ```rust
-use staged_math::random::{ExperimentRng, Purpose, Stream};
+use staged_math::random::{ExperimentRng, NormalTransform, Purpose, Stream};
 
+let noise = Purpose::named("chain.force.v1").standard_normal_f64(NormalTransform::Host);
 let experiment = ExperimentRng::splitmix64_v1(17, [
     Stream::paired("control", 0, "comparison"),
     Stream::paired("variant", 0, "comparison"),
     Stream::independent("reference", 0),
-], [Purpose::named("chain.force.v1")])?;
+], [noise.purpose()])?;
 
 let saved = experiment.record();
-let noise = experiment.purpose("chain.force.v1")?;
-let rng = experiment.stream("variant", 0)?;
-let step = rng.at(12, noise);
-let sample = step.event(42, 0).standard_normal_f64();
+let control = experiment.bind("control", 0, noise)?.host()?;
+let replay = ExperimentRng::restore(&saved)?;
+let variant = replay.bind("variant", 0, noise)?.host()?;
+let a = control.at(12).sample(42, 0);
+let b = variant.at(12).sample(42, 0);
+assert_eq!(a.to_bits(), b.to_bits());
 ```
 
 - **Independent** uses the case identifier and replicate. Reordering or adding unrelated cases preserves the original seeds. Choose stable identifiers that survive changes to dispatch and partitioning.
-- **Paired** uses the comparison group and replicate. Control and variant share corresponding random words. They may produce different trajectories. Keep the meaning of each event aligned across cases. A different replicate receives a separate stream.
-- **Direct replay** uses `IndexedRng::splitmix64_v1(seed)` with an existing resolved seed. This operation bypasses experiment derivation. The caller owns any intentional reuse of direct seeds.
+- **Paired** uses the comparison group and replicate. Control and variant receive bitwise-identical final samples at matching logical events in a fixed numerical environment. They may produce different trajectories. Keep the meaning of each event aligned across cases. A different replicate receives a separate stream.
+- **Direct replay** uses `IndexedRng::splitmix64_v1(seed)` with an existing resolved seed. This operation bypasses experiment derivation and carries no pairing guarantee. The caller owns any intentional reuse of direct seeds.
 
 Every case keeps one sharing policy across its replicates. An [experiment](../src/random/experiment.rs) rejects duplicates, inconsistent pairing, conflicting stream identities and unintended seed collisions. Use `Purpose::fixed(name, number)` for known numeric domains and include all reserved application and physics purposes in the registry. Named purposes use the PiP FNV-1a-64 mapping over exact UTF-8 bytes. Names are case-sensitive, nonempty and free of surrounding whitespace and control characters. Repeated names or numbers fail. Low-level direct callers can supply numeric domains and must maintain the same separation themselves.
+
+## Choose a sampler before placement
+
+Declare one [typed sampler](../src/random/sampling.rs) for each sampled purpose in the experiment. Register its `purpose()` once. Other names can reserve domains. Binding a case checks the exact purpose name, number and recipe against the record. Use a different purpose for a different sampling law. The experiment can include independent and paired cases.
+
+| Purpose method | Parameter fixed at registration | Paired placement |
+| --- | --- | --- |
+| `word`, `unit_f32`, `unit_f64` | Draw index | Either compatible provider |
+| `uniform_index` | Exclusive upper bound | Either compatible provider |
+| `standard_normal_f32`, `standard_normal_f64` | `NormalTransform::Host` or `NormalTransform::Cuda` | Only the recorded transform |
+
+Use `experiment.bind(case, replicate, noise)?` before entering a step loop. Calling `host()?` on the bound sampler checks host eligibility once. Prepare a prefix with `at(step)` and call `sample(item, component)` inside the loop. The host kernel has no per-item name lookup, allocation or runtime selection of the distribution. A bounded sample returns `Result<Option<u64>, RandomError>`. Sampling and any transfer of the results remain recurring work.
+
+With `deferred`, pass `bound.placement()?` to `select_device` on the generating operation before preparation or calibration. Use the checked implementation for that provider. A paired host normal requires CPU, and a paired CUDA normal requires GPU with CUDA support. A conflicting requirement fails. A preference can fall back with a recorded reason. Portable and independent samplers return `Automatic`, leaving other constraints in effect. A simulation that consumes materialized samples can run on either device if it preserves their representation. In particular, a GPU can read host-generated normal values without regenerating them.
+
+Independent cases can also use `stream(case, replicate)?` for unrestricted sampling. Paired cases return `PairedSamplerRequired` on that path. The declared sample is the comparison boundary. For example, registering a word only pairs that word. If a model needs a shared normal input, register the normal itself. Subsequent model operations and custom transformations are outside this guarantee.
 
 ## Replay and versioning
 
 The application saves the [canonical record](../src/random/record.rs) with the experiment before running. Restore it with `ExperimentRng::restore(&saved)?`. The record contains the mapping version, generator name and version, seed encoding, root seed, counts, purposes, case labels, replicate IDs, pairing groups and resolved seeds. Restoration checks canonical order, validates the declared set and recomputes the seeds and named purpose numbers. Unknown versions, incomplete records or inconsistent seeds fail. The application checks that the record belongs to the intended experiment and preserves the model, expected cases, distribution parameters, bounds, event mapping, precision and execution configuration alongside it.
+
+Records with typed samplers use `staged-math/experiment-rng/v2`. Each sampled purpose includes a versioned method, output width where applicable and the draw, bound or paired transform. A changed width, bound, draw or implementation fails binding against the original declaration. Untyped records keep the exact v1 format and still restore their seed mappings through `resolved_seed`. A v1 record contains no sampler identity, so it cannot establish a paired sampling contract. Declare a new experiment with typed purposes for that use.
 
 The v1 derivation uses the direct indexed word function. With the experiment seed as the input seed, the five coordinates are as follows.
 
@@ -42,13 +63,15 @@ The v1 derivation uses the direct indexed word function. With the experiment see
 
 Use the derived word as the simulation seed. Changing the case label in a paired comparison leaves the shared stream unchanged. Changing the group, replicate or root changes the stream identity. Reusing a root and logical identity across experiments deliberately reproduces the same stream.
 
-Resolve names and seeds outside the step loop. `at` prepares the shared step and purpose. `event` selects the global item and component. Use distinct purposes or components for different samplers. The uniform methods use the high 24 or 53 bits of a selected word directly at the requested width. Each standard normal uses draws zero and one at its own width. `uniform_index(upper)` returns a value below an exclusive u64 bound, or `None` for zero. Rejection consumes successive words of this event only. Counter exhaustion fails before wraparound. A change to the mapping or any sampler that changes output needs a new version.
+For unrestricted streams, resolve names and seeds outside the step loop. `at` prepares the shared step and purpose. `event` selects the global item and component. Use distinct purposes or components for different samplers. The uniform methods use the high 24 or 53 bits of a selected word directly at the requested width. Each standard normal uses draws zero and one at its own width. `uniform_index(upper)` returns a value below an exclusive u64 bound, or `None` for zero. Rejection consumes successive words of this event only. Counter exhaustion fails before wraparound. A change to the mapping or any sampler that changes output needs a new version.
 
 ## CUDA provider source
 
-With the `cuda` feature, `staged_math::random::INDEXED_CUDA` contains [CUDA C++ device functions](../src/random/indexed.cu) for the same indexed mapping. Resolve stream seeds and purpose numbers on the host. Supply the exact u64 values to `staged_random_v1::at(seed, step, purpose).event(item, component)`. Use logical coordinates that survive changes to launch shape. Check the `IndexStatus` returned by `uniform_index(upper, index)` before reading the output. Empty ranges and counter exhaustion have distinct statuses.
+With the `cuda` feature, `staged_math::random::INDEXED_CUDA` contains [CUDA C++ device functions](../src/random/indexed.cu) for the same indexed mapping. For paired sampling, call `bound.cuda(slot)?` at setup. It rejects a paired host normal before compilation. Append the [generated function](../src/random/cuda.rs) returned by `source()` after `INDEXED_CUDA`, with a distinct numeric slot per sampler. For slot zero call `staged_random_v1::sample_0(seed, step, item, component)`, passing the returned `seed()` at launch. For bounded selections pass a fifth u64 output reference and check the returned status. The source fixes the purpose, width, method and parameters. A provider can compile it once and reuse the code across replicates.
 
-Compile with precise division, contraction disabled and subnormal handling preserved. The application or provider owns compilation and dispatch. Raw words, uniform bits and bounded selections must match the host for the same coordinates. The normal transforms use native transcendental functions on each device. Matching indexed words alone cannot guarantee matching normal bits across devices. For bitwise replay keep the transform implementation and numerical environment fixed.
+For direct or independent sampling, supply the exact u64 seed and purpose to `staged_random_v1::at(seed, step, purpose).event(item, component)`. Use logical coordinates that survive changes to launch shape. Check the `IndexStatus` returned by `uniform_index(upper, index)` before reading the output. Empty ranges and counter exhaustion have distinct statuses.
+
+Compile with precise division, contraction disabled and subnormal handling preserved. The application or provider owns compilation and dispatch. Raw words, uniform bits and bounded selections must match the host for the same coordinates. The normal transforms use native transcendental functions on each device. Matching indexed words alone cannot guarantee matching normal bits across devices. For paired normal values and bitwise replay keep the transform implementation and numerical environment fixed, including the device, compiler, math library and flags. The application records these conditions. A sampler record alone cannot validate another machine.
 
 ## Checks
 
@@ -59,7 +82,7 @@ python3 tools/limited_run.py --record target/random-start.json -- cargo run --lo
 python3 tools/limited_run.py --record target/random-replay.json -- cargo run --locked --example random -- replay target/random.txt
 ```
 
-[Assignment and replay tests](../tests/random.rs) cover direct seeds, pairing, independent replicates, invalid identities, rejected records, worker counts 1, 2 and 4, and reversed evaluation over 1,027 events. The [deferred walk](../tests/indexed_run.rs) compares 64 individual updates to one batch, with repeated observations and a checkpoint restored into a different replicate's run. Two late failures at coordinate exhaustion leave the accepted field and step unchanged.
+[Assignment and replay tests](../tests/random.rs) cover direct seeds, pairing, independent replicates, invalid identities, rejected records, worker counts 1, 2 and 4, and reversed evaluation over 1,027 events. The [deferred checks](../tests/indexed_run.rs) verify placement rejection and preference fallback for paired host noise. An independent walk compares 64 individual updates to one batch, with repeated observations and a checkpoint restored into a different replicate's run. Two late failures at coordinate exhaustion leave the accepted field and step unchanged.
 
 ### Pinned Physics in Parallel comparison
 

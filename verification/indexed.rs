@@ -54,7 +54,7 @@ fn main() {
         0,
         17,
         u64::MAX,
-        experiment.stream("control", 7).unwrap().seed(),
+        experiment.resolved_seed("control", 7).unwrap(),
         experiment.stream("independent", 7).unwrap().seed(),
     ] {
         let old = pip::IndexedRng::new(pip::ResolvedRng::new(seed, method)).unwrap();

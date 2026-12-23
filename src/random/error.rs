@@ -19,6 +19,12 @@ pub enum RandomError {
     PurposeCollision,
     /// The experiment does not declare this case and replicate.
     UnknownStream,
+    /// A paired case cannot expose a generator with unrestricted sampling.
+    PairedSamplerRequired,
+    /// The declared purpose, width, parameter or normal transform differs.
+    IncompatibleSampler,
+    /// The requested execution backend cannot reproduce the paired transform.
+    IncompatiblePlacement,
     /// No purpose with the requested name was registered.
     UnknownPurpose,
     /// The requested mapping version, generator or seed encoding is unsupported.
