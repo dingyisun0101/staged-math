@@ -185,6 +185,10 @@ python3 tools/limited_run.py --record target/sweep-start.json -- cargo run --loc
 python3 tools/limited_run.py --record target/sweep-replay.json -- cargo run --locked --features deferred --example combinations -- sweep replay target/sweep.precision
 ```
 
+## Randomness
+
+Use the [indexed randomness contract](RANDOM.md) for simulation inputs and stochastic steps. Keep case and replicate IDs stable across sweep order, worker placement and retries. Each stream assignment is explicit. A shared numerical representation across cases creates no shared randomness. Save the stream record alongside the precision record. Use separate disposable inputs for calibration.
+
 ## Tensor arithmetic
 
 A [tensor](../src/tensor.rs) has one compute field. Its ordered axes determine its rank and extents. `Tensor::<Real>::declare([&rows, &columns])?` uses f64. Specify `Tensor::<Real, f32>` or `Tensor::<Real>::select_representation([&rows, &columns], Required(F32))?` to use f32. Bind a flat array with the last axis varying fastest. For a source carrying its own shape, use `inputs.bind_shaped(tensor.field(), shape, values)?` to check every extent.

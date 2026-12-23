@@ -4,6 +4,7 @@
 mod conversion;
 mod domain;
 mod numerical;
+pub mod random;
 pub use conversion::{ExactFrom, IntoDomain};
 pub use domain::{
     Complex, ComplexValue, Domain, Encoding, F32, F64, I32, I64, Integer, Number, Real,

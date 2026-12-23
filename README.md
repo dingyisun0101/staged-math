@@ -4,11 +4,13 @@ The refactor starts with the [spring-chain workload](https://github.com/dingyisu
 
 | Feature | Available operations |
 | --- | --- |
-| Default | Checked arithmetic and exact conversions, native RK4 and fixed-order reduction without a runtime dependency |
+| Default | Checked arithmetic and exact conversions, indexed random draws, native RK4 and fixed-order reduction without a runtime dependency |
 | `deferred` | Typed scalars, live and initial expressions and scoped updates |
 | `tensor` | Axis alignment, tensor arithmetic, vector and matrix roles, matrix products, paired RK4 updates and reductions |
 | `parallel` | Tiled execution through a granted compute pool |
 | `cuda` | Device arithmetic for registered paired implementations |
+
+The [indexed randomness API](docs/RANDOM.md) derives reproducible streams from an explicit experiment seed. Use stable case and replicate IDs for independent simulations or name a shared group for paired comparisons. The [standalone example](examples/random.rs) records and replays the assignments across launches.
 
 An unbound `Real` uses f64 unless another width is explicitly allowed. For a formula with multiple permitted widths, declare it once and match on `PreparedReal` after preparation. The [representation example](examples/representation.rs) binds and observes concrete types in each branch and checks that a tight memory grant cannot weaken the default. For multiple groups in one plan, [list complete precision combinations](examples/combinations.rs). A preference, memory limit or projected speedup cannot authorize an unlisted combination. If projections are missing, [bounded calibration](docs/CONTRACT.md#calibrating-competing-plans) can compare eligible combinations once using separate representative inputs.
 
