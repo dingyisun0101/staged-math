@@ -23,3 +23,6 @@ mod record;
 pub use error::RandomError;
 pub use experiment::{ExperimentRng, Purpose, Stream};
 pub use indexed::{IndexedRng, RandomEvent, RandomStep, domain};
+
+#[cfg(feature = "cuda")]
+pub use indexed::INDEXED_CUDA;

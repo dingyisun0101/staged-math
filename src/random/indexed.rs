@@ -3,6 +3,12 @@
 //! MIT. Keep the coordinate order and floating-point operations stable.
 use super::RandomError;
 
+/// CUDA C++ source for indexed simulation providers. Pass the resolved
+/// stream seed to `staged_random_v1::at(seed, step, purpose)`. Compile
+/// without fast math or contraction. Check the status of every index draw.
+#[cfg(feature = "cuda")]
+pub const INDEXED_CUDA: &str = include_str!("indexed.cu");
+
 /// PiP-compatible FNV-1a identifier over the exact UTF-8 name. Register each
 /// named or reserved purpose in the experiment to check for collisions.
 pub const fn domain(name: &str) -> u64 {

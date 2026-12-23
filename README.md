@@ -8,7 +8,7 @@ The refactor starts with the [spring-chain workload](https://github.com/dingyisu
 | `deferred` | Typed scalars, live and initial expressions and scoped updates |
 | `tensor` | Axis alignment, tensor arithmetic, vector and matrix roles, matrix products, paired RK4 updates and reductions |
 | `parallel` | Tiled execution through a granted compute pool |
-| `cuda` | Device arithmetic for registered paired implementations |
+| `cuda` | Device arithmetic for registered paired implementations and indexed random sampling source |
 
 The [indexed randomness API](docs/RANDOM.md) derives reproducible streams from an explicit experiment seed. Use stable case and replicate IDs for independent simulations or name a shared group for paired comparisons. The [standalone example](examples/random.rs) records and replays the assignments across launches.
 

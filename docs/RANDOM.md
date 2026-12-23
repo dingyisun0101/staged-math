@@ -44,6 +44,12 @@ Use the derived word as the simulation seed. Changing the case label in a paired
 
 Resolve names and seeds outside the step loop. `at` prepares the shared step and purpose. `event` selects the global item and component. Use distinct purposes or components for different samplers. The uniform methods use the high 24 or 53 bits of a selected word directly at the requested width. Each standard normal uses draws zero and one at its own width. `uniform_index(upper)` returns a value below an exclusive u64 bound, or `None` for zero. Rejection consumes successive words of this event only. Counter exhaustion fails before wraparound. A change to the mapping or any sampler that changes output needs a new version.
 
+## CUDA provider source
+
+With the `cuda` feature, `staged_math::random::INDEXED_CUDA` contains [CUDA C++ device functions](../src/random/indexed.cu) for the same indexed mapping. Resolve stream seeds and purpose numbers on the host. Supply the exact u64 values to `staged_random_v1::at(seed, step, purpose).event(item, component)`. Use logical coordinates that survive changes to launch shape. Check the `IndexStatus` returned by `uniform_index(upper, index)` before reading the output. Empty ranges and counter exhaustion have distinct statuses.
+
+Compile with precise division, contraction disabled and subnormal handling preserved. The application or provider owns compilation and dispatch. Raw words, uniform bits and bounded selections must match the host for the same coordinates. The normal transforms use native transcendental functions on each device. Matching indexed words alone cannot guarantee matching normal bits across devices. For bitwise replay keep the transform implementation and numerical environment fixed.
+
 ## Checks
 
 Run the [standalone example](../examples/random.rs) twice from the crate root, choosing a fresh record path for a new experiment.
