@@ -9,13 +9,15 @@ use staged_math::{
 #[test]
 fn observations_retries_and_checkpoints_preserve_the_next_draw()
 -> Result<(), Box<dyn std::error::Error>> {
+    let noise = Purpose::named("walk.step.v1")
+        .standard_normal_f64(staged_math::random::NormalTransform::Host);
     let experiment = ExperimentRng::splitmix64_v1(
         17,
         [
             Stream::independent("walk", 0),
             Stream::independent("walk", 1),
         ],
-        [Purpose::named("walk.step.v1")],
+        [noise.purpose()],
     )?;
     let purpose = experiment.purpose("walk.step.v1")?;
     let stream = experiment.stream("walk", 0)?;
@@ -49,6 +51,12 @@ fn observations_retries_and_checkpoints_preserve_the_next_draw()
         values.bind_shaped(&tick, [], [initial])?;
         Ok(values)
     };
+    let mut schema = plan.checkpoint_schema("walk", 1)?;
+    schema.field("position", &position)?;
+    schema.field("seed", &seed)?;
+    schema.field("step", &tick)?;
+    let portable =
+        experiment.migration_schema(&schema, "host-normal-f64-v1", "walk", 0, [noise.purpose()])?;
     let mut uninterrupted = plan.instantiate(inputs(0, stream)?)?;
     uninterrupted.execute_steps(64)?;
     let mut observed = plan.instantiate(inputs(0, stream)?)?;
@@ -69,6 +77,24 @@ fn observations_retries_and_checkpoints_preserve_the_next_draw()
         );
         if i == 18 {
             let saved = observed.checkpoint()?;
+            let archive = portable.export(&saved)?;
+            let mut resumed = portable.import(&archive)?.into_run()?;
+            resumed.execute_steps(45)?;
+            assert_eq!(
+                bits(resumed.observe(&position)?),
+                bits(uninterrupted.observe(&position)?)
+            );
+            let other_case = experiment.migration_schema(
+                &schema,
+                "host-normal-f64-v1",
+                "walk",
+                1,
+                [noise.purpose()],
+            )?;
+            assert!(matches!(
+                other_case.import(&archive),
+                Err(Error::IncompatibleCheckpoint)
+            ));
             // Restoration must also recover the original replicate's seed.
             let mut other = plan.instantiate(inputs(0, experiment.stream("walk", 1)?)?)?;
             other.restore(&saved)?;
@@ -158,5 +184,53 @@ fn paired_sampler_constrains_only_the_generating_operation()
             .sample(42, 0)
             .to_bits()
     );
+    Ok(())
+}
+
+#[test]
+fn migration_fixes_the_active_samplers_and_preserves_independent_placement()
+-> std::result::Result<(), Box<dyn std::error::Error>> {
+    use staged_math::{compute::Automatic, random::NormalTransform};
+    let noise = Purpose::named("noise").standard_normal_f64(NormalTransform::Cuda);
+    let coin = Purpose::named("coin").word(0);
+    let pick = Purpose::named("choice").uniform_index(9);
+    let e = ExperimentRng::splitmix64_v1(
+        17,
+        [Stream::independent("a", 1)],
+        [coin.purpose(), pick.purpose(), noise.purpose()],
+    )?;
+    let mut value = Field::<u64>::new([])?;
+    let step = Transition::ordered(&mut value, |mut x| {
+        x.update("copy", |old, out| {
+            out.copy_from_slice(old);
+            Ok(())
+        })
+    })?;
+    let plan = Program::declare()
+        .transition(step)
+        .prepare(&ExecutionContext::declare())?;
+    let mut schema = plan.checkpoint_schema("admission", 1)?;
+    schema.field("value", &value)?;
+    let make = |purposes: Vec<Purpose<'_>>| e.migration_schema(&schema, "u64-v1", "a", 1, purposes);
+    assert!(make(vec![]).is_err());
+    assert!(make(vec![Purpose::named("coin")]).is_err());
+    assert!(make(vec![coin.purpose(), coin.purpose()]).is_err());
+    assert!(make(vec![Purpose::named("coin").word(1).purpose()]).is_err());
+    assert!(make(vec![Purpose::named("choice").uniform_index(8).purpose()]).is_err());
+    assert!(
+        e.migration_schema(&schema, "u64-v1", "a", 2, [coin.purpose()])
+            .is_err()
+    );
+    assert_eq!(e.bind("a", 1, noise)?.placement()?, Automatic);
+    assert!(matches!(
+        make(vec![noise.purpose()]),
+        Err(Error::IncompatibleCheckpoint)
+    ));
+    let mut data = Inputs::new();
+    data.bind_shaped(&value, [], [7])?;
+    let local = plan.instantiate(data)?.checkpoint()?;
+    let bytes = make(vec![coin.purpose(), pick.purpose()])?.export(&local)?;
+    make(vec![pick.purpose(), coin.purpose()])?.import(&bytes)?;
+    assert!(make(vec![coin.purpose()])?.import(&bytes).is_err());
     Ok(())
 }

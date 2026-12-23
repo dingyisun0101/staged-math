@@ -27,7 +27,7 @@ pub(super) enum Recipe {
 
 impl Recipe {
     /// Only native normal transforms lack cross-device bit equivalence.
-    fn transform(self) -> Option<NormalTransform> {
+    pub(super) fn transform(self) -> Option<NormalTransform> {
         match self {
             Self::Normal32(t) | Self::Normal64(t) => Some(t),
             _ => None,

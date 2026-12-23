@@ -71,6 +71,21 @@ An experiment record describes the assignment of draws. To resume a simulation, 
 
 The [record reader](../src/random/record.rs) rejects unsupported generator identities or versions with `RandomError::UnsupportedVersion`. This includes the six stateful methods `pcg64`, `pcg64_mcg`, `small_rng`, `chacha8`, `chacha12` and `chacha20`. Passing their seed to `IndexedRng::splitmix64_v1` would start a different sequence. For historical runs use the original library revision, lockfile, lane layout, distribution calls and numerical environment. The [legacy implementation](../legacy/src/algorithm/random/stream.rs) remains outside the active build. A mid-run restart also requires sufficient continuation information from the original method.
 
+## Verified migration
+
+A model drawing indexed samples during continuation registers the active purposes with [`ExperimentRng::migration_schema`](../src/random/migration.rs). Start from a complete checkpoint schema. The last argument lists exactly the purposes sampled by the migrating operation after restart.
+
+```rust
+let migration = experiment.migration_schema(
+    &schema, "walk-f64-v1", "control", 0, [noise.purpose()],
+)?;
+let saved = migration.export(&run.checkpoint()?)?;
+```
+
+The contract records the canonical experiment, case, replicate, resolved seed and sorted active sampler names. The model owner supplies the numerical identity and is responsible for declaring the exact active set and binding the correct seed. Keep the seed in a read-only field and the next event coordinates in the accepted state. Qualification rejects a different seed, sampler, stream, active set or incompatible provider. Reordering active names has no effect. Rebuilding a destination requires a fresh [reference replay](https://github.com/dingyisun0101/staged-compute/blob/2b981852d7ee8101870cd062dd45189993c4f54d/docs/CONTRACT.md#verified-migration-between-providers).
+
+For bitwise continuation, native normal sampling stays on its registered transform, including for independent streams. The ordinary placement rules for independent runs remain unchanged. A host normal generated inline prevents moving that generator to CUDA. An operation using already materialized values can move separately. For deterministic continuation after random initialization use `MigrationSampling::Deterministic` and preserve the initialization record with the experiment.
+
 ## CUDA provider source
 
 With the `cuda` feature, `staged_math::random::INDEXED_CUDA` contains [CUDA C++ device functions](../src/random/indexed.cu) for the same indexed mapping. For paired sampling, call `bound.cuda(slot)?` at setup. It rejects a paired host normal before compilation. Append the [generated function](../src/random/cuda.rs) returned by `source()` after `INDEXED_CUDA`, with a distinct numeric slot per sampler. For slot zero call `staged_random_v1::sample_0(seed, step, item, component)`, passing the returned `seed()` at launch. For bounded selections pass a fifth u64 output reference and check the returned status. The source fixes the purpose, width, method and parameters. A provider can compile it once and reuse the code across replicates.

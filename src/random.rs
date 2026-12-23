@@ -19,6 +19,8 @@ mod cuda;
 mod error;
 mod experiment;
 mod indexed;
+#[cfg(feature = "deferred")]
+mod migration;
 mod record;
 mod sampling;
 
