@@ -10,7 +10,7 @@ The refactor starts with the [spring-chain workload](https://github.com/dingyisu
 | `parallel` | Tiled execution through a granted compute pool |
 | `cuda` | Device arithmetic for registered paired implementations |
 
-The [representation example](examples/representation.rs) selects among explicitly allowed widths before binding inputs. The [tensor example](examples/tensor.rs), [scalar tests](tests/scalars.rs) and [paired integrator tests](tests/paired.rs) show both destinations. Use `NewObject` for a read-only definition and `ThisObject` within a transition to advance its receiver. Each chain ends with one `finish()`. Every conversion between mathematical domains or numerical representations must be explicit. General arithmetic runs on the host. The paired integrator additionally supports parallel and CUDA implementations.
+An unbound `Real` uses f64 unless another width is explicitly allowed. The [representation example](examples/representation.rs) checks that a tight memory grant cannot weaken that rule. The [tensor example](examples/tensor.rs), [scalar tests](tests/scalars.rs) and [paired integrator tests](tests/paired.rs) show both destinations. Use `NewObject` for a read-only definition and `ThisObject` within a transition to advance its receiver. Each chain ends with one `finish()`. Every conversion between mathematical domains or numerical representations must be explicit. General arithmetic runs on the host. The paired integrator additionally supports parallel and CUDA implementations.
 
 See the [mathematical contract](docs/CONTRACT.md). The [previous workspace](legacy/README.md) remains available for reference and is excluded from this build. The new crate has no physics or Workflow dependency.
 

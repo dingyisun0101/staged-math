@@ -43,8 +43,9 @@ impl<D: Domain> Scalar<D> {
     /// Select a representation before creating the field. Every admitted token has
     /// a host implementation, so both preferred and required requests are honored.
     pub fn select_representation<R: Number<Domain = D>>(
-        _: Selection<Encoding<R>>,
+        policy: Selection<Encoding<R>>,
     ) -> Result<Scalar<D, R>> {
+        crate::binding::check_typed_selection(policy)?;
         Scalar::declare()
     }
 }

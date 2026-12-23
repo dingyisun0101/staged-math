@@ -225,3 +225,30 @@ fn scoped_writes_share_the_source_and_restore_the_initial_result() -> Result<()>
     assert_eq!(failed.observe(y.field())?, [4, 5, 6]);
     Ok(())
 }
+
+#[test]
+fn real_tensor_requires_explicit_narrowing_permission() -> Result<()> {
+    let axis = Axis::with_length(4)?;
+    let default = Tensor::<Real>::declare([&axis])?;
+    let automatic: Tensor<Real> = Tensor::select_representation([&axis], compute::Automatic)?;
+    assert_eq!(automatic.representation(), F64.key());
+    assert_eq!(default.representation(), automatic.representation());
+    let inferred: Result<Tensor<Real, f32>> =
+        Tensor::select_representation([&axis], compute::Automatic);
+    assert!(inferred.is_err());
+    assert_eq!(
+        Tensor::<Real, f32>::declare([&axis])?.representation(),
+        F32.key()
+    );
+    assert_eq!(
+        Vector::<Real>::declare(&axis)?.tensor().representation(),
+        F64.key()
+    );
+    assert_eq!(
+        Matrix::<Real>::declare(&axis, &axis)?
+            .tensor()
+            .representation(),
+        F64.key()
+    );
+    Ok(())
+}

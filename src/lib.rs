@@ -12,6 +12,10 @@ pub use domain::{
 pub use numerical::{RungeKutta4, sum_tree};
 
 #[cfg(feature = "deferred")]
+mod binding;
+#[cfg(feature = "deferred")]
+pub use binding::RealBinding;
+#[cfg(feature = "deferred")]
 mod scalar;
 #[cfg(feature = "deferred")]
 pub use scalar::Scalar;

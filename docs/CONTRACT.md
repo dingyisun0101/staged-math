@@ -4,7 +4,7 @@
 
 `Integer` supports i32, i64, u32 and u64. `Real` supports f32 and f64. `Complex` uses a `ComplexValue` with two f32 or two f64 components. The default widths are i64, f64 and two f64 components. The native [arithmetic](../src/domain.rs) and [conversions](../src/conversion.rs) do not require compute. All operations check overflow and reject non-finite results. Integer division requires an exact quotient.
 
-With `deferred`, each typed field fixes its representation at declaration. Write `Scalar::<Real, f32>::declare()?` or `Scalar::<Real>::select_representation(Required(F32))?`. Every supported host token is feasible. Preferred and required requests therefore get the named type. For automatic selection use the default declaration or supply an expected result type when passing `Automatic`. Selecting a width creates a fresh declaration. A bound field keeps its representation for its entire lifetime.
+With `deferred`, each typed field fixes its representation at declaration. Write `Scalar::<Real, f32>::declare()?` or `Scalar::<Real>::select_representation(Required(F32))?`. A typed declaration has a single candidate. An explicit preferred or required token supplies its width. For a real scalar or tensor, `Automatic` accepts the default f64 only. An f32 type inferred from a later operand or supplied as the expected result of an automatic selection causes a declaration error. Use a concrete f32 declaration or name its token when you intend f32. Selecting a width creates a fresh declaration. A bound field keeps its representation for its entire lifetime.
 
 ```rust
 let n = Scalar::<Integer>::declare()?;
@@ -36,6 +36,18 @@ Retain the initial definition in the program. Each run captures its own baseline
 
 ## Choosing a first representation
 
+An [unbound real](../src/binding.rs) admits **f64 only** by default. Omitting the selection and passing `Automatic` have identical effects. A faster implementation, available device or smaller memory grant cannot extend the eligible set. If only f32 would fit, preparation fails with the f64 storage requirement.
+
+| Declaration on `Real::unbound()` | Widths admitted for preparation |
+| --- | --- |
+| Omitted or `.select_representation(Automatic)` | f64 |
+| `.allow_representation(F32)` | f64 and f32, with selection by projected recurring cost |
+| `.select_representation(Preferred(F32.key()))` | f32 when feasible, otherwise f64 with a reported fallback |
+| `.select_representation(Required(F32.key()))` | f32 only |
+| `.select_representation(Preferred(F64.key()))` | f64 only unless f32 is also explicitly allowed |
+
+Naming a width explicitly authorizes it. Every requirement remains binding, including after another selection. Conflicting required widths fail before cost evaluation. Use another binding policy for an independent set of operands.
+
 The [representation example](../examples/representation.rs) declares a single generic formula for a scalar and a tensor on one site axis. The operation owner instantiates the formula at each allowed width, offers those concrete programs together and retains their typed handles. Each candidate uses one common width across the entire operation. Select before binding numerical data.
 
 ```rust
@@ -43,16 +55,17 @@ let candidates = [
     (double.values.representation(), &double.program),
     (single.values.representation(), &single.program),
 ];
-let selected = context.prepare_alternatives(
-    Preferred(F64.key()), candidates, estimate_recurring_ps,
-)?;
+let precision = Real::unbound()
+    .allow_representation(F32)
+    .select_representation(Preferred(F64.key()));
+let selected = precision.prepare(&context, candidates, estimate_recurring_ps)?;
 ```
 
 Each `Representation<D>` key identifies one exact Rust storage type within a domain. This distinguishes signed and unsigned integers even at the same width. The keys are local to a process. No value is converted when the owner obtains one. The [compute planner](https://github.com/dingyisun0101/staged-compute/blob/db777a379025dfe6bf94e4f1c2cb418a59c24ab8/docs/CONTRACT.md#choosing-among-explicit-alternatives) checks placement and workspace constraints. It compares projected recurring costs only among eligible choices. Keep setup estimates separate from recurring work.
 
-In the example, one scalar and two three-element tensor buffers need 56 bytes at f64 and 28 bytes at f32. The preferred f64 plan wins at 56 bytes. A 28-byte grant admits only the explicitly offered f32 option. Requiring f64 instead produces an error. Bind the chosen program through its own handles. A later value error cannot change that choice or select a different plan during execution.
+In the example, one scalar and two three-element tensor buffers need 56 bytes at f64 and 28 bytes at f32. The preferred f64 plan wins at 56 bytes. At 28 bytes, the default binding fails and the policy above can select the expressly admitted f32 option. Requiring f64 instead produces an error. Bind the chosen program through its own handles. A later value error cannot change that choice or select a different plan during execution.
 
-The [precision tests](../tests/representations.rs) show why eligibility is a scientific input. Both widths represent 16,777,216 and 1 exactly. Their sum is 16,777,216 at f32 and 16,777,217 at f64. No cast is involved. The initial public interface for a single declaration whose width is unknown to Rust remains open. The current typed defaults are unchanged. General host arithmetic has no calibrated cross-width cost model.
+The [precision tests](../tests/representations.rs) show why eligibility is a scientific input. Both widths represent 16,777,216 and 1 exactly. Their sum is 16,777,216 at f32 and 16,777,217 at f64. No cast is involved. The current operation-owner interface keeps a separate set of typed handles for each implementation. One declaration with a runtime-selected observation type remains open. General host arithmetic has no calibrated cross-width cost model.
 
 ## Tensor arithmetic
 

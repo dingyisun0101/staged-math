@@ -57,8 +57,9 @@ impl<D: Domain> Tensor<D> {
     /// Declare a field at the chosen width. Every supported token is available on the host.
     pub fn select_representation<'a, T: Number<Domain = D>>(
         axes: impl IntoIterator<Item = &'a Axis>,
-        _: Selection<Encoding<T>>,
+        policy: Selection<Encoding<T>>,
     ) -> Result<Tensor<D, T>> {
+        crate::binding::check_typed_selection(policy)?;
         Tensor::declare(axes)
     }
 }

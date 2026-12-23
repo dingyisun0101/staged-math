@@ -60,12 +60,27 @@ fn main() -> Result<()> {
     ];
     // Two tensor buffers plus one scalar require 56 bytes or 28 bytes.
     // Synthetic projections exercise the policy only.
+    let estimate = |key, _: &Plan| if key == F32.key() { 10 } else { 15 };
+    let conservative = Real::unbound();
+    let full = ExecutionContext::declare().memory_limit(56);
+    assert_eq!(
+        conservative.prepare(&full, candidates, estimate)?.choice,
+        F64.key()
+    );
+    let tight = ExecutionContext::declare().memory_limit(28);
+    assert!(matches!(
+        conservative.prepare(&tight, candidates, estimate),
+        Err(staged_math::Error::MemoryLimit {
+            required: 56,
+            limit: 28
+        })
+    ));
+    let flexible = conservative
+        .allow_representation(F32)
+        .select_representation(Preferred(F64.key()));
     for limit in [56, 28] {
         let context = ExecutionContext::declare().memory_limit(limit);
-        let selection =
-            context.prepare_alternatives(Preferred(F64.key()), candidates, |key, _| {
-                if key == F32.key() { 10 } else { 15 }
-            })?;
+        let selection = flexible.prepare(&context, candidates, estimate)?;
         if selection.choice == F32.key() {
             let values = evaluate(&single, &selection.plan, 2.0, [1., 2., 3.])?;
             assert_eq!(values, [7., 11., 15.]);
