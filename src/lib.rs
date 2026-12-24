@@ -1,6 +1,15 @@
 //! Native numerical methods and opt-in deferred mathematical declarations.
 //! The native methods are usable without an execution backend.
 
+#[cfg(feature = "discrete")]
+pub mod discrete;
+#[cfg(feature = "fourier")]
+pub mod fourier;
+mod iterative;
+#[cfg(feature = "linear-algebra")]
+pub mod linear;
+pub use iterative::{CgReport, SolveError, conjugate_gradient};
+
 mod baoab;
 mod blossom;
 mod conversion;

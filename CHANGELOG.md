@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.4.2 · 2026-12-24
+
+Adds matrix-free conjugate gradients and three independent feature flags for
+Fourier plans, dense real symmetric eigenpairs and discrete models. Enable
+`deferred` with `fourier` to compose a complex transform with field updates.
+The default dependency set and the staged-compute pin stay unchanged.
+
 ## 0.4.1 · 2026-12-24
 
 Deferred operations now use staged-compute 0.3.1 so a program and its Workflow

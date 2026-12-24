@@ -403,3 +403,41 @@ assert_eq!(centered.finish().unwrap().evaluate(0.75), Some(0.5));
 The four scalar arithmetic methods use the same checked numerical operations as field expressions. An operand can be a binary64 constant or a real expression over the same argument. Reusing the argument reads the same sample. Finish rejects non-finite constants in both branches. Execution checks the input and each evaluated intermediate. Only the selected branch executes. A later comparison cannot hide an earlier overflow.
 
 Rust specializes the expression type into native arithmetic. With the CUDA feature, a provider calls `cuda_source()` on the finished law during preparation. The emitted function takes the exact sample type and a sticky error flag. It uses the same expression order, branches and binary64 constant bits. Compile with contraction disabled, precise division and preserved subnormals. Check the flag at completion and discard a failed batch. [Native checks](../tests/laws.rs) cover exact high and low bits, branch evaluation and error handling.
+
+## Spectral and linear solves
+
+Use `conjugate_gradient` for a fixed symmetric positive-definite operator.
+The callback overwrites the entire output. Starting from zero, the solver
+tracks the recursive residual and tests the final iterate independently with
+`||b - Ax||₂ <= max(atol, rtol * ||b||₂)`. Inspect `converged` even after a
+successful call. A nonpositive curvature or invalid arithmetic returns an error.
+With `linear-algebra`, `linear::symmetric_eigenpairs` takes a finite, exactly
+symmetric f64 matrix in row-major order. Check residuals and subspaces for
+repeated eigenvalues. Either sign of a unit eigenvector is valid.
+
+With `fourier`, create a `fourier::FourierPlan` or `RealFourierPlan` per
+working lane and reuse the scratch. The forward sign is negative and the
+forward scale is one. Choose `Normalization::Inverse` for a unit round trip
+or `Unnormalized` for a gain of N. Real transforms use N/2 + 1 complex bins
+with integer division. They can overwrite input. Discard working buffers
+after errors. The optional `fourier::transform` builds one host transition
+on a rank-one complex field with private run scratch and transactional output.
+
+## Discrete models
+
+Enable `discrete` for integer labels and independently typed counts. Establish
+the histogram once with `label_counts` or `validate_label_counts`, then use
+`replace_label` for checked individual edits. A repeated assignment is a no-op.
+`WeightedIndex` maps an integer rank in [0, total) to an ordinal in logarithmic
+time. The optional excluded ordinal keeps its stored mass. Event sampling
+requires the remaining mass to fit u64. Zero remaining mass yields no selection.
+Rebuild derived scratch from authoritative counts on each retry or restart.
+
+`NeighborGraph` accepts simple undirected edges and sums selected contributions
+in input order. `DegreeMean` divides by all incident edges, including inactive
+neighbors. Isolates yield zero. `SpatialIndex` bins open-domain points for
+candidate enumeration. Apply the model's distance and eligibility tests
+separately. Use `CartesianSpace` for periodic boundary geometry.
+
+The [consumer tests](../tests/consumers.rs) compare results with direct sums,
+expanded integer populations, brute-force pairs and analytic spectra.

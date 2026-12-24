@@ -4,14 +4,17 @@ The default build provides standalone mathematical operations and controls arith
 
 ```toml
 [dependencies]
-staged-math = "0.4.1"
+staged-math = "0.4.2"
 ```
 
 Upgrading from 0.3.0 requires changes to the API and feature selection. See the [release notes](CHANGELOG.md).
 
 | Feature | Available operations |
 | --- | --- |
-| Default | Checked arithmetic and exact conversions, [open and periodic geometry](docs/CONTRACT.md#open-and-periodic-space), [unordered and directed neighbors](docs/CONTRACT.md#unordered-and-directed-neighbors), [ranked pair matching](docs/CONTRACT.md#ranked-pair-matching), indexed random draws, native RK4, [BAOAB](docs/CONTRACT.md#baoab-splitting) and fixed-order reduction without a runtime dependency |
+| Default | Checked arithmetic and exact conversions, [open and periodic geometry](docs/CONTRACT.md#open-and-periodic-space), [unordered and directed neighbors](docs/CONTRACT.md#unordered-and-directed-neighbors), [ranked pair matching](docs/CONTRACT.md#ranked-pair-matching), indexed random draws, matrix-free conjugate gradients, native RK4, [BAOAB](docs/CONTRACT.md#baoab-splitting) and fixed-order reduction without a runtime dependency |
+| `fourier` | [Reusable real and complex transforms](docs/CONTRACT.md#spectral-and-linear-solves), including complex field updates with `deferred` |
+| `linear-algebra` | Symmetric eigenpairs in ascending order |
+| `discrete` | [Exact histograms and weighted draws](docs/CONTRACT.md#discrete-models), sparse cells and weighted neighbor reductions |
 | `deferred` | Typed scalars, live and initial expressions and scoped updates |
 | `tensor` | Axis alignment, tensor arithmetic, vector and matrix roles, matrix products, paired RK4 updates, indexed BAOAB steps and reductions |
 | `parallel` | Tiled execution through a granted compute pool |
