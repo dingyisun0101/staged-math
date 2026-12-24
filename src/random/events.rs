@@ -62,7 +62,7 @@ impl<F: Copy> IndexedEvents<'_, F> {
     /// Generate a registered sampler for an eligible device implementation.
     /// Host sequences and paired host transforms have no CUDA offer.
     #[cfg(feature = "cuda")]
-    pub fn cuda(&self, slot: u32) -> Option<CudaEvents<'_>> {
+    pub fn cuda(&self, slot: u32) -> Option<CudaEvents> {
         use crate::compute::{Cpu, Required};
         match self.placement {
             None | Some(Required(Cpu)) => None,
@@ -70,8 +70,8 @@ impl<F: Copy> IndexedEvents<'_, F> {
                 let purpose = self.sample.purpose();
                 Some(CudaEvents {
                     source: super::cuda::generate(purpose.recipe?, purpose.id, slot),
-                    seed: &self.seed,
-                    next: &self.next,
+                    seed: self.seed.reader(),
+                    next: self.next.reader(),
                 })
             }
         }
@@ -200,18 +200,23 @@ impl<F: Copy> IndexedEvents<'_, F> {
 /// Checked CUDA sampler and the exact pair of event fields it consumes.
 /// Only eligible sequences can supply this declaration.
 #[cfg(feature = "cuda")]
-pub struct CudaEvents<'a> {
+pub struct CudaEvents {
     source: String,
-    seed: &'a Field<u64>,
-    next: &'a Field<u64>,
+    seed: crate::compute::Reader<u64>,
+    next: crate::compute::Reader<u64>,
 }
 
 #[cfg(feature = "cuda")]
-impl CudaEvents<'_> {
+impl CudaEvents {
     /// Append after INDEXED_CUDA. Neither the seed nor the initial coordinate
     /// is compiled into the sampler.
     pub fn source(&self) -> &str {
         &self.source
+    }
+
+    /// Check whether two stages advance the same event coordinate.
+    pub fn same_sequence(&self, other: &Self) -> bool {
+        self.next.same_field(&other.next)
     }
 
     /// Register the seed input and the mutable coordinate as rank-zero u64
@@ -224,8 +229,8 @@ impl CudaEvents<'_> {
         crate::compute::DeviceField<u64>,
         crate::compute::DeviceField<u64>,
     )> {
-        let seed = fields.input(self.seed, [])?;
-        let next = fields.state(self.next, [], move |b| Ok(vec![read_next(b)?]))?;
+        let seed = fields.input(self.seed.field(), [])?;
+        let next = fields.state(self.next.field(), [], move |b| Ok(vec![read_next(b)?]))?;
         Ok((seed, next))
     }
 }

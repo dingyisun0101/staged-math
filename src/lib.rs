@@ -4,6 +4,7 @@
 mod baoab;
 mod conversion;
 mod domain;
+pub mod law;
 mod numerical;
 pub mod random;
 pub use baoab::{Baoab, BaoabError, BaoabStep};
