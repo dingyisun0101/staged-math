@@ -226,6 +226,8 @@ The four `tensor_*` arithmetic methods work element by element. Each correspondi
 
 Inspect the ordered axes with `chain.axes()` before finishing. A completed new result is a compute measurement that returns an independent row-major vector. An update through `ThisObject` keeps its axes and numerical type. All elements must succeed for the step to publish. The [tensor tests](../tests/tensors.rs) cover ownership, permutation, exactness, failed writes and checkpoint replay.
 
+Use `tensor.check_alignment(other)?` to check all ordered axis identities once at declaration. A custom operation owner can consume an authorized `TensorState` with `into_compute()` inside a transition. This preserves the original identity, element type, placement policy and write scope. The owner must check axis relationships before lowering, enforce domain and law constraints in the kernel and reject failures before publication. The conversion gives no additional authority over an immutable tensor or borrowed view. Ordinary mathematical expressions retain their existing checks.
+
 ## Vector and matrix roles
 
 Use `Vector::from_tensor` or `Matrix::from_tensor` to move a tensor into an owning role. Use `tensor.as_vector()?` or `tensor.as_matrix()?` for a checked read-only view. Vector roles require rank one and matrix roles require rank two. Both preserve the original field and share one input binding with it.

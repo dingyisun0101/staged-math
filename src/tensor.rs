@@ -81,6 +81,14 @@ impl<D: Domain, T: Number<Domain = D>> Tensor<D, T> {
     pub fn axes(&self) -> &[Axis] {
         &self.axes
     }
+    /// Require the same ordered axis identities, independent of equal sizes.
+    /// An explicit permutation is a separate operation.
+    pub fn check_alignment(&self, other: &Self) -> Result<()> {
+        if self.axes != other.axes {
+            return Err(Error::Kernel("unrelated tensor axes"));
+        }
+        Ok(())
+    }
     /// Number of axes. An empty axis list describes one element.
     pub fn rank(&self) -> usize {
         self.axes.len()
@@ -115,7 +123,25 @@ impl<D: Domain, T: Number<Domain = D>> Tensor<D, T> {
 
 /// Temporary authority to update one tensor without changing its axes.
 pub struct TensorState<'a, T: Number>(pub(super) State<'a, T>, pub(super) Arc<[Axis]>);
-impl<T: Number> TensorState<'_, T> {
+impl<'a, T: Number> TensorState<'a, T> {
+    /// Hand this scoped target to a custom compute kernel after checking its
+    /// axes. The operation owner must check the domain of inputs and results.
+    /// This consumes the tensor state and preserves its write scope and type.
+    ///
+    /// ```compile_fail
+    /// use staged_math::{Axis, Real, Tensor, compute::Transition};
+    /// let a = Axis::with_length(2).unwrap();
+    /// let mut x = Tensor::<Real>::declare([&a]).unwrap();
+    /// let mut escaped = None;
+    /// Transition::ordered(&mut x, |state| {
+    ///     escaped = Some(state.into_compute());
+    ///     Ok(())
+    /// }).unwrap();
+    /// ```
+    pub fn into_compute(self) -> State<'a, T> {
+        self.0
+    }
+
     /// Restrict subsequent operations on this state.
     pub fn select_device(&mut self, selection: Selection) -> &mut Self {
         self.0.select_device(selection);

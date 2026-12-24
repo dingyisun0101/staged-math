@@ -252,3 +252,50 @@ fn real_tensor_requires_explicit_narrowing_permission() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+fn custom_kernel_retains_scoped_identity_and_placement() -> Result<()> {
+    use staged_math::compute::{Cpu, Gpu, Workspace};
+    let rows = Axis::with_length(2)?;
+    let cols = Axis::with_length(2)?;
+    let mut x = Tensor::<Real>::declare([&rows, &cols])?;
+    let y = Tensor::<Real>::declare([&rows.clone(), &cols.clone()])?;
+    x.check_alignment(&y)?;
+    for axes in [[&cols, &rows], [&rows, &Axis::with_length(2)?]] {
+        assert!(x.check_alignment(&Tensor::declare(axes)?).is_err());
+    }
+    let original = x.field().reader();
+    let step = Transition::ordered(&mut x, |mut x| {
+        x.select_device(Required(Cpu));
+        let mut scoped = x.into_compute();
+        assert!(scoped.read().reader().same_field(&original));
+        scoped.update_with_workspace(
+            "checked addition",
+            y.field(),
+            Workspace::new(0, || Ok(())),
+            |old, values, out, ()| {
+                for ((dst, a), b) in out.iter_mut().zip(old).zip(values) {
+                    *dst = a + b;
+                    if !dst.is_finite() {
+                        return Err(Error::Kernel("non-finite sum"));
+                    }
+                }
+                Ok(())
+            },
+        )
+    })?;
+    let program = Program::declare().transition(step);
+    assert!(matches!(
+        program.prepare(&ExecutionContext::declare().select_device(Required(Gpu))),
+        Err(Error::ConflictingRequirements { .. })
+    ));
+    let plan = program.prepare(&ExecutionContext::declare())?;
+    let mut inputs = Inputs::new();
+    x.bind(&mut inputs, [1., 2., 3., 0.])?;
+    y.bind(&mut inputs, [1., 1., 1., f64::MAX])?;
+    let mut run = plan.instantiate(inputs)?;
+    run.execute()?;
+    assert!(run.execute().is_err());
+    assert_eq!(run.observe(x.field())?, [2., 3., 4., f64::MAX]);
+    Ok(())
+}
