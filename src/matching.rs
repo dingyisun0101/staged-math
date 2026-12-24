@@ -47,6 +47,8 @@ impl Default for DegreeLimits {
 pub enum MatchingError {
     /// Lowest endpoint outside the supplied vertex set.
     MissingEndpoint(usize),
+    /// The requested objective or table sizes exceed a bounded workspace.
+    WorkspaceExceeded,
     /// The workspace size cannot be represented or allocated.
     AllocationFailed,
 }
@@ -55,6 +57,7 @@ impl fmt::Display for MatchingError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::MissingEndpoint(i) => write!(f, "missing degree limits for vertex {i}"),
+            Self::WorkspaceExceeded => f.write_str("matching workspace bound exceeded"),
             Self::AllocationFailed => f.write_str("cannot allocate matching workspace"),
         }
     }
@@ -68,10 +71,45 @@ pub(super) fn resize<T: Clone>(v: &mut Vec<T>, len: usize, value: T) -> Result<(
     Ok(())
 }
 
+// Count and reserve from one table description. A size query touches only
+// empty vectors and never constructs the graph or a representative input.
+pub(super) struct Tables {
+    reserve: bool,
+    bytes: usize,
+}
+
+impl Tables {
+    pub(super) fn table<T>(
+        &mut self,
+        values: &mut Vec<T>,
+        len: usize,
+    ) -> Result<(), MatchingError> {
+        use MatchingError::AllocationFailed;
+        let size = std::alloc::Layout::array::<T>(len)
+            .map_err(|_| AllocationFailed)?
+            .size();
+        self.bytes = self.bytes.checked_add(size).ok_or(AllocationFailed)?;
+        if self.reserve {
+            values
+                .try_reserve_exact(len)
+                .map_err(|_| AllocationFailed)?;
+        }
+        Ok(())
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Bounds {
+    rule: MatchingRule,
+    vertices: usize,
+    pairs: usize,
+}
+
 /// Reusable native matching workspace. Priority selection needs only
 /// the output mask and a copy of the degree bounds.
 #[derive(Default)]
 pub struct PairMatcher {
+    bounds: Option<Bounds>,
     remaining: Vec<DegreeLimits>,
     selected: Vec<bool>,
     trial: Vec<bool>,
@@ -79,6 +117,51 @@ pub struct PairMatcher {
 }
 
 impl PairMatcher {
+    /// Worst-case logical bytes for [Self::bounded]. The exact solver needs
+    /// space for the two sides and at most two incident slots per occurrence.
+    pub fn storage_bytes(
+        rule: MatchingRule,
+        vertices: usize,
+        pairs: usize,
+    ) -> Result<usize, MatchingError> {
+        Self::default().layout(rule, vertices, pairs, false)
+    }
+
+    /// Reserve scratch up front. The maximum-cardinality layout also supports
+    /// priority. Larger inputs or a stronger rule fail before any buffer grows.
+    /// Use [Self::default] when on-demand growth is appropriate.
+    pub fn bounded(
+        rule: MatchingRule,
+        vertices: usize,
+        pairs: usize,
+    ) -> Result<Self, MatchingError> {
+        let mut work = Self::default();
+        work.layout(rule, vertices, pairs, true)?;
+        work.bounds = Some(Bounds {
+            rule,
+            vertices,
+            pairs,
+        });
+        Ok(work)
+    }
+
+    fn layout(
+        &mut self,
+        rule: MatchingRule,
+        vertices: usize,
+        pairs: usize,
+        reserve: bool,
+    ) -> Result<usize, MatchingError> {
+        let mut tables = Tables { reserve, bytes: 0 };
+        tables.table(&mut self.remaining, vertices)?;
+        tables.table(&mut self.selected, pairs)?;
+        if rule == MatchingRule::MaximumCardinality {
+            tables.table(&mut self.trial, pairs)?;
+            self.graph.layout(&mut tables, vertices, pairs)?;
+        }
+        Ok(tables.bytes)
+    }
+
     /// Return one flag per ranked occurrence, including repeated pairs.
     /// Capacity and ranking are borrowed unchanged. Every call starts afresh.
     ///
@@ -100,6 +183,13 @@ impl PairMatcher {
         limits: &[DegreeLimits],
         ranked: &[Pair],
     ) -> Result<&[bool], MatchingError> {
+        if let Some(b) = self.bounds
+            && (limits.len() > b.vertices
+                || ranked.len() > b.pairs
+                || (b.rule == MatchingRule::Priority && rule != b.rule))
+        {
+            return Err(MatchingError::WorkspaceExceeded);
+        }
         if let Some(i) = ranked
             .iter()
             .flat_map(|p| p.endpoints())

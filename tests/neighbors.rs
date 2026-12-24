@@ -179,3 +179,21 @@ fn index_pruning_agrees_at_adjacent_representable_radii() {
         }
     }
 }
+
+#[test]
+fn index_budget_covers_the_projection_and_one_row() {
+    use staged_math::{NeighborError, PairWorkspace};
+    assert_eq!(PairWorkspace::storage_bytes(0), Ok(0));
+    assert_eq!(
+        PairWorkspace::storage_bytes(1),
+        Ok(size_of::<(f64, usize)>())
+    );
+    assert_eq!(
+        PairWorkspace::storage_bytes(7),
+        Ok(7 * size_of::<(f64, usize)>() + 6 * size_of::<usize>())
+    );
+    assert_eq!(
+        PairWorkspace::storage_bytes(usize::MAX),
+        Err(NeighborError::AllocationFailed)
+    );
+}

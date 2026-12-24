@@ -47,7 +47,7 @@ fn compare(matcher: &mut PairMatcher, limits: &[DegreeLimits], pairs: &[Pair]) {
 
 #[test]
 fn every_subgraph_on_five_vertices_including_odd_cycles() {
-    let mut matcher = PairMatcher::default();
+    let mut matcher = PairMatcher::bounded(MaximumCardinality, 5, 10).unwrap();
     let edges = [
         (1, 2),
         (3, 4),
@@ -184,4 +184,42 @@ fn two_free_sites_at_one_vertex_can_support_an_augmentation() {
             .unwrap(),
         &[false, true, true]
     );
+}
+
+#[test]
+fn bounded_matching_rejects_growth_and_recovers_at_the_exact_limits() {
+    let ranked = [(1, 2), (0, 1), (2, 3)].map(|(a, b)| Unordered.pair(a, b).unwrap());
+    let limits = [DegreeLimits::incident(1); 4];
+    let priority = PairMatcher::storage_bytes(Priority, 4, 3).unwrap();
+    assert_eq!(priority, size_of_val(&limits) + 3 * size_of::<bool>());
+    assert!(PairMatcher::storage_bytes(MaximumCardinality, 4, 3).unwrap() > priority);
+    assert_eq!(PairMatcher::storage_bytes(MaximumCardinality, 0, 0), Ok(0));
+    for (n, m) in [(usize::MAX, 1), (2, usize::MAX)] {
+        assert_eq!(
+            PairMatcher::storage_bytes(MaximumCardinality, n, m),
+            Err(MatchingError::AllocationFailed)
+        );
+    }
+    let mut small = PairMatcher::bounded(Priority, 4, 3).unwrap();
+    assert_eq!(
+        small.select(MaximumCardinality, &limits, &ranked),
+        Err(MatchingError::WorkspaceExceeded)
+    );
+    assert_eq!(
+        small.select(Priority, &limits, &ranked).unwrap(),
+        [true, false, false]
+    );
+    let mut both = PairMatcher::bounded(MaximumCardinality, 4, 3).unwrap();
+    for _ in 0..2 {
+        assert_eq!(
+            both.select(Priority, &[DegreeLimits::default(); 5], &ranked),
+            Err(MatchingError::WorkspaceExceeded)
+        );
+        assert_eq!(
+            both.select(MaximumCardinality, &limits, &[ranked[0]; 4]),
+            Err(MatchingError::WorkspaceExceeded)
+        );
+        compare(&mut both, &limits, &ranked);
+        compare(&mut both, &limits, &[]);
+    }
 }

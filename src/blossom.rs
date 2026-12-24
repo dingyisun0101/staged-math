@@ -50,6 +50,24 @@ fn clipped(limit: u64, degree: usize) -> usize {
 }
 
 impl Blossom {
+    // Every side contributes at most one incident slot. A search queues
+    // each outer vertex once and records each touched vertex once.
+    pub(super) fn layout(
+        &mut self,
+        tables: &mut crate::matching::Tables,
+        vertices: usize,
+        pairs: usize,
+    ) -> Result<(), MatchingError> {
+        let sides = pairs.checked_mul(2).ok_or(AllocationFailed)?;
+        let nodes = sides.checked_mul(2).ok_or(AllocationFailed)?;
+        tables.table(&mut self.buckets, vertices)?;
+        tables.table(&mut self.sides, sides)?;
+        tables.table(&mut self.slot_heads, sides)?;
+        tables.table(&mut self.nodes, nodes)?;
+        tables.table(&mut self.queue, nodes)?;
+        tables.table(&mut self.touched, nodes)
+    }
+
     /// Stop at the requested size if reachable. Otherwise return a maximum.
     pub(super) fn solve(
         &mut self,

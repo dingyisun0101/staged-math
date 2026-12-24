@@ -300,7 +300,7 @@ The mode is part of key equality. `mode.pair(i, j)` constructs a key without sea
 
 The direct iterator `view.pairs(mode)` visits all pairs with constant scratch. The indexed iterator rebuilds a sorted first-axis projection and finds the direct interval plus disjoint wrapped intervals. Each candidate row is sorted by logical partner index. Both paths visit increasing index pairs with the smaller index first, followed immediately by the reverse orientation in directed mode. The iterator borrows the current positions and emits matches without storing a complete pair list.
 
-Create the workspace once per concurrent indexed traversal. Its projection and row buffers use linear storage. Reuse them for the same point count after motion and changes to the radius or geometry. Crowding along the first axis can still require checking every pair. The [native checks](../tests/neighbors.rs) compare both modes with integer all-pairs enumeration, including moving points, cutoff ties, periodic coincidences and radii larger than a period.
+Use `PairWorkspace::storage_bytes(points)` to budget the sorted projection and a row of at most `points.saturating_sub(1)` indices. Create the workspace once per concurrent indexed traversal. Its projection and row buffers use linear storage. Reuse them for the same point count after motion and changes to the radius or geometry. Crowding along the first axis can still require checking every pair. The [native checks](../tests/neighbors.rs) compare both modes with integer all-pairs enumeration, including moving points, cutoff ties, periodic coincidences and radii larger than a period.
 
 ## Ranked pair matching
 
@@ -324,6 +324,12 @@ assert_eq!(matcher.select(MatchingRule::MaximumCardinality, &limits, &ranked)?,
 Priority takes linear time in the number of vertices and occurrences. Both paths reuse linear storage. Only the exact path can require [general graph matching](../src/blossom.rs). Each candidate starts as two internally matched sides. Each endpoint offers at most as many slots as its degree. Source sides can use a prefix of these slots and target sides a suffix. For any feasible assignment, sources can occupy the first slots, targets the last and unordered sides the remainder. Augmenting paths keep every side matched, so each pair either occupies both endpoints or stays internal. Each augmentation increases the number of selected pairs by one.
 
 If the greedy set has optimal size it already wins every tie. Otherwise, keep a maximum solution and visit the ranks in order. When the solution omits an available occurrence, try fixing it and solve the remaining suffix up to the required count. This may require several matching searches per call. Reusing buffers saves allocation work while the searches remain a recurring cost. The [subset checks](../tests/matching.rs) independently verify both the count and the full ranked mask.
+
+### Fixed matching storage
+
+For a fixed grant, query `PairMatcher::storage_bytes(rule, vertices, pairs)` and construct `PairMatcher::bounded(rule, vertices, pairs)` once per run. The byte count covers the numerical tables at their declared maxima. Count occurrences, including repetitions. The priority path reserves one degree table and the result mask. Maximum cardinality also needs a trial mask, vertex buckets, two sides per occurrence, at most two slots per occurrence and graph scratch for at most four nodes per occurrence. Exact selection can use the priority rule without additional storage.
+
+The bounded matcher rejects an unsupported rule or oversized input before changing its buffers. A rejected call leaves it usable. The default matcher retains on-demand growth. Both constructors work without compute. A deferred operation can include the checked byte count in its [host workspace](https://github.com/dingyisun0101/staged-compute/blob/412a5f840ddf23ce06754442507a48bc7d9c8270/docs/CONTRACT.md#per-run-host-workspaces).
 
 ## Paired integration
 

@@ -227,6 +227,19 @@ pub struct PairWorkspace {
 }
 
 impl PairWorkspace {
+    /// Logical bytes reserved by [Self::new] for a fixed point count.
+    pub fn storage_bytes(points: usize) -> Result<usize, NeighborError> {
+        use std::alloc::Layout;
+        let order =
+            Layout::array::<(f64, usize)>(points).map_err(|_| NeighborError::AllocationFailed)?;
+        let row = Layout::array::<usize>(points.saturating_sub(1))
+            .map_err(|_| NeighborError::AllocationFailed)?;
+        order
+            .size()
+            .checked_add(row.size())
+            .ok_or(NeighborError::AllocationFailed)
+    }
+
     /// Allocate both buffers once. The workspace can be reused after motion,
     /// including with another radius or geometry at the same point count.
     pub fn new(points: usize) -> Result<Self, NeighborError> {
