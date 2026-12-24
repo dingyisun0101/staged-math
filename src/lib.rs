@@ -2,10 +2,12 @@
 //! The native methods are usable without an execution backend.
 
 mod baoab;
+mod blossom;
 mod conversion;
 mod domain;
 mod geometry;
 pub mod law;
+mod matching;
 mod neighbors;
 mod numerical;
 pub mod random;
@@ -16,6 +18,7 @@ pub use domain::{
     Representation, U32, U64,
 };
 pub use geometry::{CartesianSpace, GeometryError};
+pub use matching::{DegreeLimits, MatchingError, MatchingRule, PairMatcher};
 pub use neighbors::{Neighbor, NeighborError, Neighborhood, Pair, PairMode, PairWorkspace};
 pub use numerical::{RungeKutta4, sum_tree};
 

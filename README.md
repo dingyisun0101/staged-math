@@ -4,7 +4,7 @@ The refactor starts with the [spring-chain workload](https://github.com/dingyisu
 
 | Feature | Available operations |
 | --- | --- |
-| Default | Checked arithmetic and exact conversions, [open and periodic geometry](docs/CONTRACT.md#open-and-periodic-space), [unordered and directed neighbors](docs/CONTRACT.md#unordered-and-directed-neighbors), indexed random draws, native RK4, [BAOAB](docs/CONTRACT.md#baoab-splitting) and fixed-order reduction without a runtime dependency |
+| Default | Checked arithmetic and exact conversions, [open and periodic geometry](docs/CONTRACT.md#open-and-periodic-space), [unordered and directed neighbors](docs/CONTRACT.md#unordered-and-directed-neighbors), [ranked pair matching](docs/CONTRACT.md#ranked-pair-matching), indexed random draws, native RK4, [BAOAB](docs/CONTRACT.md#baoab-splitting) and fixed-order reduction without a runtime dependency |
 | `deferred` | Typed scalars, live and initial expressions and scoped updates |
 | `tensor` | Axis alignment, tensor arithmetic, vector and matrix roles, matrix products, paired RK4 updates, indexed BAOAB steps and reductions |
 | `parallel` | Tiled execution through a granted compute pool |

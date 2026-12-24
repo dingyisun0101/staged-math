@@ -302,6 +302,29 @@ The direct iterator `view.pairs(mode)` visits all pairs with constant scratch. T
 
 Create the workspace once per concurrent indexed traversal. Its projection and row buffers use linear storage. Reuse them for the same point count after motion and changes to the radius or geometry. Crowding along the first axis can still require checking every pair. The [native checks](../tests/neighbors.rs) compare both modes with integer all-pairs enumeration, including moving points, cutoff ties, periodic coincidences and radii larger than a period.
 
+## Ranked pair matching
+
+The [native matcher](../src/matching.rs) consumes a ranked slice of pair occurrences, most preferred first. Supply one `DegreeLimits` per logical vertex. Each occurrence takes one incident site at each endpoint. A directed occurrence also takes one outgoing site at its source and one incoming site at its target. Repeated keys represent distinct occurrences. The result has one flag per input in the same order.
+
+```rust
+use staged_math::{DegreeLimits, MatchingRule, PairMatcher, PairMode};
+
+let edge = |a, b| PairMode::Unordered.pair(a, b).unwrap();
+let ranked = [edge(1, 2), edge(0, 1), edge(2, 3)];
+let limits = [DegreeLimits::incident(1); 4];
+let mut matcher = PairMatcher::default();
+assert_eq!(matcher.select(MatchingRule::Priority, &limits, &ranked)?,
+           &[true, false, false]);
+assert_eq!(matcher.select(MatchingRule::MaximumCardinality, &limits, &ranked)?,
+           &[false, true, true]);
+```
+
+`Priority` accepts each occurrence that fits when visited. `MaximumCardinality` first maximizes the number accepted. Among sets of that size, the first differing rank wins by inclusion. In both cases the caller supplies the complete ranking, including any tie rule. Changing the ranking can change the answer.
+
+Priority takes linear time in the number of vertices and occurrences. Both paths reuse linear storage. Only the exact path can require [general graph matching](../src/blossom.rs). Each candidate starts as two internally matched sides. Each endpoint offers at most as many slots as its degree. Source sides can use a prefix of these slots and target sides a suffix. For any feasible assignment, sources can occupy the first slots, targets the last and unordered sides the remainder. Augmenting paths keep every side matched, so each pair either occupies both endpoints or stays internal. Each augmentation increases the number of selected pairs by one.
+
+If the greedy set has optimal size it already wins every tie. Otherwise, keep a maximum solution and visit the ranks in order. When the solution omits an available occurrence, try fixing it and solve the remaining suffix up to the required count. This may require several matching searches per call. Reusing buffers saves allocation work while the searches remain a recurring cost. The [subset checks](../tests/matching.rs) independently verify both the count and the full ranked mask.
+
 ## Paired integration
 
 For a pair of vectors x and v the first method supports x′ = v and v′ = f([x_left, x, x_right], p), with one scalar parameter p per run. Every intermediate stage uses its own current values. A missing neighbor repeats the endpoint at that stage. Reconstructing the intermediate triples needs at most five input sites. The implementation computes the two final values together in one paired dispatch and checks them for finiteness before publication. The acceleration function must be pure. Time-dependent and velocity-dependent acceleration require other methods.
