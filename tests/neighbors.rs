@@ -201,3 +201,40 @@ fn index_budget_covers_the_projection_and_one_row() {
         Err(NeighborError::AllocationFailed)
     );
 }
+
+#[test]
+fn incident_rows_reproduce_canonical_bits_in_partner_order() {
+    let points = [
+        [-0.0, 1.],
+        [5., -4.],
+        [-5., 6.],
+        [15., -4.],
+        [0., 1.],
+        [f64::MAX, 2.0],
+        [-f64::MAX, -1.0],
+    ];
+    for space in [
+        CartesianSpace::open().unwrap(),
+        CartesianSpace::periodic([10., 10.]).unwrap(),
+    ] {
+        for radius in [0., 1., 5., 8., f64::MAX] {
+            let view = space.neighbors(&points, radius).unwrap();
+            assert!(view.incident(points.len()).is_none());
+            for i in 0..points.len() {
+                let expected: Vec<_> = view
+                    .pairs(Unordered)
+                    .filter(|h| h.pair.endpoints().contains(&i))
+                    .collect();
+                let row: Vec<_> = view.incident(i).unwrap().collect();
+                assert_eq!(row, expected);
+                for (a, b) in row.iter().zip(expected) {
+                    assert_eq!(
+                        a.displacement.map(f64::to_bits),
+                        b.displacement.map(f64::to_bits)
+                    );
+                    assert_eq!(a.distance.to_bits(), b.distance.to_bits());
+                }
+            }
+        }
+    }
+}

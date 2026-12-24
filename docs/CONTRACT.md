@@ -305,6 +305,8 @@ Image selection checks the whole turns of each input and the relative offset aga
 
 The [native neighborhood](../src/neighbors.rs) borrows positions in logical point order. The inclusive radius must be finite and nonnegative. Distinct points can coincide. A point never pairs with itself. Each pair uses the selected Cartesian geometry, including the nearest image in a periodic box.
 
+For independent force rows, `Neighborhood::incident(i)` yields the unordered neighbors of point `i` in ascending partner order without scratch. It returns `None` for an invalid point and an empty iterator for a valid isolated point. Each row retains the canonical displacement even when the point is the second endpoint. Visiting every row computes each unordered contact twice and permits disjoint writes without changing the order of additions at either endpoint. The [row checks](../tests/neighbors.rs) cover periodic ties, signed zeros and overflowing open-space differences.
+
 ```rust
 use staged_math::{CartesianSpace, PairMode, PairWorkspace};
 

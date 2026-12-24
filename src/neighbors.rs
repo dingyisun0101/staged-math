@@ -141,6 +141,43 @@ impl<const D: usize> Neighborhood<'_, D> {
         )
     }
 
+    /// All unordered contacts incident on one logical point, in increasing
+    /// partner order. Displacements retain canonical endpoint order even
+    /// when the requested point is second. Independent rows share no scratch.
+    /// An out-of-range index returns None. A valid isolated point gives an empty row.
+    pub fn incident(&self, point: usize) -> Option<impl Iterator<Item = Neighbor<D>> + '_> {
+        self.points.get(point)?;
+        let before = (0..point).map(move |j| (j, point));
+        let after = (point + 1..self.points.len()).map(move |j| (point, j));
+        Some(before.chain(after).filter_map(move |(i, j)| {
+            let displacement = self.displacement(i, j)?;
+            // A component alone can reject the pair before the ordered norm.
+            if displacement.iter().any(|x| x.abs() > self.radius) {
+                return None;
+            }
+            let distance = crate::distance::length(displacement);
+            (distance <= self.radius).then_some(Neighbor {
+                pair: Pair {
+                    mode: PairMode::Unordered,
+                    endpoints: [i, j],
+                },
+                displacement,
+                distance,
+            })
+        }))
+    }
+
+    #[inline]
+    fn displacement(&self, i: usize, j: usize) -> Option<[f64; D]> {
+        match self.space.displacement(self.points[i], self.points[j]) {
+            Ok(d) => Some(d),
+            // Every allowed radius is finite. An overflowing open-space
+            // difference is necessarily outside the search.
+            Err(GeometryError::Overflow) => None,
+            Err(_) => unreachable!("coordinates and space already validated"),
+        }
+    }
+
     /// Rebuild a first-axis index in reusable storage. The returned stream
     /// has exactly the same order as `pairs`, including across periodic faces.
     pub fn indexed_pairs<'a>(
@@ -183,13 +220,7 @@ impl<const D: usize> Neighborhood<'_, D> {
     ) -> impl Iterator<Item = Neighbor<D>> + 'a {
         candidates
             .filter_map(move |(i, j)| {
-                let d = match self.space.displacement(self.points[i], self.points[j]) {
-                    Ok(d) => d,
-                    // Every allowed radius is finite. An overflowing open-space
-                    // difference is necessarily outside the search.
-                    Err(GeometryError::Overflow) => return None,
-                    Err(_) => unreachable!("coordinates and space already validated"),
-                };
+                let d = self.displacement(i, j)?;
                 let distance = crate::distance::length(d);
                 if distance > self.radius {
                     return None;
