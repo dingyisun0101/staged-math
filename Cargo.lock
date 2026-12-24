@@ -56,7 +56,7 @@ dependencies = [
 [[package]]
 name = "staged-compute"
 version = "0.1.0"
-source = "git+https://github.com/dingyisun0101/staged-compute?rev=d2dc9dbb4e1f32e11fe806e60bfb1545ce695997#d2dc9dbb4e1f32e11fe806e60bfb1545ce695997"
+source = "git+https://github.com/dingyisun0101/staged-compute?rev=2485f6c2bb84c502bbb0082271a9bd38e5655dbc#2485f6c2bb84c502bbb0082271a9bd38e5655dbc"
 dependencies = [
  "rayon",
 ]
