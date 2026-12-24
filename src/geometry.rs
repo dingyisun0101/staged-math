@@ -76,6 +76,17 @@ impl<const D: usize> CartesianSpace<D> {
         })
     }
 
+    /// Project onto the index axis without modifying the point coordinates.
+    pub(super) fn first_coordinate(&self, x: f64) -> f64 {
+        self.first_period()
+            .map_or(x, |period| centered(x, period).0)
+    }
+
+    /// The native sweep uses the same first-axis period as the full metric.
+    pub(super) fn first_period(&self) -> Option<f64> {
+        self.periods.as_ref().map(|periods| periods[0])
+    }
+
     /// Vector from the first position to the second. In a periodic box use
     /// the nearest image independently on each axis. At exactly half a period,
     /// retain the direction between representatives in (-L/2, L/2].
@@ -273,7 +284,7 @@ fn difference_tail(a: f64, b: f64, delta: f64) -> f64 {
 /// Return the shortest displacement and the relative shift between signed
 /// remainders. The low part selects the correct side of a rounded half-period.
 #[inline]
-fn nearest(from: f64, to: f64, period: f64) -> (f64, i64) {
+pub(super) fn nearest(from: f64, to: f64, period: f64) -> (f64, i64) {
     let (a, start) = centered(from, period);
     let (b, end) = centered(to, period);
     let shift = end - start;

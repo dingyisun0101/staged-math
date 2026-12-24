@@ -274,6 +274,34 @@ assert_eq!(cell.displacement_in_image([9.0], [2.0], wrapped_image)?, unwrapped);
 
 Image selection checks the whole turns of each input and the relative offset against the signed 64-bit range. Evaluation and updates require the relative offset to convert exactly to binary64. The update combines the signed counts in a wider integer before testing the result. Open space accepts zero images and zero crossings. These operations return values without modifying the input state.
 
+## Unordered and directed neighbors
+
+The [native neighborhood](../src/neighbors.rs) borrows positions in logical point order. The inclusive radius must be finite and nonnegative. Distinct points can coincide. A point never pairs with itself. Each pair uses the selected Cartesian geometry, including the nearest image in a periodic box.
+
+```rust
+use staged_math::{CartesianSpace, PairMode, PairWorkspace};
+
+let cell = CartesianSpace::periodic([10.0])?;
+let points = [[0.5], [9.5], [4.0]];
+let view = cell.neighbors(&points, 1.0)?;
+let mut work = PairWorkspace::new(points.len())?;
+for hit in view.indexed_pairs(PairMode::Directed, &mut work)? {
+    let [source, target] = hit.pair.endpoints();
+    // Apply the law independently for each source and target.
+}
+```
+
+| Mode | Output for logical indices 3 and 7 | Key behavior |
+| --- | --- | --- |
+| `PairMode::Unordered` | One record, 3 then 7 | Swapping the indices gives the same key. |
+| `PairMode::Directed` | 3 to 7, then 7 to 3 | Reversing the indices gives a different key. |
+
+The mode is part of key equality. `mode.pair(i, j)` constructs a key without searching and returns `None` for equal endpoints. The key identifies endpoints within the supplied point set. Connection IDs and physical eligibility belong to the caller. Each directed match uses one distance evaluation for both orientations. The displacement points from the source to the target.
+
+The direct iterator `view.pairs(mode)` visits all pairs with constant scratch. The indexed iterator rebuilds a sorted first-axis projection and finds the direct interval plus disjoint wrapped intervals. Each candidate row is sorted by logical partner index. Both paths visit increasing index pairs with the smaller index first, followed immediately by the reverse orientation in directed mode. The iterator borrows the current positions and emits matches without storing a complete pair list.
+
+Create the workspace once per concurrent indexed traversal. Its projection and row buffers use linear storage. Reuse them for the same point count after motion and changes to the radius or geometry. Crowding along the first axis can still require checking every pair. The [native checks](../tests/neighbors.rs) compare both modes with integer all-pairs enumeration, including moving points, cutoff ties, periodic coincidences and radii larger than a period.
+
 ## Paired integration
 
 For a pair of vectors x and v the first method supports x′ = v and v′ = f([x_left, x, x_right], p), with one scalar parameter p per run. Every intermediate stage uses its own current values. A missing neighbor repeats the endpoint at that stage. Reconstructing the intermediate triples needs at most five input sites. The implementation computes the two final values together in one paired dispatch and checks them for finiteness before publication. The acceleration function must be pure. Time-dependent and velocity-dependent acceleration require other methods.

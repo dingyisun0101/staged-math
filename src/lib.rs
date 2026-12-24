@@ -6,6 +6,7 @@ mod conversion;
 mod domain;
 mod geometry;
 pub mod law;
+mod neighbors;
 mod numerical;
 pub mod random;
 pub use baoab::{Baoab, BaoabError, BaoabStep};
@@ -15,6 +16,7 @@ pub use domain::{
     Representation, U32, U64,
 };
 pub use geometry::{CartesianSpace, GeometryError};
+pub use neighbors::{Neighbor, NeighborError, Neighborhood, Pair, PairMode, PairWorkspace};
 pub use numerical::{RungeKutta4, sum_tree};
 
 #[cfg(feature = "deferred")]
