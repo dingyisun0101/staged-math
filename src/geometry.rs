@@ -203,14 +203,11 @@ impl<const D: usize> CartesianSpace<D> {
         Ok(result)
     }
 
-    /// Euclidean norm in component order. Combining lengths with hypot avoids
-    /// overflowing or underflowing an intermediate squared component.
+    /// Fold the displacement in component order under [crate::DISTANCE_VERSION].
+    /// Each two-input Euclidean length rounds once to nearest, ties to even.
     #[inline]
     pub fn distance(&self, from: [f64; D], to: [f64; D]) -> Result<f64, GeometryError> {
-        let length = self
-            .displacement(from, to)?
-            .into_iter()
-            .fold(0.0, f64::hypot);
+        let length = crate::distance::length(self.displacement(from, to)?);
         if length.is_finite() {
             Ok(length)
         } else {

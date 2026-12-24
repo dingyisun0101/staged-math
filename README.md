@@ -8,7 +8,7 @@ The refactor starts with the [spring-chain workload](https://github.com/dingyisu
 | `deferred` | Typed scalars, live and initial expressions and scoped updates |
 | `tensor` | Axis alignment, tensor arithmetic, vector and matrix roles, matrix products, paired RK4 updates, indexed BAOAB steps and reductions |
 | `parallel` | Tiled execution through a granted compute pool |
-| `cuda` | Device arithmetic for registered paired implementations and indexed random sampling source |
+| `cuda` | Device arithmetic for registered paired implementations, [Cartesian distance](docs/CONTRACT.md#cartesian-distance-v1) and indexed random sampling source |
 
 All simulation randomness is [indexed by logical event](docs/RANDOM.md). The same seed and event coordinates reproduce the same draw directly, regardless of call order. Independent cases choose their own placement. Paired cases share bitwise-identical final samples for matching logical events under the recorded sampling contract and a fixed numerical environment. The [standalone example](examples/random.rs) saves and replays a paired normal sampler across launches.
 

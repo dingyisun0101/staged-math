@@ -256,9 +256,32 @@ assert_eq!(cell.distance(a, b)?, 5.0);
 
 The displacement points from the first argument to the second. For each periodic component with length $L$, reduce each coordinate to $(-L/2,L/2]$ and choose the nearest image of the second point. At a half-period tie, keep the sign of the difference between those representatives. This preserves opposite directions when swapping distinct endpoints. Coincident periodic images yield positive zero. Coordinates may span many periods. The operation leaves the input positions unchanged.
 
-The implementation checks finite inputs and returns an error if the requested result overflows. It retains the subtraction residual when choosing between close images. Distance folds the components with binary64 `hypot` in axis order. Neither operation allocates a neighbor list or tracks an image across calls. The caller chooses the physical cutoff and any history-dependent displacement rule.
+The implementation checks finite inputs and returns an error if the requested result overflows. It retains the subtraction residual when choosing between close images. Distance follows the [versioned binary64 rule](#cartesian-distance-v1) in axis order. Neither operation allocates a neighbor list or tracks an image across calls. The caller chooses the physical cutoff and any history-dependent displacement rule.
 
 The [geometry tests](../tests/geometry.rs) compare ordered pairs against integer image enumeration for periods 1 through 13. They cover exact ties, both sides of a rounded tie, tiny gaps, translations, extreme magnitudes and invalid inputs.
+
+### Cartesian distance v1
+
+`CartesianSpace::distance`, direct pair traversal and indexed pair traversal use [the same implementation](../src/distance.rs). Start at positive zero and evaluate $r_{j+1}=\operatorname{RN}_{64}(\sqrt{r_j^2+d_j^2})$ for each displacement component $d_j$ in axis order. Each pair of squares and its square root define one real result rounded to nearest binary64 with ties to even. Keep the rounded length for the next component. Consequently a three-component result can differ from a single rounding of the full norm. A non-finite length raises `GeometryError::Overflow` in the distance query and lies outside any finite search radius. Membership includes equality with the rounded distance.
+
+```rust
+use staged_math::{CartesianSpace, DISTANCE_VERSION, PairMode};
+let open = CartesianSpace::<2>::open()?;
+let points = [[0.0, 0.0], [1.0, 5.0]];
+let r = f64::from_bits(0x4014_6565_5f12_2ff6);
+assert_eq!(DISTANCE_VERSION, "cartesian-distance-v1");
+assert_eq!(open.distance(points[0], points[1])?, r);
+assert_eq!(open.neighbors(&points, r)?.pairs(PairMode::Unordered).count(), 1);
+assert_eq!(open.neighbors(&points, r.next_down())?.pairs(PairMode::Unordered).count(), 0);
+```
+
+**Rounding** · For each pair, take the larger magnitude $x$ and the smaller $y$. Use the spacing $u$ at $x$, with the minimum normal spacing for subnormals. Write $x=Xu$ and $y=Yu/2^g$ with integer significands and nonnegative exponent gap $g$. At $g\ge 27$, $(Y/2^g)^2<2^{52}\le X$. The length is below the midpoint $X+1/2$ in these units. Return $x$.
+
+For smaller gaps use a scaled square root to estimate the grid position. Compare the exact squared length in half units, $4X^2+4Y^2/2^{2g}$, with the squared midpoints on either side. These boundaries are integers even where the spacing doubles. The integer part takes at most 109 bits. A single bit records any discarded fraction so a value just above a midpoint cannot appear tied. Adjust the estimate until it lies in the correct rounding interval. The [host tests](../tests/distance.rs) include both tie directions, subnormals, exponent transitions, overflow and the three-axis order.
+
+**Providers** · With the `cuda` feature, `DISTANCE_CUDA` supplies the [device function](../src/distance.cu) `staged_distance_v1::length<D>(delta)` for a positive component count and a finite displacement. Keep subnormal handling enabled. Check for overflow before returning a public length. Providers must preserve displacement and component order as well as the radius comparison.
+
+**Replay** · Record `DISTANCE_VERSION` in the numerical identity of each model using distances or neighbor selection. The previous platform library fold could give different bits at an inclusive cutoff. Use a new checkpoint identity for this change. To reproduce the historical fold, use the recorded revision and environment of the original run.
 
 ### Following a particular image
 

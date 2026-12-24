@@ -68,7 +68,11 @@ fn both_searches_match_integer_pairs_and_orientations_after_motion() {
                         let first = hits.next().unwrap();
                         assert_eq!(first.pair, mode.pair(a, b).unwrap());
                         assert_eq!(first.displacement, delta);
-                        assert_eq!(first.distance, delta[0].hypot(delta[1]));
+                        // The small integer products and sum are exact in binary64.
+                        assert_eq!(
+                            first.distance,
+                            (delta[0] * delta[0] + delta[1] * delta[1]).sqrt()
+                        );
                         if mode == Directed {
                             let second = hits.next().unwrap();
                             assert_eq!(second.pair, Directed.pair(b, a).unwrap());

@@ -4,6 +4,7 @@
 mod baoab;
 mod blossom;
 mod conversion;
+mod distance;
 mod domain;
 mod geometry;
 pub mod law;
@@ -13,6 +14,7 @@ mod numerical;
 pub mod random;
 pub use baoab::{Baoab, BaoabError, BaoabStep};
 pub use conversion::{ExactFrom, IntoDomain};
+pub use distance::DISTANCE_VERSION;
 pub use domain::{
     Complex, ComplexValue, Domain, Encoding, F32, F64, I32, I64, Integer, Number, Real,
     Representation, U32, U64,
@@ -59,6 +61,12 @@ pub use operations::{PairExpression, PairState, PairUpdate, Pending, Reduction};
 pub use pointwise::{MatrixOperand, TensorOperand};
 #[cfg(feature = "tensor")]
 pub use tensor::{Axis, Matrix, MatrixView, Tensor, TensorState, Vector, VectorView};
+
+/// CUDA C++ implementation of [DISTANCE_VERSION]. Call
+/// `staged_distance_v1::length<D>(delta)` on finite displacement components.
+/// A positive infinity indicates a length outside the finite range.
+#[cfg(feature = "cuda")]
+pub const DISTANCE_CUDA: &str = include_str!("distance.cu");
 
 /// CUDA C++ implementation of binary64 RK4 and fixed-order sums. A trusted
 /// operation owner supplies the device functions for force and site energy.

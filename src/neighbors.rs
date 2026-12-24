@@ -190,7 +190,7 @@ impl<const D: usize> Neighborhood<'_, D> {
                     Err(GeometryError::Overflow) => return None,
                     Err(_) => unreachable!("coordinates and space already validated"),
                 };
-                let distance = d.into_iter().fold(0.0, f64::hypot);
+                let distance = crate::distance::length(d);
                 if distance > self.radius {
                     return None;
                 }
