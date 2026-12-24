@@ -1,5 +1,10 @@
 # Release notes
 
+## 0.4.1 · 2026-12-24
+
+Deferred operations now use staged-compute 0.3.1 so a program and its Workflow
+runner share one execution context type. The numerical implementation is unchanged.
+
 ## 0.4.0 · 2026-12-24
 
 This breaking release replaces the previous mathematical interface. Native operations run independently of the executor. The optional deferred implementation uses `staged-compute 0.3.0`.

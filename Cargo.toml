@@ -1,6 +1,6 @@
 [package]
 name = "staged-math"
-version = "0.4.0"
+version = "0.4.1"
 edition = "2024"
 rust-version = "1.97"
 description = "Typed mathematical objects and deferred numerical operations"
@@ -24,7 +24,7 @@ parallel = ["tensor", "staged-compute/parallel"]
 cuda = ["tensor"]
 
 [dependencies]
-staged-compute = { version = "=0.3.0", optional = true }
+staged-compute = { version = "=0.3.1", optional = true }
 
 [lints.rust]
 missing_docs = "deny"

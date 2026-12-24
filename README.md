@@ -4,7 +4,7 @@ The default build provides standalone mathematical operations and controls arith
 
 ```toml
 [dependencies]
-staged-math = "0.4.0"
+staged-math = "0.4.1"
 ```
 
 Upgrading from 0.3.0 requires changes to the API and feature selection. See the [release notes](CHANGELOG.md).
