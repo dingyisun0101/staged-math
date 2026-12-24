@@ -123,6 +123,7 @@ macro_rules! integer {
                     None
                 }
             }
+            #[inline]
             fn valid(self) -> bool {
                 true
             }
@@ -140,22 +141,27 @@ macro_rules! real_number {
         pub const $name: Encoding<$t> = Encoding::TYPE;
         impl Number for $t {
             type Domain = Real;
+            #[inline]
             fn sum(self, rhs: Self) -> Option<Self> {
                 let x = self + rhs;
                 x.is_finite().then_some(x)
             }
+            #[inline]
             fn difference(self, rhs: Self) -> Option<Self> {
                 let x = self - rhs;
                 x.is_finite().then_some(x)
             }
+            #[inline]
             fn product(self, rhs: Self) -> Option<Self> {
                 let x = self * rhs;
                 x.is_finite().then_some(x)
             }
+            #[inline]
             fn quotient(self, rhs: Self) -> Option<Self> {
                 let x = self / rhs;
                 (rhs.is_finite() && x.is_finite()).then_some(x)
             }
+            #[inline]
             fn valid(self) -> bool {
                 self.is_finite()
             }

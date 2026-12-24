@@ -173,3 +173,87 @@ fn resolve_transform_before_planning_and_recheck_each_binding() -> Test {
     }
     Ok(())
 }
+
+#[cfg(feature = "parallel")]
+#[test]
+fn uneven_partitions_keep_both_event_streams_and_boundary_forces() -> Test {
+    use staged_math::{Baoab, Scalar};
+    let n = 2 * 8192 + 3;
+    let normal = Purpose::named("bath").standard_normal_f64(NormalTransform::Host);
+    let word = Purpose::named("jump").word(5);
+    let e = ExperimentRng::splitmix64_v1(
+        59,
+        [Stream::independent("case", 0)],
+        [normal.purpose(), word.purpose()],
+    )?;
+    let axis = Axis::with_length(n)?;
+    let mut q = Vector::<Real>::declare(&axis)?;
+    let mut v = Vector::<Real>::declare(&axis)?;
+    let p = Scalar::<Real>::declare()?;
+    let mut heat = normal.events()?;
+    let mut jump = word.events()?;
+    let step = Baoab.prepare(0.125)?.transition(
+        (&mut q, &mut v),
+        &p,
+        &mut heat,
+        |[l, x, r], k| k * (l - x) + k * (r - x) - x,
+        |u, z| Some(u + z),
+    )?;
+    let post = jump.transition(&mut v, "jump", |x, w| {
+        Ok(x + if w >> 63 == 0 { 1. } else { -1. })
+    })?;
+    let program = Program::declare().transition(step).transition(post);
+    let run = |ctx| -> staged_math::Result<_> {
+        let plan = program.prepare(&ctx)?;
+        let mut data = Inputs::new();
+        p.bind(&mut data, 0.375)?;
+        q.bind(&mut data, vec![0.; n])?;
+        v.bind(&mut data, vec![0.; n])?;
+        heat.bind(&mut data, &e, "case", 0, 57)?;
+        jump.bind(&mut data, &e, "case", 0, u64::MAX - 3)?;
+        let mut run = plan.instantiate(data)?;
+        run.execute_steps(3)?;
+        let before = (run.observe(q.field())?, run.observe(v.field())?);
+        assert!(
+            matches!(run.execute(),Err(Error::Execution{cause,..}) if *cause==Error::StepOverflow)
+        );
+        assert_eq!(run.observe(heat.next_event())?, [60]);
+        assert_eq!(run.observe(jump.next_event())?, [u64::MAX]);
+        assert_eq!(before, (run.observe(q.field())?, run.observe(v.field())?));
+        Ok(before
+            .0
+            .into_iter()
+            .chain(before.1)
+            .map(f64::to_bits)
+            .collect::<Vec<_>>())
+    };
+    assert_eq!(
+        run(ExecutionContext::declare())?,
+        run(ExecutionContext::declare().cpu_workers(3.try_into()?)?)?
+    );
+    Ok(())
+}
+
+#[test]
+fn rejected_finite_map_publishes_neither_field_nor_clock() -> Test {
+    let word = Purpose::named("word").word(0);
+    let e = ExperimentRng::splitmix64_v1(12, [Stream::independent("x", 0)], [word.purpose()])?;
+    for invalid in [None, Some(f64::INFINITY), Some(f64::NAN)] {
+        let mut rng = word.events()?;
+        let mut v = Vector::<Real>::declare(&Axis::with_length(3)?)?;
+        let step = rng.finite_transition(&mut v, "test rejection", move |u, _| {
+            if u == 2. { invalid } else { Some(0.) }
+        })?;
+        let plan = Program::declare()
+            .transition(step)
+            .prepare(&ExecutionContext::declare())?;
+        let mut data = Inputs::new();
+        v.bind(&mut data, [1., 1., 2.])?;
+        rng.bind(&mut data, &e, "x", 0, 9)?;
+        let mut run = plan.instantiate(data)?;
+        assert!(run.execute().is_err());
+        assert_eq!(run.observe(v.field())?, [1., 1., 2.]);
+        assert_eq!(run.observe(rng.next_event())?, [9]);
+    }
+    Ok(())
+}

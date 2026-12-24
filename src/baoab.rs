@@ -96,7 +96,20 @@ impl BaoabStep {
         if n == 0 || v.len() != n || next_q.len() != n || next_v.len() != n {
             return Err(BaoabError::Shape);
         }
-        for i in 0..n {
+        self.drift_bath((q, v), 0, (next_q, next_v), &acceleration, bath)?;
+        self.kick(next_q, 0, next_v, acceleration)
+    }
+
+    fn drift_bath(
+        self,
+        (q, v): (&[f64], &[f64]),
+        start: usize,
+        (next_q, next_v): (&mut [f64], &mut [f64]),
+        acceleration: impl Fn([f64; 3]) -> f64,
+        bath: impl Fn(u64, f64) -> Option<f64>,
+    ) -> Result<(), BaoabError> {
+        for (j, (position, velocity)) in next_q.iter_mut().zip(next_v).enumerate() {
+            let i = start + j;
             let u = v[i] + self.half * acceleration(window(q, i));
             let r = q[i] + self.half * u;
             if !u.is_finite() || !r.is_finite() {
@@ -108,13 +121,23 @@ impl BaoabStep {
             if !w.is_finite() || !x.is_finite() {
                 return Err(BaoabError::NonFinite);
             }
-            next_q[i] = x;
-            next_v[i] = w;
+            *position = x;
+            *velocity = w;
         }
+        Ok(())
+    }
+
+    fn kick(
+        self,
+        next_q: &[f64],
+        start: usize,
+        next_v: &mut [f64],
+        acceleration: impl Fn([f64; 3]) -> f64,
+    ) -> Result<(), BaoabError> {
         // Only now is the entire new neighbor stencil available. The
         // post-bath velocity can be overwritten in its private buffer.
         for (i, velocity) in next_v.iter_mut().enumerate() {
-            *velocity += self.half * acceleration(window(next_q, i));
+            *velocity += self.half * acceleration(window(next_q, start + i));
             if !velocity.is_finite() {
                 return Err(BaoabError::NonFinite);
             }
@@ -143,14 +166,25 @@ impl BaoabStep {
         if events.normal_transform_f64().is_none() {
             return Err(crate::Error::Kernel("BAOAB requires standard normal f64"));
         }
-        events.pair_transition(fields, parameter, "BAOAB", move |old, p, draws, out| {
-            self.advance(
-                old,
-                out,
-                |q| acceleration(q, p),
-                |i, v| bath(v, draws.sample(i, 0)),
-            )
-            .map_err(|e| crate::Error::Kernel(e.message()))
-        })
+        events.pair_transition(
+            fields,
+            parameter,
+            "BAOAB",
+            move |old, p, draws, (q, v), pool| {
+                let sites = 8192.try_into().unwrap();
+                let force = |x| acceleration(x, p);
+                let failure = |e: BaoabError| crate::Error::Kernel(e.message());
+                pool.for_each_pair(q, v, sites, |start, x, u| {
+                    self.drift_bath(old, start, (x, u), force, |i, w| {
+                        bath(w, draws.sample(i, 0))
+                    })
+                    .map_err(failure)
+                })?;
+                // Joining the first pass makes both neighbors visible across tile edges.
+                pool.for_each(v, sites, |start, u| {
+                    self.kick(q, start, u, force).map_err(failure)
+                })
+            },
+        )
     }
 }

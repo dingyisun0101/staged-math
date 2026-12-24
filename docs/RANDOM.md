@@ -113,7 +113,7 @@ let migration = experiment.migration_schema(
 let saved = migration.export(&run.checkpoint()?)?;
 ```
 
-The contract records the canonical experiment, case, replicate, resolved seed and sorted active sampler names. The model owner supplies the numerical identity and is responsible for declaring the exact active set and binding the correct seed. Keep the seed in a read-only field and the next event coordinates in the accepted state. Qualification rejects a different seed, sampler, stream, active set or incompatible provider. Reordering active names has no effect. Rebuilding a destination requires a fresh [reference replay](https://github.com/dingyisun0101/staged-compute/blob/ab2e843c7d46f46fd5658676734fe27b2757f10b/docs/CONTRACT.md#verified-migration-between-providers).
+The contract records the canonical experiment, case, replicate, resolved seed and sorted active sampler names. The model owner supplies the numerical identity and is responsible for declaring the exact active set and binding the correct seed. Keep the seed in a read-only field and the next event coordinates in the accepted state. Qualification rejects a different seed, sampler, stream, active set or incompatible provider. Reordering active names has no effect. Rebuilding a destination requires a fresh [reference replay](https://github.com/dingyisun0101/staged-compute/blob/7fbd5f6002ae5a41e562e5612677a30f0a43517a/docs/CONTRACT.md#verified-migration-between-providers).
 
 For bitwise continuation, native normal sampling stays on its registered transform, including for independent streams. The ordinary placement rules for independent runs remain unchanged. A host normal generated inline prevents moving that generator to CUDA. An operation using already materialized values can move separately. For deterministic continuation after random initialization use `MigrationSampling::Deterministic` and preserve the initialization record with the experiment.
 
@@ -145,3 +145,7 @@ python3 tools/limited_run.py --record target/random-reference.json -- bash tools
 ```
 
 On x86-64 Linux with Rust 1.100.1, development and optimized builds each matched 30,840 raw words, 77,100 uniform and normal results by bits, and 46,260 bounded selections. Inputs included direct seeds 0, 17 and u64::MAX plus one paired and one independent derived seed. Both trace files had SHA-256 `7fd75f2311fd1c8dd602087ff88940f49c4409fd023ca380c42f4f524c23ecb5`. Floating transforms require separate evidence on other platforms. These checks cover indexed replay only. They do not establish statistical independence, statistical quality, sustained performance or compatibility with historical stateful generators.
+
+### Indexed host partitions
+
+The vector transition uses the prepared compute pool, when granted. Each region adds its start to the local site before sampling. The global event advances once per logical step. BAOAB joins all new positions before evaluating its final kicks. Every failure discards the candidates and both clocks remain at the previous published step. The [uneven partition test](../tests/events.rs) compares the exact fields across serial and parallel plans and exhausts a second stream after the bath.

@@ -4,7 +4,7 @@
 use super::{ExperimentRng, NormalTransform, RandomEvent, Sample, SampleStep, sampling::Recipe};
 use crate::{
     Error, Number, Real, Result, Scalar, Vector,
-    compute::{CheckpointSchema, Field, Inputs, Selection, Transition},
+    compute::{CheckpointSchema, Field, Inputs, Partitions, Selection, Transition},
 };
 
 /// Per-run seed and next logical event for one declared sampling purpose.
@@ -119,7 +119,13 @@ impl<F: Copy> IndexedEvents<'_, F> {
         (x, v): (&mut Vector<Real>, &mut Vector<Real>),
         parameter: &Scalar<Real>,
         name: &'static str,
-        kernel: impl Fn((&[f64], &[f64]), f64, SampleStep<F>, (&mut [f64], &mut [f64])) -> Result<()>
+        kernel: impl Fn(
+            (&[f64], &[f64]),
+            f64,
+            SampleStep<F>,
+            (&mut [f64], &mut [f64]),
+            &Partitions,
+        ) -> Result<()>
         + Send
         + Sync
         + 'static,
@@ -140,12 +146,12 @@ impl<F: Copy> IndexedEvents<'_, F> {
                     next[0] = clock[0].checked_add(1).ok_or(Error::StepOverflow)?;
                     Ok(())
                 })?;
-                a.update_pair_with(
+                a.overwrite_pair_with(
                     &mut b,
                     name,
                     (parameter.field(), seed, t.read()),
-                    move |old, (p, seed, clock), out| {
-                        kernel(old, p[0], steps(seed[0], clock[0]), out)
+                    move |old, (p, seed, clock), out, pool| {
+                        kernel(old, p[0], steps(seed[0], clock[0]), out, pool)
                     },
                 )
             },
@@ -166,31 +172,77 @@ impl<F: Copy> IndexedEvents<'_, F> {
         T: Number,
         F: Fn(RandomEvent) -> S + Send + Sync + 'static,
     {
+        self.regions(values, name, move |start, input, out, step| {
+            for (i, (&value, dest)) in input.iter().zip(out).enumerate() {
+                if !value.valid() {
+                    return Err(Error::Kernel("invalid indexed input"));
+                }
+                let item = u64::try_from(start + i).map_err(|_| Error::SizeOverflow)?;
+                let candidate = map(value, step.sample(item, 0))?;
+                if !candidate.valid() {
+                    return Err(Error::Kernel("invalid indexed result"));
+                }
+                *dest = candidate;
+            }
+            Ok(())
+        })
+    }
+
+    /// Apply a pure, total floating-point map, checking the entire region
+    /// together. The function must accept every binary64 input. A rejected
+    /// sample, non-finite input or non-finite output cancels both writes.
+    /// Use `transition` for a fallible callback with per-site error details.
+    pub fn finite_transition<S>(
+        &mut self,
+        values: &mut Vector<Real>,
+        name: &'static str,
+        map: impl Fn(f64, S) -> Option<f64> + Send + Sync + 'static,
+    ) -> Result<Transition>
+    where
+        F: Fn(RandomEvent) -> S + Send + Sync + 'static,
+    {
+        self.regions(values, name, move |start, input, out, step| {
+            let mut valid = true;
+            for (j, (&value, dest)) in input.iter().zip(out).enumerate() {
+                let item = u64::try_from(start + j).map_err(|_| Error::SizeOverflow)?;
+                let candidate = map(value, step.sample(item, 0)).unwrap_or(f64::NAN);
+                valid &= value.is_finite() & candidate.is_finite();
+                *dest = candidate;
+            }
+            if valid {
+                Ok(())
+            } else {
+                Err(Error::Kernel(name))
+            }
+        })
+    }
+
+    fn regions<T: Number>(
+        &mut self,
+        values: &mut Vector<T::Domain, T>,
+        name: &'static str,
+        work: impl Fn(usize, &[T], &mut [T], SampleStep<F>) -> Result<()> + Send + Sync + 'static,
+    ) -> Result<Transition>
+    where
+        F: Send + Sync + 'static,
+    {
         let steps = self.sample.host_steps();
         let seed = &self.seed;
         Transition::simultaneous((&mut values.0.field, &mut self.next), |(mut v, mut t)| {
             if let Some(rule) = self.placement {
                 v.select_device(rule);
             }
-            v.update_pair_with(
+            v.overwrite_pair_with(
                 &mut t,
                 name,
                 seed,
-                move |(old, counter), seed, (out, next)| {
+                move |(old, counter), seed, (out, next), pool| {
                     next[0] = counter[0].checked_add(1).ok_or(Error::StepOverflow)?;
                     let step = steps(seed[0], counter[0]);
-                    for (i, (&value, dest)) in old.iter().zip(out).enumerate() {
-                        if !value.valid() {
-                            return Err(Error::Kernel("invalid indexed input"));
-                        }
-                        let item = u64::try_from(i).map_err(|_| Error::SizeOverflow)?;
-                        let candidate = map(value, step.sample(item, 0))?;
-                        if !candidate.valid() {
-                            return Err(Error::Kernel("invalid indexed result"));
-                        }
-                        *dest = candidate;
-                    }
-                    Ok(())
+                    pool.for_each(out, 8192.try_into().unwrap(), |start, out| {
+                        let input = &old[start..start + out.len()];
+                        work(start, input, out, step)
+                    })
                 },
             )
         })
