@@ -1,0 +1,10 @@
+# Release notes
+
+## 0.4.0 · 2026-12-24
+
+This breaking release replaces the previous mathematical interface. Native operations run independently of the executor. The optional deferred implementation uses `staged-compute 0.3.0`.
+
+- Choose `result_in(NewObject)` for an independent result or `result_in(ThisObject)` for a scoped update. End each chain with `finish()`. Domain and representation changes are explicit.
+- Enable `tensor` for aligned axes, vector and matrix roles and paired integrators. Enable `parallel` for executor partitions. The `cuda` feature provides source for registered implementations.
+- Indexed draws use logical events for replay. Review sampling specifications before continuing a previous experiment.
+- The old feature set, including `sparse`, `structures`, `algorithms` and `serde`, is outside this release.

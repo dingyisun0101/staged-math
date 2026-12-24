@@ -1,12 +1,20 @@
 [package]
 name = "staged-math"
-version = "0.2.1"
+version = "0.4.0"
 edition = "2024"
 rust-version = "1.97"
 description = "Typed mathematical objects and deferred numerical operations"
 license = "MIT"
 repository = "https://github.com/dingyisun0101/staged-math"
-publish = false
+readme = "README.md"
+documentation = "https://docs.rs/staged-math"
+keywords = ["mathematics", "tensor", "linear-algebra", "numerical", "scientific"]
+categories = ["science", "mathematics"]
+include = ["/src/**", "/examples/**", "/docs/*.md", "/README.md", "/CHANGELOG.md", "/LICENSE", "/Cargo.toml"]
+publish = ["crates-io"]
+
+[package.metadata.docs.rs]
+all-features = true
 
 [features]
 default = []
@@ -16,7 +24,7 @@ parallel = ["tensor", "staged-compute/parallel"]
 cuda = ["tensor"]
 
 [dependencies]
-staged-compute = { git = "https://github.com/dingyisun0101/staged-compute", rev = "8c8c99534577ce9be3923e9b950b81ab81a58158", optional = true }
+staged-compute = { version = "=0.3.0", optional = true }
 
 [lints.rust]
 missing_docs = "deny"

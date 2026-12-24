@@ -1,6 +1,13 @@
 # staged-math
 
-The refactor starts with the [spring-chain workload](https://github.com/dingyisun0101/staged-compute/blob/e3b0be26b6d0375f9cf4ab8f80b196b8d83853a9/docs/IMPLEMENTATION-PLAN.md#first-cross-library-workload). This unpublished crate owns mathematical structure and arithmetic order. The consumer supplies its equations.
+The default build provides standalone mathematical operations and controls arithmetic order. The consumer supplies its equations. Enable `deferred` for typed expressions and `tensor` for axis-aware fields.
+
+```toml
+[dependencies]
+staged-math = "0.4.0"
+```
+
+Upgrading from 0.3.0 requires changes to the API and feature selection. See the [release notes](CHANGELOG.md).
 
 | Feature | Available operations |
 | --- | --- |

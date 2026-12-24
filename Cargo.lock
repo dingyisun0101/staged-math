@@ -55,15 +55,16 @@ dependencies = [
 
 [[package]]
 name = "staged-compute"
-version = "0.1.0"
-source = "git+https://github.com/dingyisun0101/staged-compute?rev=8c8c99534577ce9be3923e9b950b81ab81a58158#8c8c99534577ce9be3923e9b950b81ab81a58158"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bc25290e8eb37e5555e3e7b5e296809784163034d68d492fe2bf9baecd949b70"
 dependencies = [
  "rayon",
 ]
 
 [[package]]
 name = "staged-math"
-version = "0.2.1"
+version = "0.4.0"
 dependencies = [
  "staged-compute",
 ]
