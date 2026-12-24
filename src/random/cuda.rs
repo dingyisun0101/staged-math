@@ -51,8 +51,15 @@ pub(super) fn generate(recipe: Recipe, purpose: u64, slot: u32) -> String {
     };
     format!(
         "namespace staged_random_v1 {{\n\
+             __device__ __forceinline__ Step step_{slot}(U64 seed, U64 step) {{\n\
+             return at(seed, step, {purpose}ULL);\n\
+             }}\n\
+             __device__ __forceinline__ {output} sample_{slot}(Step prefix, U64 item, U64 component{extra}) {{\n\
+             return prefix.event(item, component).{call};\n\
+             }}\n\
              __device__ __forceinline__ {output} sample_{slot}(U64 seed, U64 step, U64 item, U64 component{extra}) {{\n\
-             return at(seed, step, {purpose}ULL).event(item, component).{call};\n\
-             }}\n}}\n"
+             return sample_{slot}(step_{slot}(seed,step),item,component{forward});\n\
+             }}\n}}\n",
+        forward = if extra.is_empty() { "" } else { ",index" }
     )
 }

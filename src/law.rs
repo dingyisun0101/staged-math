@@ -168,7 +168,7 @@ macro_rules! arithmetic {
             #[cfg(feature = "cuda")]
             fn code(self) -> String {
                 format!(
-                    "law_checked(({}) {} ({}),failed)",
+                    "law_local_checked(({}) {} ({}),failed)",
                     self.0.code(),
                     $op,
                     self.1.code()
@@ -303,19 +303,29 @@ impl<S: SampleValue, N: Term<S, Value = f64>> CompiledLaw<S, N> {
     #[cfg(feature = "cuda")]
     pub fn cuda_source(self) -> String {
         let input = if S::CUDA_TYPE == "double" {
-            "if (!isfinite(sample)) atomicExch(failed,1u);"
+            "*failed |= law_nonfinite(sample);"
         } else {
             ""
         };
         format!(
             r#"
-__device__ __forceinline__ double law_checked(double x, unsigned int* failed) {{
-    if (!isfinite(x)) atomicExch(failed,1u);
+// IEEE binary64 has exponent 0x7ff for every infinity and NaN.
+__device__ __forceinline__ unsigned int law_nonfinite(double x) {{
+    return static_cast<unsigned int>((__double2hiint(x) & 0x7ff00000) == 0x7ff00000);
+}}
+__device__ __forceinline__ double law_local_checked(double x, unsigned int* failed) {{
+    *failed |= law_nonfinite(x);
     return x;
 }}
-__device__ __forceinline__ double staged_law({} sample, unsigned int* failed) {{
+__device__ __forceinline__ double staged_local_law({0} sample, unsigned int* failed) {{
     {input}
-    return {};
+    return {1};
+}}
+__device__ __forceinline__ double staged_law({0} sample, unsigned int* failed) {{
+    unsigned int invalid = 0u;
+    const double result = staged_local_law(sample,&invalid);
+    if (invalid) atomicExch(failed,1u);
+    return result;
 }}
 "#,
             S::CUDA_TYPE,

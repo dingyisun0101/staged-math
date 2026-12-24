@@ -172,19 +172,36 @@ impl<F: Copy> IndexedEvents<'_, F> {
         T: Number,
         F: Fn(RandomEvent) -> S + Send + Sync + 'static,
     {
-        self.regions(values, name, move |start, input, out, step| {
-            for (i, (&value, dest)) in input.iter().zip(out).enumerate() {
-                if !value.valid() {
-                    return Err(Error::Kernel("invalid indexed input"));
-                }
-                let item = u64::try_from(start + i).map_err(|_| Error::SizeOverflow)?;
-                let candidate = map(value, step.sample(item, 0))?;
-                if !candidate.valid() {
-                    return Err(Error::Kernel("invalid indexed result"));
-                }
-                *dest = candidate;
+        let steps = self.sample.host_steps();
+        let seed = &self.seed;
+        Transition::simultaneous((&mut values.0.field, &mut self.next), |(mut v, mut t)| {
+            if let Some(rule) = self.placement {
+                v.select_device(rule);
             }
-            Ok(())
+            v.overwrite_pair_with(
+                &mut t,
+                name,
+                seed,
+                move |(old, counter), seed, (out, next), pool| {
+                    next[0] = counter[0].checked_add(1).ok_or(Error::StepOverflow)?;
+                    let step = steps(seed[0], counter[0]);
+                    pool.for_each(out, 8192.try_into().unwrap(), |start, out| {
+                        let input = &old[start..start + out.len()];
+                        for (i, (&value, dest)) in input.iter().zip(out).enumerate() {
+                            if !value.valid() {
+                                return Err(Error::Kernel("invalid indexed input"));
+                            }
+                            let item = u64::try_from(start + i).map_err(|_| Error::SizeOverflow)?;
+                            let candidate = map(value, step.sample(item, 0))?;
+                            if !candidate.valid() {
+                                return Err(Error::Kernel("invalid indexed result"));
+                            }
+                            *dest = candidate;
+                        }
+                        Ok(())
+                    })
+                },
+            )
         })
     }
 
@@ -201,52 +218,66 @@ impl<F: Copy> IndexedEvents<'_, F> {
     where
         F: Fn(RandomEvent) -> S + Send + Sync + 'static,
     {
-        self.regions(values, name, move |start, input, out, step| {
-            let mut valid = true;
-            for (j, (&value, dest)) in input.iter().zip(out).enumerate() {
-                let item = u64::try_from(start + j).map_err(|_| Error::SizeOverflow)?;
-                let candidate = map(value, step.sample(item, 0)).unwrap_or(f64::NAN);
-                valid &= value.is_finite() & candidate.is_finite();
-                *dest = candidate;
-            }
-            if valid {
-                Ok(())
-            } else {
-                Err(Error::Kernel(name))
-            }
-        })
-    }
-
-    fn regions<T: Number>(
-        &mut self,
-        values: &mut Vector<T::Domain, T>,
-        name: &'static str,
-        work: impl Fn(usize, &[T], &mut [T], SampleStep<F>) -> Result<()> + Send + Sync + 'static,
-    ) -> Result<Transition>
-    where
-        F: Send + Sync + 'static,
-    {
         let steps = self.sample.host_steps();
         let seed = &self.seed;
         Transition::simultaneous((&mut values.0.field, &mut self.next), |(mut v, mut t)| {
             if let Some(rule) = self.placement {
                 v.select_device(rule);
             }
-            v.overwrite_pair_with(
+            v.overwrite_pair_steps_with(
                 &mut t,
                 name,
                 seed,
-                move |(old, counter), seed, (out, next), pool| {
-                    next[0] = counter[0].checked_add(1).ok_or(Error::StepOverflow)?;
-                    let step = steps(seed[0], counter[0]);
-                    pool.for_each(out, 8192.try_into().unwrap(), |start, out| {
+                16.try_into().unwrap(),
+                move |(old, counter), seed, (out, next), pool, count| {
+                    let first = counter[0];
+                    next[0] = first
+                        .checked_add(u64::from(count))
+                        .ok_or(Error::StepOverflow)?;
+                    let region = |start: usize, out: &mut [f64]| {
                         let input = &old[start..start + out.len()];
-                        work(start, input, out, step)
-                    })
+                        // Cache only site coordinates. Draws still depend on the
+                        // seed, purpose, step, component and typed transformation.
+                        const SIZE: usize = 512;
+                        let mut keys = [0u64; SIZE];
+                        for (k, part) in out.chunks_mut(SIZE).enumerate() {
+                            let keys = &mut keys[..part.len()];
+                            for (j, key) in keys.iter_mut().enumerate() {
+                                let item = u64::try_from(start + k * SIZE + j)
+                                    .map_err(|_| Error::SizeOverflow)?;
+                                *key = super::indexed::coordinate(item);
+                            }
+                            part.copy_from_slice(&input[k * SIZE..k * SIZE + part.len()]);
+                            for t in first..next[0] {
+                                if !advance_tile(part, keys, steps(seed[0], t), &map) {
+                                    return Err(Error::Kernel(name));
+                                }
+                            }
+                        }
+                        Ok(())
+                    };
+                    pool.for_each(out, 8192.try_into().unwrap(), region)
                 },
             )
         })
     }
+}
+
+// Keep the contiguous inner loop separate so the compiler can vectorize it.
+#[inline(never)]
+fn advance_tile<F: Fn(RandomEvent) -> S, S>(
+    part: &mut [f64],
+    keys: &[u64],
+    step: SampleStep<F>,
+    map: &impl Fn(f64, S) -> Option<f64>,
+) -> bool {
+    let mut valid = true;
+    for (value, &key) in part.iter_mut().zip(keys) {
+        let v = map(*value, step.prepared(key)).unwrap_or(f64::NAN);
+        valid &= value.is_finite() & v.is_finite();
+        *value = v;
+    }
+    valid
 }
 
 /// Checked CUDA sampler and the exact pair of event fields it consumes.

@@ -257,3 +257,62 @@ fn rejected_finite_map_publishes_neither_field_nor_clock() -> Test {
     }
     Ok(())
 }
+
+#[test]
+fn cached_coordinates_match_scalar_draws_and_stop_before_failure() -> Test {
+    let n = 8192 + 515;
+    let word = Purpose::named("batch").word(7);
+    let e = ExperimentRng::splitmix64_v1(432, [Stream::independent("x", 0)], [word.purpose()])?;
+    let sample = e.bind("x", 0, word)?.host()?;
+    let mut events = word.events()?;
+    let mut v = Vector::<Real>::declare(&Axis::with_length(n)?)?;
+    let stage = events.finite_transition(&mut v, "counter", |v, w| {
+        if v >= 19. {
+            return None;
+        }
+        Some(if v >= 0. {
+            v + 1.
+        } else if w >> 63 == 0 {
+            v - 2.
+        } else {
+            v - 1.
+        })
+    })?;
+    let program = Program::declare().transition(stage);
+    let verify = |ctx| -> Test {
+        let plan = program.prepare(&ctx)?;
+        let mut data = Inputs::new();
+        let mut values = vec![-1.; n];
+        values[n - 1] = 0.;
+        v.bind(&mut data, values)?;
+        let first = (1_u64 << 55) + 17;
+        events.bind(&mut data, &e, "x", 0, first)?;
+        let mut run = plan.instantiate(data)?;
+        assert!(matches!(
+            run.execute_steps(40),
+            Err(Error::Execution {
+                completed_steps: 19,
+                ..
+            })
+        ));
+        assert_eq!(run.observe(events.next_event())?, [first + 19]);
+        let actual = run.observe(v.field())?;
+        assert_eq!(actual[n - 1], 19.);
+        for (i, &value) in actual[..n - 1].iter().enumerate() {
+            let item = u64::try_from(i)?;
+            let expected = (first..first + 19).fold(-1., |v, t| {
+                if sample.at(t).sample(item, 0) >> 63 == 0 {
+                    v - 2.
+                } else {
+                    v - 1.
+                }
+            });
+            assert_eq!(value, expected);
+        }
+        Ok(())
+    };
+    verify(ExecutionContext::declare())?;
+    #[cfg(feature = "parallel")]
+    verify(ExecutionContext::declare().cpu_workers(3.try_into()?)?)?;
+    Ok(())
+}

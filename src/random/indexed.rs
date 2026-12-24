@@ -34,7 +34,12 @@ fn splitmix64(mut x: u64) -> u64 {
 /// Extend a prepared prefix with exactly one coordinate.
 #[inline]
 fn mix(prefix: u64, value: u64) -> u64 {
-    splitmix64(prefix ^ splitmix64(value.wrapping_add(0x9e37_79b9_7f4a_7c15)))
+    splitmix64(prefix ^ coordinate(value))
+}
+
+#[inline]
+pub(super) fn coordinate(value: u64) -> u64 {
+    splitmix64(value.wrapping_add(0x9e37_79b9_7f4a_7c15))
 }
 
 /// One resolved stream. No hidden entropy, worker identity or mutable cursor.
@@ -68,7 +73,12 @@ impl RandomStep {
     /// Select one event using the global item and logical component.
     #[inline]
     pub fn event(self, item: u64, component: u64) -> RandomEvent {
-        RandomEvent(mix(mix(self.0, item), component))
+        self.prepared_event(coordinate(item), component)
+    }
+
+    #[inline]
+    pub(super) fn prepared_event(self, key: u64, component: u64) -> RandomEvent {
+        RandomEvent(mix(splitmix64(self.0 ^ key), component))
     }
 }
 

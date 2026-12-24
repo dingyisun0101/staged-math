@@ -223,6 +223,15 @@ pub struct SampleStep<F> {
 }
 
 impl<F> SampleStep<F> {
+    #[cfg(feature = "tensor")]
+    #[inline]
+    pub(super) fn prepared<T>(&self, key: u64) -> T
+    where
+        F: Fn(RandomEvent) -> T,
+    {
+        (self.evaluate)(self.prefix.prepared_event(key, 0))
+    }
+
     /// Evaluate at the global item ID and logical component.
     #[inline]
     pub fn sample<T>(&self, item: u64, component: u64) -> T
