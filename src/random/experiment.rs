@@ -161,21 +161,38 @@ impl ExperimentRng {
         self.root
     }
 
+    /// Read the seed and sharing policy from the same validated assignment.
+    pub(super) fn assignment(
+        &self,
+        case: &str,
+        replicate: u64,
+    ) -> Result<(u64, Option<&str>), RandomError> {
+        let case = self.cases.get(case).ok_or(RandomError::UnknownStream)?;
+        let &seed = case
+            .seeds
+            .get(&replicate)
+            .ok_or(RandomError::UnknownStream)?;
+        Ok((seed, case.group.as_deref()))
+    }
+
     /// Expose the recorded seed for provenance and direct historical replay.
     /// The seed alone carries no permission to run a paired transform.
     pub fn resolved_seed(&self, case: &str, replicate: u64) -> Result<u64, RandomError> {
-        self.cases
-            .get(case)
-            .and_then(|c| c.seeds.get(&replicate))
-            .copied()
-            .ok_or(RandomError::UnknownStream)
+        self.assignment(case, replicate).map(|(seed, _)| seed)
+    }
+
+    /// Return the declared comparison group, or `None` for an independent
+    /// case. Unknown cases and replicates fail. Check this at setup when
+    /// paired trials require different logical coordinates.
+    pub fn pairing_group(&self, case: &str, replicate: u64) -> Result<Option<&str>, RandomError> {
+        self.assignment(case, replicate).map(|(_, group)| group)
     }
 
     /// Obtain an unrestricted generator for an independent stream.
     /// Paired cases require [Self::bind] and a declared final sample.
     pub fn stream(&self, case: &str, replicate: u64) -> Result<IndexedRng, RandomError> {
-        let seed = self.resolved_seed(case, replicate)?;
-        if self.cases[case].group.is_some() {
+        let (seed, group) = self.assignment(case, replicate)?;
+        if group.is_some() {
             return Err(RandomError::PairedSamplerRequired);
         }
         Ok(IndexedRng::splitmix64_v1(seed))

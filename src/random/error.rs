@@ -11,7 +11,7 @@ pub enum RandomError {
     InvalidName,
     /// A case and replicate appeared more than once.
     DuplicateStream,
-    /// The coupling of a single case changed across replicates.
+    /// The requested sharing policy conflicts with the case declaration.
     InconsistentPairing,
     /// Different logical stream identities resolved to a common numeric ID or seed.
     StreamCollision,

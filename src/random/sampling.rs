@@ -143,7 +143,7 @@ impl ExperimentRng {
         replicate: u64,
         sample: Sample<'_, F>,
     ) -> Result<BoundSample<F>, RandomError> {
-        let seed = self.resolved_seed(case, replicate)?;
+        let (seed, group) = self.assignment(case, replicate)?;
         let purpose = sample.purpose;
         let registration = self
             .purposes
@@ -153,10 +153,7 @@ impl ExperimentRng {
         if *registration != (purpose.id, Some(recipe)) {
             return Err(RandomError::IncompatibleSampler);
         }
-        let required = self.cases[case]
-            .group
-            .as_ref()
-            .and_then(|_| recipe.transform());
+        let required = group.and_then(|_| recipe.transform());
         Ok(BoundSample {
             seed,
             purpose: purpose.id,

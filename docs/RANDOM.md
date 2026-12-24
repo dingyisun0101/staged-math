@@ -27,6 +27,8 @@ assert_eq!(a.to_bits(), b.to_bits());
 - **Paired** uses the comparison group and replicate. Control and variant receive bitwise-identical final samples at matching logical events in a fixed numerical environment. They may produce different trajectories. Keep the meaning of each event aligned across cases. A different replicate receives a separate stream.
 - **Direct replay** uses `IndexedRng::splitmix64_v1(seed)` with an existing resolved seed. This operation bypasses experiment derivation and carries no pairing guarantee. The caller owns any intentional reuse of direct seeds.
 
+Call `experiment.pairing_group(case, replicate)?` at setup to choose the event coordinates required by the model. It returns `Some(group)` for paired cases and `None` for independent cases. An undeclared case or replicate fails. The group identifies which cases share a stream. The model still needs a common key for each corresponding event.
+
 Every case keeps one sharing policy across its replicates. An [experiment](../src/random/experiment.rs) rejects duplicates, inconsistent pairing, conflicting stream identities and unintended seed collisions. Use `Purpose::fixed(name, number)` for known numeric domains and include all reserved application and physics purposes in the registry. Named purposes use the PiP FNV-1a-64 mapping over exact UTF-8 bytes. Names are case-sensitive, nonempty and free of surrounding whitespace and control characters. Repeated names or numbers fail. Low-level direct callers can supply numeric domains and must maintain the same separation themselves.
 
 ## Choose a sampler before placement

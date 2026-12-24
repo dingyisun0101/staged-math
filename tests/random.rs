@@ -399,3 +399,37 @@ fn replay_binds_the_final_sample_before_execution() -> Result<()> {
     assert_eq!(values(&experiment, "A")?, values(&replay, "B")?);
     Ok(())
 }
+
+#[test]
+fn pairing_policy_is_checked_by_case_and_replicate_and_survives_restore() -> Result<()> {
+    let experiment = ExperimentRng::splitmix64_v1(
+        71,
+        [
+            Stream::independent("solo", 1),
+            Stream::paired("left", 0, "links"),
+            Stream::paired("right", 0, "links"),
+            Stream::paired("left", 1, "links"),
+        ],
+        [],
+    )?;
+    let saved = experiment.record();
+    let restored = ExperimentRng::restore(&saved)?;
+    for registry in [&experiment, &restored] {
+        assert_eq!(registry.pairing_group("solo", 1)?, None);
+        for (case, replicate) in [("left", 0), ("left", 1), ("right", 0)] {
+            assert_eq!(registry.pairing_group(case, replicate)?, Some("links"));
+            assert_eq!(
+                registry.stream(case, replicate),
+                Err(RandomError::PairedSamplerRequired)
+            );
+        }
+        for (case, replicate) in [("solo", 0), ("right", 1), ("unknown", 0)] {
+            assert_eq!(
+                registry.pairing_group(case, replicate),
+                Err(RandomError::UnknownStream)
+            );
+        }
+        assert_eq!(registry.record(), saved);
+    }
+    Ok(())
+}
