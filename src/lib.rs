@@ -62,19 +62,44 @@ pub use pointwise::{MatrixOperand, TensorOperand};
 #[cfg(feature = "tensor")]
 pub use tensor::{Axis, Matrix, MatrixView, Tensor, TensorState, Vector, VectorView};
 
+/// CUDA C++ nearest-image geometry for finite coordinates. The function
+/// `staged_geometry_v1::displacement<D>(from, to, periods, out)` takes
+/// a null period pointer for open space. A false return indicates overflow.
+/// Combine with [DISTANCE_CUDA] for inclusive geometric searches.
+#[cfg(feature = "cuda")]
+pub const GEOMETRY_CUDA: &str = include_str!("geometry.cu");
+
 /// CUDA C++ implementation of [DISTANCE_VERSION]. Call
 /// `staged_distance_v1::length<D>(delta)` on finite displacement components.
 /// A positive infinity indicates a length outside the finite range.
 #[cfg(feature = "cuda")]
 pub const DISTANCE_CUDA: &str = include_str!("distance.cu");
 
+/// One level of [sum_tree] on CUDA. Call `reduce(value, out)` from all
+/// 256 lanes of a block, supplying zero for absent terms. Block i writes
+/// partial sum i. Use consecutive groups at each subsequent level.
+#[cfg(feature = "cuda")]
+pub const REDUCE_CUDA: &str = include_str!("reduce.cu");
+
 /// CUDA C++ implementation of binary64 RK4 and fixed-order sums. A trusted
 /// operation owner supplies the device functions for force and site energy.
 #[cfg(feature = "cuda")]
-pub const RK4_CUDA: &str = concat!(include_str!("rk4.cu"), "\n", include_str!("sums.cu"));
+pub const RK4_CUDA: &str = concat!(
+    include_str!("rk4.cu"),
+    "\n",
+    include_str!("reduce.cu"),
+    "\n",
+    include_str!("sums.cu")
+);
 
 /// Binary64 BAOAB and the same fixed-order sums as RK4. Supply force,
 /// bath, term and a registered f64 standard normal in sampler slot zero.
 /// Launch both passes on one stream, in order, once per logical step.
 #[cfg(feature = "cuda")]
-pub const BAOAB_CUDA: &str = concat!(include_str!("baoab.cu"), "\n", include_str!("sums.cu"));
+pub const BAOAB_CUDA: &str = concat!(
+    include_str!("baoab.cu"),
+    "\n",
+    include_str!("reduce.cu"),
+    "\n",
+    include_str!("sums.cu")
+);

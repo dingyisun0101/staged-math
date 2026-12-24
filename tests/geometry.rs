@@ -6,6 +6,8 @@ use staged_math::{CartesianSpace, GeometryError::*};
 fn an_open_pair_and_a_periodic_pair_can_have_different_neighborhoods() {
     let open = CartesianSpace::<3>::open().unwrap();
     let cell = CartesianSpace::periodic([10.0, 12.0, 15.0]).unwrap();
+    assert_eq!(open.periods(), None);
+    assert_eq!(cell.periods(), Some(&[10.0, 12.0, 15.0]));
     let (a, b) = ([9.0, 1.0, 0.0], [2.0, 9.0, 15.0]);
     assert_eq!(open.displacement(a, b), Ok([-7.0, 8.0, 15.0]));
     assert_eq!(cell.displacement(a, b), Ok([3.0, -4.0, 0.0]));

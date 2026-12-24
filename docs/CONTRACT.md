@@ -258,6 +258,8 @@ The displacement points from the first argument to the second. For each periodic
 
 The implementation checks finite inputs and returns an error if the requested result overflows. It retains the subtraction residual when choosing between close images. Distance follows the [versioned binary64 rule](#cartesian-distance-v1) in axis order. Neither operation allocates a neighbor list or tracks an image across calls. The caller chooses the physical cutoff and any history-dependent displacement rule.
 
+Providers can read the validated side lengths through `space.periods()`. With the `cuda` feature, [`GEOMETRY_CUDA`](../src/geometry.cu) supplies `staged_geometry_v1::displacement<D>(from, to, periods, out)`. Pass a null period pointer for open space. Check finite coordinates at the owning boundary. The function returns false for an overflowing open difference, which is outside any finite radius. For geometric neighbors apply `DISTANCE_CUDA` to a complete displacement. The device nearest-image operation preserves the sign of a half-period tie and the low part of a rounded subtraction.
+
 The [geometry tests](../tests/geometry.rs) compare ordered pairs against integer image enumeration for periods 1 through 13. They cover exact ties, both sides of a rounded tie, tiny gaps, translations, extreme magnitudes and invalid inputs.
 
 ### Cartesian distance v1
@@ -363,6 +365,8 @@ For a pair of vectors x and v the first method supports x′ = v and v′ = f([x
 `sum_sites` receives the same local triple, the second vector's site value and the scalar parameter. It uses `sum_tree` to reduce groups of 256 with zero padding and fixed strides from 128 down to 1. It repeats that rule over the partial sums. A stack traversal avoids an array of all per-site contributions. A live measurement observes the current state. Use `at_initialization()` and retain that measurement in the program for an independent initial value.
 
 The paired RK4 method uses binary64. See the [target design](https://github.com/dingyisun0101/staged-compute/blob/e3b0be26b6d0375f9cf4ab8f80b196b8d83853a9/docs/MATH-DESIGN.md).
+
+The CUDA feature also exposes [`REDUCE_CUDA`](../src/reduce.cu) for another operation owner to use the same 256-lane tree as `sum_tree`. Supply zero in unused lanes, reduce adjacent groups and repeat with their partial sums. The RK4 and BAOAB sources already include this helper.
 
 The optional `parallel` feature enables the compute pool for paired writes. Each tile sees the full immutable fields and writes only its own output interval. The finite check runs inside that loop. The optional `cuda` feature exposes [the device arithmetic](../src/rk4.cu) for operation owners to assemble with their own force and site term. The owner supplies a checked provider with a fixed kernel ABI. Both paths preserve the endpoint rule and the 256-lane reduction order. The CUDA source adapts the independent [W01 kernel](https://github.com/dingyisun0101/staged-physics/blob/26231f6d46fe476a4199a36c82d028496d4bf8b3/verification/w01/src/spring.cu). The CPU tile structure follows its [CPU counterpart](https://github.com/dingyisun0101/staged-physics/blob/26231f6d46fe476a4199a36c82d028496d4bf8b3/verification/w01/src/cpu.rs). A device implementation must check its failure flag after every submitted block.
 

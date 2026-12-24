@@ -76,6 +76,12 @@ impl<const D: usize> CartesianSpace<D> {
         })
     }
 
+    /// The validated side lengths in component order, or `None` for open space.
+    /// Providers can bind this immutable declaration once during preparation.
+    pub fn periods(&self) -> Option<&[f64; D]> {
+        self.periods.as_ref()
+    }
+
     /// Project onto the index axis without modifying the point coordinates.
     pub(super) fn first_coordinate(&self, x: f64) -> f64 {
         self.first_period()
