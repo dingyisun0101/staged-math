@@ -258,6 +258,22 @@ The implementation checks finite inputs and returns an error if the requested re
 
 The [geometry tests](../tests/geometry.rs) compare ordered pairs against integer image enumeration for periods 1 through 13. They cover exact ties, both sides of a rounded tie, tiny gaps, translations, extreme magnitudes and invalid inputs.
 
+### Following a particular image
+
+The nearest image can change when a separation passes half the box length. To follow a particular image, call `nearest_image(from, to)` once at the initial positions. Its signed integer vector $n$ translates the second point relative to the first. The operation `displacement_in_image(from, to, n)` evaluates $b - a + n L$ component by component, with the supplied positions $a,b$ and periods $L$.
+
+For unwrapped motion keep $n$ fixed. If coordinates wrap, supply signed counts $c_a,c_b$ of the periods removed from the two positions since the previous state. The operation `image_after_crossings(n, c_a, c_b)` returns $n+c_b-c_a$. Counts can span multiple boxes. No position difference alone can determine these counts. Use one convention consistently to avoid counting a crossing twice.
+
+```rust
+let cell = CartesianSpace::periodic([10.0])?;
+let image = cell.nearest_image([9.0], [1.0])?;
+let unwrapped = cell.displacement_in_image([9.0], [12.0], image)?;
+let wrapped_image = cell.image_after_crossings(image, [0], [1])?;
+assert_eq!(cell.displacement_in_image([9.0], [2.0], wrapped_image)?, unwrapped);
+```
+
+Image selection checks the whole turns of each input and the relative offset against the signed 64-bit range. Evaluation and updates require the relative offset to convert exactly to binary64. The update combines the signed counts in a wider integer before testing the result. Open space accepts zero images and zero crossings. These operations return values without modifying the input state.
+
 ## Paired integration
 
 For a pair of vectors x and v the first method supports x′ = v and v′ = f([x_left, x, x_right], p), with one scalar parameter p per run. Every intermediate stage uses its own current values. A missing neighbor repeats the endpoint at that stage. Reconstructing the intermediate triples needs at most five input sites. The implementation computes the two final values together in one paired dispatch and checks them for finiteness before publication. The acceleration function must be pure. Time-dependent and velocity-dependent acceleration require other methods.

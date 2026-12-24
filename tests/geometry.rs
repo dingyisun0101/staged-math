@@ -35,6 +35,10 @@ fn nearest_image_matches_integer_enumeration_including_ties() {
                 let [dx] = cell
                     .displacement([f64::from(from)], [f64::from(to)])
                     .unwrap();
+                let (a, b) = ([f64::from(from)], [f64::from(to)]);
+                let image = cell.nearest_image(a, b).unwrap();
+                assert_eq!(image, [i64::from((expected - (to - from)) / period)]);
+                assert_eq!(cell.displacement_in_image(a, b, image), Ok([dx]));
                 assert_eq!(
                     dx.to_bits(),
                     f64::from(expected).to_bits(),
@@ -91,4 +95,88 @@ fn reject_empty_space_bad_periods_and_nonfinite_coordinates() {
             assert_eq!(space.distance([0.0], [bad]), Err(InvalidPosition));
         }
     }
+}
+
+#[test]
+fn an_explicit_image_survives_stretching_and_reversal() {
+    let space = CartesianSpace::periodic([10.0, 8.0]).unwrap();
+    let a = [9.0, 1.0];
+    let image = space.nearest_image(a, [1.0, 7.0]).unwrap();
+    assert_eq!(image, [1, -1]);
+    let b = [5.0, 3.0];
+    assert_eq!(space.displacement(a, b), Ok([-4.0, 2.0]));
+    assert_eq!(space.displacement_in_image(a, b, image), Ok([6.0, -6.0]));
+    assert_eq!(space.displacement_in_image(b, a, [-1, 1]), Ok([-6.0, 6.0]));
+    assert_eq!(
+        space.displacement_in_image(a, [25.0, -13.0], image),
+        Ok([26.0, -22.0])
+    );
+}
+
+#[test]
+fn explicit_images_preserve_small_gaps_and_reject_loss_of_winding() {
+    let space = CartesianSpace::periodic([2.0]).unwrap();
+    let near = 1.0_f64.next_down();
+    assert_eq!(
+        space.displacement_in_image([-near], [1.0], [-1]),
+        Ok([near - 1.0])
+    );
+    assert_eq!(space.nearest_image([0.0], [f64::MAX]), Err(ImageRange));
+    assert_eq!(
+        space.displacement_in_image([0.0], [0.0], [(1_i64 << 53) + 1]),
+        Err(ImageRange)
+    );
+    assert_eq!(space.nearest_image([f64::NAN], [0.0]), Err(InvalidPosition));
+    assert_eq!(
+        space.displacement_in_image([0.0], [f64::INFINITY], [0]),
+        Err(InvalidPosition)
+    );
+    let open = CartesianSpace::<1>::open().unwrap();
+    assert_eq!(open.nearest_image([12.0], [0.5]), Ok([0]));
+    assert_eq!(open.displacement_in_image([12.0], [0.5], [0]), Ok([-11.5]));
+    assert_eq!(
+        open.displacement_in_image([12.0], [0.5], [1]),
+        Err(NonzeroOpenImage)
+    );
+    let huge = CartesianSpace::periodic([f64::MAX]).unwrap();
+    assert_eq!(huge.nearest_image([-f64::MAX], [f64::MAX]), Ok([-2]));
+    assert_eq!(
+        huge.displacement_in_image([-f64::MAX], [f64::MAX], [-2]),
+        Ok([0.0])
+    );
+    assert_eq!(huge.displacement_in_image([0.0], [0.0], [2]), Err(Overflow));
+}
+
+#[test]
+fn formation_preserves_an_odd_quotient_before_the_final_image_adjustment() {
+    // 5 * 2^53 + 8 has integer quotient 2^53+1 and remainder 3.
+    // The final adjustment yields an even, exactly representable image.
+    let space = CartesianSpace::periodic([5.0]).unwrap();
+    let x = 45_035_996_273_704_968.0;
+    let image = space.nearest_image([x], [0.0]).unwrap();
+    assert_eq!(image, [(1_i64 << 53) + 2]);
+    assert_eq!(space.displacement_in_image([x], [0.0], image), Ok([2.0]));
+}
+
+#[test]
+fn relative_crossings_are_checked_after_cancellation() {
+    let cell = CartesianSpace::periodic([10.0]).unwrap();
+    assert_eq!(
+        cell.image_after_crossings([1], [i64::MAX], [i64::MAX]),
+        Ok([1])
+    );
+    assert_eq!(cell.image_after_crossings([-1], [3], [-2]), Ok([-6]));
+    assert_eq!(
+        cell.image_after_crossings([0], [i64::MIN], [i64::MAX]),
+        Err(ImageRange)
+    );
+    assert_eq!(
+        cell.image_after_crossings([1_i64 << 53], [0], [1]),
+        Err(ImageRange)
+    );
+    let open = CartesianSpace::<1>::open().unwrap();
+    assert_eq!(
+        open.image_after_crossings([0], [1], [1]),
+        Err(NonzeroOpenImage)
+    );
 }
