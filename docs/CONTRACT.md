@@ -239,6 +239,25 @@ let product = left.as_matrix()?
 
 Matrix multiplication requires a shared identity for the left column and right row axes. The result takes its rows from the left and columns from the right. The host implementation accumulates each dot product from its first term in increasing inner index order, using the declared width. It evaluates the left expression on demand, so nested products may repeat work. These general operations have no device provider or sustained timing qualification yet.
 
+## Open and periodic space
+
+The native [Cartesian geometry](../src/geometry.rs) needs no compute or physics dependency. `CartesianSpace<D>` takes binary64 points in component order. Use one consistent unit and a positive dimension. Open space has no bounds. A periodic box repeats along all D Cartesian axes, each with its own finite, positive period.
+
+```rust
+let open = CartesianSpace::<2>::open()?;
+let cell = CartesianSpace::periodic([10.0, 12.0])?;
+let (a, b) = ([9.0, 1.0], [2.0, 9.0]);
+assert_eq!(open.displacement(a, b)?, [-7.0, 8.0]);
+assert_eq!(cell.displacement(a, b)?, [3.0, -4.0]);
+assert_eq!(cell.distance(a, b)?, 5.0);
+```
+
+The displacement points from the first argument to the second. For each periodic component with length $L$, reduce each coordinate to $(-L/2,L/2]$ and choose the nearest image of the second point. At a half-period tie, keep the sign of the difference between those representatives. This preserves opposite directions when swapping distinct endpoints. Coincident periodic images yield positive zero. Coordinates may span many periods. The operation leaves the input positions unchanged.
+
+The implementation checks finite inputs and returns an error if the requested result overflows. It retains the subtraction residual when choosing between close images. Distance folds the components with binary64 `hypot` in axis order. Neither operation allocates a neighbor list or tracks an image across calls. The caller chooses the physical cutoff and any history-dependent displacement rule.
+
+The [geometry tests](../tests/geometry.rs) compare ordered pairs against integer image enumeration for periods 1 through 13. They cover exact ties, both sides of a rounded tie, tiny gaps, translations, extreme magnitudes and invalid inputs.
+
 ## Paired integration
 
 For a pair of vectors x and v the first method supports x′ = v and v′ = f([x_left, x, x_right], p), with one scalar parameter p per run. Every intermediate stage uses its own current values. A missing neighbor repeats the endpoint at that stage. Reconstructing the intermediate triples needs at most five input sites. The implementation computes the two final values together in one paired dispatch and checks them for finiteness before publication. The acceleration function must be pure. Time-dependent and velocity-dependent acceleration require other methods.

@@ -4,6 +4,7 @@
 mod baoab;
 mod conversion;
 mod domain;
+mod geometry;
 pub mod law;
 mod numerical;
 pub mod random;
@@ -13,6 +14,7 @@ pub use domain::{
     Complex, ComplexValue, Domain, Encoding, F32, F64, I32, I64, Integer, Number, Real,
     Representation, U32, U64,
 };
+pub use geometry::{CartesianSpace, GeometryError};
 pub use numerical::{RungeKutta4, sum_tree};
 
 #[cfg(feature = "deferred")]
