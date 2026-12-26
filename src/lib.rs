@@ -1,6 +1,13 @@
 //! Native numerical methods and opt-in deferred mathematical declarations.
 //! The native methods are usable without an execution backend.
 
+#[cfg(feature = "cuda")]
+pub mod cuda;
+#[cfg(all(feature = "deferred", feature = "fourier"))]
+pub mod spectral;
+#[cfg(feature = "deferred")]
+pub mod stencil;
+
 #[cfg(feature = "discrete")]
 pub mod discrete;
 #[cfg(feature = "fourier")]

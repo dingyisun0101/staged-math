@@ -1,5 +1,9 @@
 # Release notes
 
+## 0.5.0 · 2026-12-26
+
+Compose pointwise complex multipliers and forward or inverse Fourier transforms with `spectral::program`. Ordered CPU transitions and an optional CUDA block share the same operation list. Use `stencil` for a pointwise field update or a periodic three-site operator. The `cuda` feature also exposes driver discovery and library probes. Deferred models use staged-compute 0.4.0.
+
 ## 0.4.2 · 2026-12-24
 
 Adds matrix-free conjugate gradients and three independent feature flags for

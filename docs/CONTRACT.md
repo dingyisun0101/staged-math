@@ -441,3 +441,9 @@ separately. Use `CartesianSpace` for periodic boundary geometry.
 
 The [consumer tests](../tests/consumers.rs) compare results with direct sums,
 expanded integer populations, brute-force pairs and analytic spectra.
+
+## Ordered field programs
+
+A periodic three-site operator reads an immutable input with shape [sites] or [sites, columns]. It applies the supplied map to the left neighbor, center and right neighbor in each independent column. The site axis wraps. The pointwise form reads only the current cell.
+
+One spectral step executes a nonempty list of operations on a rank-one complex double field. Multiply acts elementwise using an immutable same-length factor. Forward uses the unscaled negative-exponent DFT. Inverse uses the positive exponent and scales by the reciprocal length. The order, including normalization before subsequent products, is part of the declaration. Nonfinite results fail the step. An optional CUDA implementation keeps the signal and immutable factors on the first visible GPU. It uses CUDA 12 NVRTC, double-precision cuFFT and a check after each block. A failed device batch invalidates the run. Select placement with the execution context, then inspect the confirmed steps.
