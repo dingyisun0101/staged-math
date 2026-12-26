@@ -1,5 +1,9 @@
 # Release notes
 
+## 0.6.1 · 2026-12-26
+
+Resolve whole input records with `parameters!` using the binding supplied by staged-compute 0.5.1. Report nonfinite inputs, overflow and underflow to zero by field name.
+
 ## 0.6.0 · 2026-12-26
 
 Model preparation now issues `Slots` for whole groups. Direct scalar, tensor, vector, matrix and Fourier plan constructors have been removed. Indexed events require a manifest. The Fourier feature includes deferred compute. Spectral CPU and CUDA kernels, conjugate gradients, symmetric eigenpairs, indexed draws and periodic neighbor searches support both real widths.

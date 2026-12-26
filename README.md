@@ -4,10 +4,19 @@ The default build provides standalone mathematical operations and controls arith
 
 ```toml
 [dependencies]
-staged-math = "0.6.0"
+staged-math = "0.6.1"
 ```
 
-Compose pointwise complex multipliers and forward or inverse Fourier transforms with `spectral::program`. Ordered CPU transitions and an optional CUDA block share the same operation list. Use `stencil` for a pointwise field update or a periodic three-site operator. The `cuda` feature also exposes driver discovery and library probes. Deferred models use staged-compute 0.5.0.
+Compose pointwise complex multipliers and forward or inverse Fourier transforms with `spectral::program`. Ordered CPU transitions and an optional CUDA block share the same operation list. Use `stencil` for a pointwise field update or a periodic three-site operator. The `cuda` feature also exposes driver discovery and library probes. Deferred models use staged-compute 0.5.1.
+
+With `deferred`, declare inputs once using `parameters!`. A call to `input.resolve(fields)?` rounds all `Real` values for the workflow precision and preserves exact counts and choices. Check physical constraints in the model. A conversion error identifies the offending field.
+
+```rust
+staged_math::parameters! {
+    #[derive(Clone)]
+    struct Settings { step: Real, steps: usize, method: String }
+}
+```
 
 See the [field and transform example](examples/spectral.rs) and [numerical contract](docs/CONTRACT.md#ordered-field-programs).
 

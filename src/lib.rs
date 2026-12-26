@@ -45,10 +45,14 @@ pub use numerical::{RungeKutta4, sum_tree};
 #[cfg(feature = "deferred")]
 mod binding;
 #[cfg(feature = "deferred")]
+mod parameters;
+#[cfg(feature = "deferred")]
 pub use binding::{
     CombinationDeclaration, ExperimentPrecision, PreparedReal, RealBinding, RealCombinations,
     RealDeclaration, RealPlan, RealProgram, RealWidths,
 };
+#[cfg(feature = "deferred")]
+pub use parameters::{ParameterError, ParameterReal, parameter};
 #[cfg(feature = "deferred")]
 mod slots;
 #[cfg(feature = "deferred")]
