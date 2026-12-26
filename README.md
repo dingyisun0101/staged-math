@@ -4,7 +4,7 @@ The default build provides standalone mathematical operations and controls arith
 
 ```toml
 [dependencies]
-staged-math = "0.6.1"
+staged-math = "0.6.2"
 ```
 
 Compose pointwise complex multipliers and forward or inverse Fourier transforms with `spectral::program`. Ordered CPU transitions and an optional CUDA block share the same operation list. Use `stencil` for a pointwise field update or a periodic three-site operator. The `cuda` feature also exposes driver discovery and library probes. Deferred models use staged-compute 0.5.1.
@@ -16,6 +16,13 @@ staged_math::parameters! {
     #[derive(Clone)]
     struct Settings { step: Real, steps: usize, method: String }
 }
+```
+
+For a nearest-neighbor update use `site_model!` inside a `real_module!`. Write the equation once on named records. At simulation time supply the binding, grid dimensions and edge policy. The [transport example](examples/transport.rs) advances two columns on the CPU or on CUDA.
+
+```sh
+cargo run --locked --features deferred --example transport
+cargo run --locked --features cuda --example transport -- --single --gpu
 ```
 
 See the [field and transform example](examples/spectral.rs) and [numerical contract](docs/CONTRACT.md#ordered-field-programs).
@@ -31,7 +38,7 @@ Upgrading from 0.3.0 requires changes to the API and feature selection. See the 
 | `deferred` | Typed scalars, live and initial expressions and scoped updates |
 | `tensor` | Axis alignment, tensor arithmetic, vector and matrix roles, matrix products, paired RK4 updates, indexed BAOAB steps and reductions |
 | `parallel` | Tiled execution through a granted compute pool |
-| `cuda` | Resident complex spectral programs with `fourier`, device arithmetic for registered paired implementations, [Cartesian distance](docs/CONTRACT.md#cartesian-distance-v1) and indexed random sampling source |
+| `cuda` | Resident site stencils, complex spectral programs with `fourier`, device arithmetic for registered paired implementations, [Cartesian distance](docs/CONTRACT.md#cartesian-distance-v1) and indexed random sampling source |
 
 All simulation randomness is [indexed by logical event](docs/RANDOM.md). The same seed and event coordinates reproduce the same draw directly, regardless of call order. Independent cases choose their own placement. Paired cases share bitwise-identical final samples for matching logical events under the recorded sampling contract and a fixed numerical environment. The [standalone example](examples/random.rs) saves and replays a paired normal sampler across launches.
 

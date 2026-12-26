@@ -1,6 +1,6 @@
 [package]
 name = "staged-math"
-version = "0.6.1"
+version = "0.6.2"
 edition = "2024"
 rust-version = "1.97"
 description = "Typed mathematical objects and deferred numerical operations"
@@ -62,3 +62,7 @@ required-features = ["deferred"]
 [[example]]
 name = "spectral"
 required-features = ["fourier", "deferred"]
+
+[[example]]
+name = "transport"
+required-features = ["deferred"]

@@ -1,5 +1,9 @@
 # Release notes
 
+## 0.6.2 · 2026-12-26
+
+Use `site_model!` for named, simultaneous updates of one or more components. The same local rule drives native execution and optional resident CUDA execution. Choose periodic or clamped edges, independent columns and precision at preparation. The existing pointwise and periodic maps remain available.
+
 ## 0.6.1 · 2026-12-26
 
 Resolve whole input records with `parameters!` using the binding supplied by staged-compute 0.5.1. Report nonfinite inputs, overflow and underflow to zero by field name.
