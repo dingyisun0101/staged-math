@@ -362,31 +362,14 @@ For a fixed grant, query `PairMatcher::storage_bytes(rule, vertices, pairs)` and
 
 The bounded matcher rejects an unsupported rule or oversized input before changing its buffers. A rejected call leaves it usable. The default matcher retains on-demand growth. Both constructors work without compute. A deferred operation can include the checked byte count in its [host workspace](https://github.com/dingyisun0101/staged-compute/blob/412a5f840ddf23ce06754442507a48bc7d9c8270/docs/CONTRACT.md#per-run-host-workspaces).
 
-## Paired integration
+## Paired maps
 
-For a pair of vectors x and v the first method supports x′ = v and v′ = f([x_left, x, x_right], p), with one scalar parameter p per run. Every intermediate stage uses its own current values. A missing neighbor repeats the endpoint at that stage. Reconstructing the intermediate triples needs at most five input sites. The implementation computes the two final values together in one paired dispatch and checks them for finiteness before publication. The acceleration function must be pure. Time-dependent and velocity-dependent acceleration require other methods.
-
-`sum_sites` receives the same local triple, the second vector's site value and the scalar parameter. It uses `sum_tree` to reduce groups of 256 with zero padding and fixed strides from 128 down to 1. It repeats that rule over the partial sums. A stack traversal avoids an array of all per-site contributions. A live measurement observes the current state. Use `at_initialization()` and retain that measurement in the program for an independent initial value.
-
-The paired RK4 method uses binary64. See the [target design](https://github.com/dingyisun0101/staged-compute/blob/e3b0be26b6d0375f9cf4ab8f80b196b8d83853a9/docs/MATH-DESIGN.md).
-
-The CUDA feature also exposes [`REDUCE_CUDA`](../src/reduce.cu) for another operation owner to use the same 256-lane tree as `sum_tree`. Supply zero in unused lanes, reduce adjacent groups and repeat with their partial sums. The RK4 and BAOAB sources already include this helper.
-
-The optional `parallel` feature enables the compute pool for paired writes. Each tile sees the full immutable fields and writes only its own output interval. The finite check runs inside that loop. The optional `cuda` feature exposes [the device arithmetic](../src/rk4.cu) for operation owners to assemble with their own force and site term. The owner supplies a checked provider with a fixed kernel ABI. Both paths preserve the endpoint rule and the 256-lane reduction order. The CUDA source adapts the independent [W01 kernel](https://github.com/dingyisun0101/staged-physics/blob/26231f6d46fe476a4199a36c82d028496d4bf8b3/verification/w01/src/spring.cu). The CPU tile structure follows its [CPU counterpart](https://github.com/dingyisun0101/staged-physics/blob/26231f6d46fe476a4199a36c82d028496d4bf8b3/verification/w01/src/cpu.rs). A device implementation must check its failure flag after every submitted block.
-
-For one pure paired transition, the compute pool can assign up to 4,096 outputs and eight steps per tile. Each step extends the dependency radius by two. The worker reads overlapping input windows, shrinks its active interval by the consumed halo and writes only its assigned outputs. It uses two pairs of stack arrays with capacity for 4,128 doubles each. Serial runs directly traverse the whole domain one step at a time. Both paths share intermediate derivatives for groups of 128 adjacent outputs within each step.
-
-The CUDA step launches 256 threads for **254** outputs. The first and last lane supply a neighboring middle stage. All lanes reach the shared-memory barrier before any exits. Launch enough blocks to cover the full output interval using this stride. The reduction still uses 256 terms per block. Neither path changes the order of additions for an individual output.
-
-## BAOAB splitting
-
-The [native method](../src/baoab.rs) accepts a pure nearest-neighbor acceleration and a full-interval bath map. Call `Baoab.prepare(dt)?` once for a finite positive binary64 interval with a representable positive half. The [BAOAB order](https://docs.lammps.org/stable/fix_baoab.html) is a half velocity kick, half position drift, full bath, half position drift and final half velocity kick. Missing neighbors repeat the current endpoint. The final kick waits for all new positions. The two drift additions stay separate, including when the bath is the identity.
-
-Use `advance` with independent input and output slices. The bath receives a global site index and the incoming velocity. Supply its output as `Some(value)` or reject that stage with `None`. The two passes use the output slices as workspace. Discard both outputs on failure. The mathematical layer assigns no masses, energies, relaxation rates or units.
-
-With `tensor`, call `transition` on the prepared method with two aligned vectors, a read-only scalar parameter, an [indexed event sequence](RANDOM.md#indexed-vector-transitions), an acceleration law and a bath callback. The callback receives the incoming velocity and one registered binary64 standard normal. The transition uses component zero. All sites read the same old event number, each at its own index. Each successful invocation advances that number once. An exhausted counter or failed stage prevents publication of the whole step.
-
-The [tests](../tests/baoab.rs) check new endpoint forces, shape and time errors, sampler admission, large integer event coordinates and rollback. The host callback remains available without CUDA. With the CUDA feature, `BAOAB_CUDA` supplies [two device passes](../src/baoab.cu) and [fixed-order sums](../src/sums.cu). The operation owner provides the acceleration, bath and site energy functions, plus a checked binary64 normal in sampler slot zero. Supply an exact u64 seed and a device pointer to the next event. Check counter exhaustion before dispatch. Launch both passes in order on one stream. Only the last kick increments the counter. A nonzero error flag invalidates the complete batch.
+Use `simultaneous_with` to align two vectors. Choose `ThisObject` and supply
+the kernel and tile size to `overwrite`. The consumer owns boundary rules and
+the integration scheme. An indexed pair transition shares a single sample step.
+For an observation use `sum_sites`, whose local triple repeats endpoints.
+The fixed-order `sum_tree` and `REDUCE_CUDA` use groups of 256 with zero
+padding. Physical kick, drift, open-chain RK4 and bath steps live in staged-physics.
 
 ## Typed scalar laws
 
@@ -408,13 +391,19 @@ Rust specializes the expression type into native arithmetic. With the CUDA featu
 
 ## Spectral and linear solves
 
+With `linear-algebra` use `linear::Tridiagonal::factor(lower, diagonal, upper)`
+once, then `solve_in_place` for each real or complex right-hand side. This
+unpivoted method requires suitable pivots. For small dense real systems
+`linear::solve_augmented` uses partial pivoting and a caller-supplied absolute
+threshold. Check conditioning and residuals in the application.
+
 Use `conjugate_gradient` for a fixed symmetric positive-definite operator.
 The callback overwrites the entire output. Starting from zero, the solver
 tracks the recursive residual and tests the final iterate independently with
 `||b - Ax||₂ <= max(atol, rtol * ||b||₂)`. Inspect `converged` even after a
 successful call. A nonpositive curvature or invalid arithmetic returns an error.
 With `linear-algebra`, `linear::symmetric_eigenpairs` takes a finite, exactly
-symmetric f64 matrix in row-major order. Check residuals and subspaces for
+symmetric real matrix in row-major order. Check residuals and subspaces for
 repeated eigenvalues. Either sign of a unit eigenvector is valid.
 
 With `fourier`, call `resolve(fields, n, normalization)` to create a `fourier::FourierPlan` or `RealFourierPlan` per
@@ -448,7 +437,7 @@ expanded integer populations, brute-force pairs and analytic spectra.
 
 A periodic three-site operator reads an immutable input with shape [sites] or [sites, columns]. It applies the supplied map to the left neighbor, center and right neighbor in each independent column. The site axis wraps. The pointwise form reads only the current cell.
 
-For several components, `site_model!` generates a `stencil::Rule` and named records in a `real_module!`. The [transport example](../examples/transport.rs) shows the complete call. Every site reads the old left, center and right records in one column and returns the whole replacement record. The boundary is `Periodic` for wrapping or `Clamp` to repeat an endpoint. A single site supplies all three records. Initialize one vector per component with offset `site * columns + column`. Supply the manifest binding and `[sites, columns]` together. A snapshot borrows named planes from one observation.
+For several components, `stencil!` generates a `stencil::Rule` and named records in a `real_module!`. The [transport example](../examples/transport.rs) shows the complete call. Every site reads the old left, center and right records in one column and returns the whole replacement record. The boundary is `Periodic` for wrapping or `Clamp` to repeat an endpoint. A single site supplies all three records. Initialize one vector per component with offset `site * columns + column`. Supply the manifest binding and `[sites, columns]` together. A snapshot borrows named planes from one observation.
 
 Use pure arithmetic with addition, subtraction, multiplication, division and negation. The executor can evaluate the rule on native values for every site or trace it once on symbolic values for a CUDA block. The rule must give the same arithmetic for both representations. Side effects, random draws, access to global state and branching on site values are outside this contract. The CUDA provider preserves coefficient bits and disables fused multiply-add contraction. It keeps two buffers on the device between observations. Nonfinite initial values and named coefficients fail preparation. A nonfinite output fails the current host step or invalidates the resident run at the next block check.
 

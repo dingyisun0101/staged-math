@@ -4,21 +4,21 @@ The default build provides standalone mathematical operations and controls arith
 
 ```toml
 [dependencies]
-staged-math = "0.6.2"
+staged-math = "0.7.0"
 ```
 
-Compose pointwise complex multipliers and forward or inverse Fourier transforms with `spectral::program`. Ordered CPU transitions and an optional CUDA block share the same operation list. Use `stencil` for a pointwise field update or a periodic three-site operator. The `cuda` feature also exposes driver discovery and library probes. Deferred models use staged-compute 0.5.1.
+Compose pointwise complex multipliers and forward or inverse Fourier transforms with `spectral::program`. Ordered CPU transitions and an optional CUDA block share the same operation list. Use `stencil` for a pointwise field update or a periodic three-site operator. The `cuda` feature also exposes driver discovery and library probes. Deferred models use staged-compute 0.5.2.
 
-With `deferred`, declare inputs once using `parameters!`. A call to `input.resolve(fields)?` rounds all `Real` values for the workflow precision and preserves exact counts and choices. Check physical constraints in the model. A conversion error identifies the offending field.
+With `deferred`, declare inputs once using `compute::parameters!`. A call to `input.resolve(fields)?` rounds all `Real` values for the workflow precision and preserves exact counts and choices. Check physical constraints in the model. A conversion error identifies the offending field.
 
 ```rust
-staged_math::parameters! {
+staged_math::compute::parameters! {
     #[derive(Clone)]
     struct Settings { step: Real, steps: usize, method: String }
 }
 ```
 
-For a nearest-neighbor update use `site_model!` inside a `real_module!`. Write the equation once on named records. At simulation time supply the binding, grid dimensions and edge policy. The [transport example](examples/transport.rs) advances two columns on the CPU or on CUDA.
+For a nearest-neighbor update use `stencil!` inside a `real_module!`. Write the equation once on named records. At simulation time supply the binding, grid dimensions and edge policy. The [transport example](examples/transport.rs) advances two columns on the CPU or on CUDA.
 
 ```sh
 cargo run --locked --features deferred --example transport
@@ -31,14 +31,14 @@ Upgrading from 0.3.0 requires changes to the API and feature selection. See the 
 
 | Feature | Available operations |
 | --- | --- |
-| Default | Checked arithmetic and exact conversions, [open and periodic geometry](docs/CONTRACT.md#open-and-periodic-space), [unordered and directed neighbors](docs/CONTRACT.md#unordered-and-directed-neighbors), [ranked pair matching](docs/CONTRACT.md#ranked-pair-matching), indexed random draws, matrix-free conjugate gradients, native RK4, [BAOAB](docs/CONTRACT.md#baoab-splitting) and fixed-order reduction without a runtime dependency |
+| Default | Checked arithmetic and exact conversions, [open and periodic geometry](docs/CONTRACT.md#open-and-periodic-space), [unordered and directed neighbors](docs/CONTRACT.md#unordered-and-directed-neighbors), [ranked pair matching](docs/CONTRACT.md#ranked-pair-matching), indexed random draws, matrix-free conjugate gradients, native RK4 and fixed-order reduction without a runtime dependency |
 | `fourier` | [Reusable real and complex transforms](docs/CONTRACT.md#spectral-and-linear-solves), including complex field updates with `deferred` |
-| `linear-algebra` | Symmetric eigenpairs in ascending order |
+| `linear-algebra` | Symmetric eigenpairs, pivoted dense solves and reusable real or complex tridiagonal factors |
 | `discrete` | [Exact histograms and weighted draws](docs/CONTRACT.md#discrete-models), sparse cells and weighted neighbor reductions |
 | `deferred` | Typed scalars, live and initial expressions and scoped updates |
-| `tensor` | Axis alignment, tensor arithmetic, vector and matrix roles, matrix products, paired RK4 updates, indexed BAOAB steps and reductions |
+| `tensor` | Axis alignment, tensor arithmetic, vector and matrix roles, matrix products, paired maps, indexed draws and reductions |
 | `parallel` | Tiled execution through a granted compute pool |
-| `cuda` | Resident site stencils, complex spectral programs with `fourier`, device arithmetic for registered paired implementations, [Cartesian distance](docs/CONTRACT.md#cartesian-distance-v1) and indexed random sampling source |
+| `cuda` | Resident site stencils, complex spectral programs with `fourier`, fixed-order reduction source, [Cartesian distance](docs/CONTRACT.md#cartesian-distance-v1) and indexed random sampling source |
 
 All simulation randomness is [indexed by logical event](docs/RANDOM.md). The same seed and event coordinates reproduce the same draw directly, regardless of call order. Independent cases choose their own placement. Paired cases share bitwise-identical final samples for matching logical events under the recorded sampling contract and a fixed numerical environment. The [standalone example](examples/random.rs) saves and replays a paired normal sampler across launches.
 
@@ -67,7 +67,7 @@ Use [`ExperimentPrecision`](docs/CONTRACT.md#freezing-precision-for-an-experimen
 
 The [portable checkpoint example](docs/CONTRACT.md#portable-checkpoints) compares an uninterrupted indexed walk with one resumed after a process restart. Both paths preserve the original measurement, random coordinates and exact field bits.
 
-The [tensor example](examples/tensor.rs), [scalar tests](tests/scalars.rs) and [paired integrator tests](tests/paired.rs) show both destinations. Use `NewObject` for a read-only definition and `ThisObject` within a transition to advance its receiver. Each chain ends with one `finish()`. Every conversion between mathematical domains or numerical representations must be explicit. General arithmetic runs on the host. The paired RK4 integrator additionally supports parallel and CUDA implementations.
+The [tensor example](examples/tensor.rs), [scalar tests](tests/scalars.rs) and [paired map tests](tests/paired.rs) show both destinations. Use `NewObject` for a read-only definition and `ThisObject` within a transition to advance its receiver. Each chain ends with one `finish()`. Every conversion between mathematical domains or numerical representations must be explicit. General arithmetic runs on the host. Physics owns open-chain RK4, BAOAB and their CUDA implementations.
 
 See the [mathematical contract](docs/CONTRACT.md). The [previous workspace](legacy/README.md) remains available for reference and is excluded from this build. The new crate has no physics or Workflow dependency.
 

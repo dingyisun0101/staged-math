@@ -115,7 +115,7 @@ impl<F: Copy> IndexedEvents<'_, F> {
 
     /// Share one logical event between two coupled fields. The simultaneous
     /// reads see the old counter. Check exhaustion before either numerical pass.
-    pub(crate) fn pair_transition(
+    pub fn pair_transition(
         &mut self,
         (x, v): (&mut Vector<Real>, &mut Vector<Real>),
         parameter: &Scalar<Real>,

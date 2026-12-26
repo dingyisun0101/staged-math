@@ -4,7 +4,7 @@ use staged_math::{compute::*, stencil::Boundary};
 
 real_module! { mod wave {
     use super::super::*;
-    staged_math::site_model! {
+    staged_math::stencil! {
         parameters Dynamics { stiffness: Real, mass: Real, dt: Real }
         state Phase { position: Real, velocity: Real }
         fn advance(site: Site, p: &Dynamics) -> Phase {
@@ -36,7 +36,7 @@ real_module! { mod wave {
 
 real_module! { mod transport {
     use super::super::*;
-    staged_math::site_model! {
+    staged_math::stencil! {
         parameters Drift { weight: Real }
         state Cell { density: Real }
         fn move_right(s: Site, p: &Drift) -> Cell {
@@ -86,7 +86,7 @@ real_module! { mod transport {
 
 real_module! { mod mixed {
     use super::super::*;
-    staged_math::site_model! {
+    staged_math::stencil! {
         parameters Factors { scale: Real }
         state Triple { a: Real, b: Real, c: Real }
         fn step(s: Site,p: &Factors) -> Triple {

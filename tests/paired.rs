@@ -2,7 +2,7 @@
 #![cfg(feature = "tensor")]
 
 use staged_math::{
-    Axis, NewObject, Result, ResultIn, RungeKutta4, ThisObject, Vector,
+    Axis, NewObject, Result, ResultIn, ThisObject, Vector,
     compute::{ExecutionContext, Inputs},
 };
 
@@ -49,7 +49,22 @@ fn reused_method_reads_bound_values_and_initial_state() -> Result<()> {
     let update = x.simultaneous_with(&mut v, |state| {
         state
             .result_in(ThisObject)
-            .integrate(RungeKutta4, 0.5, &p, |_, c| c)
+            .overwrite(
+                "affine",
+                &p,
+                staged_math::compute::Tile {
+                    sites: 2.try_into().unwrap(),
+                    steps: 1.try_into().unwrap(),
+                },
+                |(x, v), c, start, steps, (a, b)| {
+                    assert_eq!(steps, 1);
+                    for (j, (y, z)) in a.iter_mut().zip(b).enumerate() {
+                        *y = x[start + j] + v[start + j] * 0.5 + c * 0.125;
+                        *z = v[start + j] + c * 0.5;
+                    }
+                    Ok(())
+                },
+            )
             .finish()
     })?;
     let plan = support::manifest()
@@ -67,24 +82,6 @@ fn reused_method_reads_bound_values_and_initial_state() -> Result<()> {
         assert_eq!(run.observe(&initial)?, 6.0);
         assert_eq!(run.observe(&total)?, 9.0 + 1.5 * c);
         assert_eq!(run.observe(v.field())?, [1.0 + c; 3]);
-    }
-    Ok(())
-}
-
-#[test]
-fn reject_bad_step_at_finish() -> Result<()> {
-    let axis = Axis::with_length(2)?;
-    let mut x = support::slots().vector(&axis)?;
-    let mut v = support::slots().vector(&axis)?;
-    let p = support::slots().scalar()?;
-    for h in [0.0, -1.0, f64::NAN, f64::INFINITY] {
-        assert!(
-            x.simultaneous_with(&mut v, |pair| pair
-                .result_in(ThisObject)
-                .integrate(RungeKutta4, h, &p, |_, _| 0.0)
-                .finish())
-                .is_err()
-        );
     }
     Ok(())
 }

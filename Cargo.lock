@@ -261,16 +261,16 @@ dependencies = [
 
 [[package]]
 name = "staged-compute"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "608b19c066c7241ca977c12b55eb896864fe39c599c8188f5ebec39553dcc5c9"
+checksum = "affa0fae60d32c56dadabe969c36d699cc3d5f6ad5cde03d21d4ebb1da233105"
 dependencies = [
  "rayon",
 ]
 
 [[package]]
 name = "staged-math"
-version = "0.6.2"
+version = "0.7.0"
 dependencies = [
  "cudarc",
  "nalgebra",

@@ -2,7 +2,7 @@
 //! construct a measurement. A scoped pair can only update its own two identities.
 
 use crate::{
-    Error, Real, Result, RungeKutta4, Scalar, Vector,
+    Error, Real, Result, Scalar, Vector,
     compute::{Measurement, State, Transition},
     sum_tree,
 };
@@ -115,35 +115,22 @@ impl<F: FnOnce() -> Result<()>> Pending<F> {
 }
 
 impl PairUpdate<'_> {
-    /// Integrate x' = v, v' = f([x_left, x, x_right], parameter) with classical RK4.
-    /// The function must be pure. Its local triple is rebuilt at every stage.
-    pub fn integrate(
+    /// Apply a caller-defined tiled map to the two aligned fields. The kernel
+    /// receives both old vectors, the scalar, global start, step count and two
+    /// equally sized destination slices. It must write every output component.
+    pub fn overwrite(
         self,
-        method: RungeKutta4,
-        dt: f64,
+        name: &'static str,
         parameter: &Scalar<Real>,
-        f: impl Fn([f64; 3], f64) -> f64 + Send + Sync + 'static,
+        tile: crate::compute::Tile,
+        kernel: impl Fn((&[f64], &[f64]), f64, usize, u8, (&mut [f64], &mut [f64])) -> Result<()>
+        + Send
+        + Sync
+        + 'static,
     ) -> Pending<impl FnOnce() -> Result<()>> {
         Pending(move || {
-            if !dt.is_finite() || dt <= 0.0 {
-                return Err(Error::Kernel("expected a finite positive step"));
-            }
-            let PairState(mut x, mut v) = self.0;
-            x.overwrite_pair(
-                &mut v,
-                "RK4",
-                parameter.field(),
-                crate::compute::Tile {
-                    sites: crate::numerical::SITES.try_into().unwrap(),
-                    steps: u8::try_from(crate::numerical::STEPS)
-                        .unwrap()
-                        .try_into()
-                        .unwrap(),
-                },
-                move |old, p, start, steps, out| {
-                    method.block(old, start, steps, out, dt, |triple| f(triple, p))
-                },
-            )
+            let PairState(mut a, mut b) = self.0;
+            a.overwrite_pair(&mut b, name, parameter.field(), tile, kernel)
         })
     }
 }

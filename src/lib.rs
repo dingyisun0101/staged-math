@@ -17,7 +17,6 @@ mod iterative;
 pub mod linear;
 pub use iterative::{CgReport, SolveError, conjugate_gradient};
 
-mod baoab;
 mod blossom;
 mod conversion;
 mod distance;
@@ -28,7 +27,6 @@ mod matching;
 mod neighbors;
 mod numerical;
 pub mod random;
-pub use baoab::{Baoab, BaoabError, BaoabStep};
 pub use conversion::{ExactFrom, IntoDomain};
 pub use distance::DISTANCE_VERSION;
 pub use domain::{
@@ -45,14 +43,10 @@ pub use numerical::{RungeKutta4, sum_tree};
 #[cfg(feature = "deferred")]
 mod binding;
 #[cfg(feature = "deferred")]
-mod parameters;
-#[cfg(feature = "deferred")]
 pub use binding::{
     CombinationDeclaration, ExperimentPrecision, PreparedReal, RealBinding, RealCombinations,
     RealDeclaration, RealPlan, RealProgram, RealWidths,
 };
-#[cfg(feature = "deferred")]
-pub use parameters::{ParameterError, ParameterReal, parameter};
 #[cfg(feature = "deferred")]
 mod slots;
 #[cfg(feature = "deferred")]
@@ -106,26 +100,3 @@ pub const DISTANCE_CUDA: &str = include_str!("distance.cu");
 /// partial sum i. Use consecutive groups at each subsequent level.
 #[cfg(feature = "cuda")]
 pub const REDUCE_CUDA: &str = include_str!("reduce.cu");
-
-/// CUDA C++ implementation of binary64 RK4 and fixed-order sums. A trusted
-/// operation owner supplies the device functions for force and site energy.
-#[cfg(feature = "cuda")]
-pub const RK4_CUDA: &str = concat!(
-    include_str!("rk4.cu"),
-    "\n",
-    include_str!("reduce.cu"),
-    "\n",
-    include_str!("sums.cu")
-);
-
-/// Binary64 BAOAB and the same fixed-order sums as RK4. Supply force,
-/// bath, term and a registered f64 standard normal in sampler slot zero.
-/// Launch both passes on one stream, in order, once per logical step.
-#[cfg(feature = "cuda")]
-pub const BAOAB_CUDA: &str = concat!(
-    include_str!("baoab.cu"),
-    "\n",
-    include_str!("reduce.cu"),
-    "\n",
-    include_str!("sums.cu")
-);

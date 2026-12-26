@@ -1,5 +1,13 @@
 # Release notes
 
+## 0.7.0 · 2026-12-26
+
+Use `compute::parameters!` and `stencil!` with the shared compute record layout.
+Use `PairUpdate::overwrite` for generic tiled updates. Chain integration, BAOAB
+and their CUDA sources move to staged-physics. RK4 combinations support either
+real width. The linear algebra feature adds pivoted dense solves and reusable
+tridiagonal factors for real or complex data.
+
 ## 0.6.2 · 2026-12-26
 
 Use `site_model!` for named, simultaneous updates of one or more components. The same local rule drives native execution and optional resident CUDA execution. Choose periodic or clamped edges, independent columns and precision at preparation. The existing pointwise and periodic maps remain available.

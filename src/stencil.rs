@@ -1,5 +1,5 @@
 //! Local rules read one immutable generation and publish a complete successor.
-//! Use [crate::site_model!] for a named, batched, nearest-neighbor rule.
+//! Use [crate::stencil!] for a named, batched, nearest-neighbor rule.
 //! The executor supplies precision and placement at preparation.
 mod batch;
 mod maps;

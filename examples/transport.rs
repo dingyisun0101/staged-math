@@ -4,7 +4,7 @@ use staged_math::{compute::*, stencil::Boundary};
 real_module! { mod transport {
     use super::super::*;
 
-    staged_math::site_model! {
+    staged_math::stencil! {
         parameters Flow { courant: Real }
         state Cell { density: Real }
 

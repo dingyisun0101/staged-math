@@ -150,6 +150,6 @@ On x86-64 Linux with Rust 1.100.1, development and optimized builds each matched
 
 ### Indexed host partitions
 
-The vector transition uses the prepared compute pool, when granted. Each region adds its start to the local site before sampling. The global event advances once per logical step. BAOAB joins all new positions before evaluating its final kicks. Every failure discards the candidates and both clocks remain at the previous published step. The [uneven partition test](../tests/events.rs) compares the exact fields across serial and parallel plans and exhausts a second stream after the bath.
+The vector transition uses the prepared compute pool, when granted. Each region adds its start to the local site before sampling. The global event advances once per logical step. Use `pair_transition` to update aligned vectors with one event. A failed update discards both candidates and the counter increment.
 
 A single binary64 `finite_transition` can reuse global site coordinates for up to 16 consecutive steps. It validates every intermediate result. The executor retries a failed group step by step from the last publication, including at event exhaustion. Composed plans still execute operations in the declared order on each step. The [batch test](../tests/events.rs) checks high event numbers, worker boundaries, a partial tile and a rejection inside the second group.
