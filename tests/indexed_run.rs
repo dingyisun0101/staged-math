@@ -2,7 +2,7 @@
 #![cfg(feature = "deferred")]
 
 use staged_math::{
-    compute::{Error, ExecutionContext, Field, Inputs, Program, Transition},
+    compute::{Error, ExecutionContext, Inputs},
     random::{ExperimentRng, IndexedRng, Purpose, Stream},
 };
 
@@ -21,10 +21,10 @@ fn observations_retries_and_checkpoints_preserve_the_next_draw()
     )?;
     let purpose = experiment.purpose("walk.step.v1")?;
     let stream = experiment.stream("walk", 0)?;
-    let mut position = Field::<f64>::new([17])?;
-    let mut tick = Field::<u64>::new([])?;
-    let seed = Field::<u64>::new([])?;
-    let step = Transition::simultaneous((&mut position, &mut tick), |(mut x, mut t)| {
+    let mut position = support::wide(support::manifest()).real([17])?;
+    let mut tick = support::manifest().field(staged_math::compute::Counter, [])?;
+    let seed = support::manifest().field(staged_math::compute::Counter, [])?;
+    let step = support::manifest().simultaneous((&mut position, &mut tick), |(mut x, mut t)| {
         x.update_pair_with(
             &mut t,
             "walk",
@@ -41,7 +41,8 @@ fn observations_retries_and_checkpoints_preserve_the_next_draw()
             },
         )
     })?;
-    let plan = Program::declare()
+    let plan = support::manifest()
+        .program()
         .transition(step)
         .prepare(&ExecutionContext::declare())?;
     let inputs = |initial, rng: IndexedRng| -> staged_math::Result<_> {
@@ -148,8 +149,8 @@ fn paired_sampler_constrains_only_the_generating_operation()
     let rule = bound.placement()?;
     assert_eq!(rule, Required(Cpu));
     let sampler = bound.host()?;
-    let mut value = Field::<f64>::new([])?;
-    let operation = Transition::ordered(&mut value, |mut state| {
+    let mut value = support::wide(support::manifest()).real([])?;
+    let operation = support::manifest().ordered(&mut value, |mut state| {
         state
             .select_device(rule)
             .update("paired noise", move |_, out| {
@@ -157,7 +158,7 @@ fn paired_sampler_constrains_only_the_generating_operation()
                 Ok(())
             })
     })?;
-    let program = Program::declare().transition(operation);
+    let program = support::manifest().program().transition(operation);
     let context = ExecutionContext::declare();
     assert!(matches!(
         program.prepare(&context.clone().select_device(Required(Gpu))),
@@ -199,14 +200,15 @@ fn migration_fixes_the_active_samplers_and_preserves_independent_placement()
         [Stream::independent("a", 1)],
         [coin.purpose(), pick.purpose(), noise.purpose()],
     )?;
-    let mut value = Field::<u64>::new([])?;
-    let step = Transition::ordered(&mut value, |mut x| {
+    let mut value = support::manifest().field(staged_math::compute::Counter, [])?;
+    let step = support::manifest().ordered(&mut value, |mut x| {
         x.update("copy", |old, out| {
             out.copy_from_slice(old);
             Ok(())
         })
     })?;
-    let plan = Program::declare()
+    let plan = support::manifest()
+        .program()
         .transition(step)
         .prepare(&ExecutionContext::declare())?;
     let mut schema = plan.checkpoint_schema("admission", 1)?;
@@ -234,3 +236,5 @@ fn migration_fixes_the_active_samplers_and_preserves_independent_placement()
     assert!(make(vec![coin.purpose()])?.import(&bytes).is_err());
     Ok(())
 }
+
+mod support;

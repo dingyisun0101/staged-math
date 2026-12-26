@@ -6,7 +6,7 @@ pub fn pointwise<T: Element>(
     state: &mut Field<T>,
     map: impl Fn(&T) -> T + Send + Sync + 'static,
 ) -> Result<Transition> {
-    Transition::ordered(state, |mut dst| {
+    state.manifest().ordered(state, |mut dst| {
         dst.update("pointwise", move |old, out| {
             for (y, x) in out.iter_mut().zip(old) {
                 *y = map(x);
@@ -27,7 +27,7 @@ pub fn periodic<T: Element>(
         [_, c] => *c,
         _ => return Err(Error::ShapeMismatch),
     };
-    Transition::ordered(state, |mut dst| {
+    state.manifest().ordered(state, |mut dst| {
         dst.update("periodic stencil", move |old, out| {
             let n = old.len();
             for (j, y) in out.iter_mut().enumerate() {

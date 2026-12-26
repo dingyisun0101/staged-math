@@ -16,7 +16,7 @@ pub trait RealProgram<R: RealWidths> {
     type Handles;
 
     /// Declare structure only. A width-specific failure excludes that candidate.
-    fn declare(&self) -> Result<(Program, Self::Handles)>;
+    fn declare(&self, fields: R::Fields) -> Result<(Program, Self::Handles)>;
 }
 
 struct Candidate<H> {
@@ -103,10 +103,12 @@ impl RealBinding {
         model: &M,
     ) -> Admission<M::Handles> {
         self.admits(Encoding::<R>::TYPE.key()).then(|| {
-            model.declare().map(|(program, handles)| Candidate {
-                program,
-                handles: Arc::new(handles),
-            })
+            <R as super::widths::private::Sealed>::issue()
+                .and_then(|slots| model.declare(slots))
+                .map(|(program, handles)| Candidate {
+                    program,
+                    handles: Arc::new(handles),
+                })
         })
     }
 }
@@ -166,8 +168,8 @@ impl<M: RealProgram<f32> + RealProgram<f64>> Declaration for RealDeclaration<M> 
 /// struct Model;
 /// impl<R: Number<Domain = Real>> RealProgram<R> for Model {
 ///     type Handles = Scalar<Real, R>;
-///     fn declare(&self) -> Result<(Program, Self::Handles)> {
-///         Ok((Program::declare(), Scalar::declare()?))
+///     fn declare(&self,fields:staged_math::Slots<R>) -> Result<(Program, Self::Handles)> {
+///         Ok((fields.manifest().program(), fields.scalar()?))
 ///     }
 /// }
 /// fn bind(selected: PreparedReal<Model>) {

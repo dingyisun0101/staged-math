@@ -39,3 +39,27 @@ pub use sampling::{BoundSample, HostSample, NormalTransform, Sample, SampleStep}
 pub use cuda::CudaSample;
 #[cfg(feature = "cuda")]
 pub use indexed::INDEXED_CUDA;
+
+/// The indexed generator uses the native mapping for each resolved real width.
+pub trait RandomReal {
+    /// One unit variate at this exact draw coordinate.
+    fn unit(event: RandomEvent, draw: u64) -> Self;
+    /// One native standard normal at the supplied event.
+    fn normal(event: RandomEvent) -> Self;
+}
+impl RandomReal for f32 {
+    fn unit(event: RandomEvent, draw: u64) -> Self {
+        event.unit_f32(draw)
+    }
+    fn normal(event: RandomEvent) -> Self {
+        event.standard_normal_f32()
+    }
+}
+impl RandomReal for f64 {
+    fn unit(event: RandomEvent, draw: u64) -> Self {
+        event.unit_f64(draw)
+    }
+    fn normal(event: RandomEvent) -> Self {
+        event.standard_normal_f64()
+    }
+}

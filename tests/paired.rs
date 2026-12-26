@@ -2,20 +2,20 @@
 #![cfg(feature = "tensor")]
 
 use staged_math::{
-    Axis, NewObject, Real, Result, ResultIn, RungeKutta4, Scalar, Tensor, ThisObject, Vector,
-    compute::{ExecutionContext, Inputs, Program},
+    Axis, NewObject, Result, ResultIn, RungeKutta4, ThisObject, Vector,
+    compute::{ExecutionContext, Inputs},
 };
 
 #[test]
 fn rank_and_identity_are_distinct_constraints() -> Result<()> {
     let a = Axis::with_length(3)?;
     let b = Axis::with_length(3)?;
-    let matrix = Tensor::<Real>::declare([&a, &b])?;
+    let matrix = support::slots().tensor([&a, &b])?;
     assert_eq!(matrix.axes().len(), 2);
     assert!(Vector::from_tensor(matrix).is_err());
-    let mut x = Vector::<Real>::declare(&a)?;
-    let mut unrelated = Vector::declare(&b)?;
-    let p = Scalar::declare()?;
+    let mut x = support::slots().vector(&a)?;
+    let mut unrelated = support::slots().vector(&b)?;
+    let p = support::slots().scalar()?;
     assert!(
         x.simultaneous_with(&mut unrelated, |_| panic!("misaligned"))
             .is_err()
@@ -27,16 +27,16 @@ fn rank_and_identity_are_distinct_constraints() -> Result<()> {
             .finish()
             .is_err()
     );
-    let related = Vector::from_tensor(Tensor::declare([&a.clone()])?)?;
+    let related = Vector::from_tensor(support::slots().tensor([&a.clone()])?)?;
     x.check_alignment(&related)
 }
 
 #[test]
 fn reused_method_reads_bound_values_and_initial_state() -> Result<()> {
     let axis = Axis::with_length(3)?;
-    let mut x = Vector::declare(&axis)?;
-    let mut v = Vector::declare(&axis)?;
-    let p = Scalar::declare()?;
+    let mut x = support::slots().vector(&axis)?;
+    let mut v = support::slots().vector(&axis)?;
+    let p = support::slots().scalar()?;
     let total = (&x, &v)
         .result_in(NewObject)
         .sum_sites(&p, |[_, x, _], _, _| x)
@@ -52,7 +52,8 @@ fn reused_method_reads_bound_values_and_initial_state() -> Result<()> {
             .integrate(RungeKutta4, 0.5, &p, |_, c| c)
             .finish()
     })?;
-    let plan = Program::declare()
+    let plan = support::manifest()
+        .program()
         .transition(update)
         .retain(&initial)
         .prepare(&ExecutionContext::declare())?;
@@ -73,9 +74,9 @@ fn reused_method_reads_bound_values_and_initial_state() -> Result<()> {
 #[test]
 fn reject_bad_step_at_finish() -> Result<()> {
     let axis = Axis::with_length(2)?;
-    let mut x = Vector::declare(&axis)?;
-    let mut v = Vector::declare(&axis)?;
-    let p = Scalar::declare()?;
+    let mut x = support::slots().vector(&axis)?;
+    let mut v = support::slots().vector(&axis)?;
+    let p = support::slots().scalar()?;
     for h in [0.0, -1.0, f64::NAN, f64::INFINITY] {
         assert!(
             x.simultaneous_with(&mut v, |pair| pair
@@ -87,3 +88,5 @@ fn reject_bad_step_at_finish() -> Result<()> {
     }
     Ok(())
 }
+
+mod support;

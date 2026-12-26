@@ -6,7 +6,7 @@ use staged_math::{
     Representation, Result, ResultIn, Scalar, ScalarOperand, SweepCase, ThisObject,
     compute::{
         Automatic, Calibration, Error, ExecutionContext, Fixture, Inputs, Preferred, Program,
-        Required, Transition,
+        Required,
     },
     real,
 };
@@ -36,17 +36,20 @@ where
 {
     type Handles = (Scalar<Real, A>, Scalar<Real, B>);
 
-    fn declare(&self) -> Result<(Program, Self::Handles)> {
+    fn declare(
+        &self,
+        (a, b): (staged_math::Slots<A>, staged_math::Slots<B>),
+    ) -> Result<(Program, Self::Handles)> {
         self.declared.borrow_mut().push(<(A, B)>::key());
-        let mut x = Scalar::<Real, A>::declare()?;
-        let mut y = Scalar::<Real, B>::declare()?;
-        let first = Transition::ordered(&mut x, |mut s| {
+        let mut x = a.scalar()?;
+        let mut y = b.scalar()?;
+        let first = a.manifest().ordered(&mut x, |mut s| {
             (&mut s)
                 .result_in(ThisObject)
                 .scalar_addition(&self.increment)
                 .finish()
         })?;
-        let second = Transition::ordered(&mut y, |mut s| {
+        let second = a.manifest().ordered(&mut y, |mut s| {
             (&mut s)
                 .result_in(ThisObject)
                 .scalar_addition(&real!(1))
@@ -59,7 +62,8 @@ where
             .observe_field(x.field())
             .observe_field(y.field());
         Ok((
-            Program::declare()
+            a.manifest()
+                .program()
                 .transition(first)
                 .transition(second)
                 .with_fixture(fixture),
@@ -303,26 +307,30 @@ fn a_model_can_support_only_the_explicitly_allowed_specialization() -> Result<()
     impl RealProgram<Widths> for Three {
         type Handles = (Scalar<Real>, Scalar<Real, f32>, Scalar<Real>);
 
-        fn declare(&self) -> Result<(Program, Self::Handles)> {
-            let mut x = Scalar::<Real>::declare()?;
-            let mut y = Scalar::<Real, f32>::declare()?;
-            let mut z = Scalar::<Real>::declare()?;
+        fn declare(
+            &self,
+            (a, b, c): <Widths as RealWidths>::Fields,
+        ) -> Result<(Program, Self::Handles)> {
+            let mut x = a.scalar()?;
+            let mut y = b.scalar()?;
+            let mut z = c.scalar()?;
             let step =
-                Transition::simultaneous((&mut x, &mut y, &mut z), |(mut a, mut b, mut c)| {
-                    (&mut a)
-                        .result_in(ThisObject)
-                        .scalar_addition(&real!(1))
-                        .finish()?;
-                    (&mut b)
-                        .result_in(ThisObject)
-                        .scalar_addition(&real!(2))
-                        .finish()?;
-                    (&mut c)
-                        .result_in(ThisObject)
-                        .scalar_addition(&real!(3))
-                        .finish()
-                })?;
-            Ok((Program::declare().transition(step), (x, y, z)))
+                a.manifest()
+                    .simultaneous((&mut x, &mut y, &mut z), |(mut a, mut b, mut c)| {
+                        (&mut a)
+                            .result_in(ThisObject)
+                            .scalar_addition(&real!(1))
+                            .finish()?;
+                        (&mut b)
+                            .result_in(ThisObject)
+                            .scalar_addition(&real!(2))
+                            .finish()?;
+                        (&mut c)
+                            .result_in(ThisObject)
+                            .scalar_addition(&real!(3))
+                            .finish()
+                    })?;
+            Ok((a.manifest().program().transition(step), (x, y, z)))
         }
     }
 

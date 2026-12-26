@@ -20,12 +20,12 @@ pub struct IndexedEvents<'a, F> {
 impl<'a, F: Copy> Sample<'a, F> {
     /// Declare a host event sequence without selecting a case or allocating a run.
     /// Only the logical coordinate evolves. There is no mutable generator.
-    pub fn events(self) -> Result<IndexedEvents<'a, F>> {
+    pub fn events(self, manifest: crate::compute::Manifest) -> Result<IndexedEvents<'a, F>> {
         Ok(IndexedEvents {
             sample: self,
             placement: None,
-            seed: Field::new([])?,
-            next: Field::new([])?,
+            seed: manifest.field(crate::compute::Counter, [])?,
+            next: manifest.field(crate::compute::Counter, [])?,
         })
     }
 
@@ -33,6 +33,7 @@ impl<'a, F: Copy> Sample<'a, F> {
     /// event are still run inputs, so eligible replicates can share a plan.
     pub fn events_for(
         self,
+        manifest: crate::compute::Manifest,
         experiment: &ExperimentRng,
         case: &str,
         replicate: u64,
@@ -42,7 +43,7 @@ impl<'a, F: Copy> Sample<'a, F> {
             .map_err(|_| Error::Kernel("unregistered stream or sampler"))?
             .placement()
             .map_err(|_| Error::IncompatibleProvider)?;
-        let mut events = self.events()?;
+        let mut events = self.events(manifest)?;
         events.placement = Some(placement);
         Ok(events)
     }
@@ -136,7 +137,7 @@ impl<F: Copy> IndexedEvents<'_, F> {
         x.check_alignment(v)?;
         let steps = self.sample.host_steps();
         let seed = &self.seed;
-        Transition::simultaneous(
+        self.next.manifest().simultaneous(
             (&mut x.0.field, &mut v.0.field, &mut self.next),
             |(mut a, mut b, mut t)| {
                 if let Some(rule) = self.placement {
@@ -174,35 +175,39 @@ impl<F: Copy> IndexedEvents<'_, F> {
     {
         let steps = self.sample.host_steps();
         let seed = &self.seed;
-        Transition::simultaneous((&mut values.0.field, &mut self.next), |(mut v, mut t)| {
-            if let Some(rule) = self.placement {
-                v.select_device(rule);
-            }
-            v.overwrite_pair_with(
-                &mut t,
-                name,
-                seed,
-                move |(old, counter), seed, (out, next), pool| {
-                    next[0] = counter[0].checked_add(1).ok_or(Error::StepOverflow)?;
-                    let step = steps(seed[0], counter[0]);
-                    pool.for_each(out, 8192.try_into().unwrap(), |start, out| {
-                        let input = &old[start..start + out.len()];
-                        for (i, (&value, dest)) in input.iter().zip(out).enumerate() {
-                            if !value.valid() {
-                                return Err(Error::Kernel("invalid indexed input"));
+        self.next.manifest().simultaneous(
+            (&mut values.0.field, &mut self.next),
+            |(mut v, mut t)| {
+                if let Some(rule) = self.placement {
+                    v.select_device(rule);
+                }
+                v.overwrite_pair_with(
+                    &mut t,
+                    name,
+                    seed,
+                    move |(old, counter), seed, (out, next), pool| {
+                        next[0] = counter[0].checked_add(1).ok_or(Error::StepOverflow)?;
+                        let step = steps(seed[0], counter[0]);
+                        pool.for_each(out, 8192.try_into().unwrap(), |start, out| {
+                            let input = &old[start..start + out.len()];
+                            for (i, (&value, dest)) in input.iter().zip(out).enumerate() {
+                                if !value.valid() {
+                                    return Err(Error::Kernel("invalid indexed input"));
+                                }
+                                let item =
+                                    u64::try_from(start + i).map_err(|_| Error::SizeOverflow)?;
+                                let candidate = map(value, step.sample(item, 0))?;
+                                if !candidate.valid() {
+                                    return Err(Error::Kernel("invalid indexed result"));
+                                }
+                                *dest = candidate;
                             }
-                            let item = u64::try_from(start + i).map_err(|_| Error::SizeOverflow)?;
-                            let candidate = map(value, step.sample(item, 0))?;
-                            if !candidate.valid() {
-                                return Err(Error::Kernel("invalid indexed result"));
-                            }
-                            *dest = candidate;
-                        }
-                        Ok(())
-                    })
-                },
-            )
-        })
+                            Ok(())
+                        })
+                    },
+                )
+            },
+        )
     }
 
     /// Apply a pure, total floating-point map, checking the entire region
@@ -220,46 +225,49 @@ impl<F: Copy> IndexedEvents<'_, F> {
     {
         let steps = self.sample.host_steps();
         let seed = &self.seed;
-        Transition::simultaneous((&mut values.0.field, &mut self.next), |(mut v, mut t)| {
-            if let Some(rule) = self.placement {
-                v.select_device(rule);
-            }
-            v.overwrite_pair_steps_with(
-                &mut t,
-                name,
-                seed,
-                16.try_into().unwrap(),
-                move |(old, counter), seed, (out, next), pool, count| {
-                    let first = counter[0];
-                    next[0] = first
-                        .checked_add(u64::from(count))
-                        .ok_or(Error::StepOverflow)?;
-                    let region = |start: usize, out: &mut [f64]| {
-                        let input = &old[start..start + out.len()];
-                        // Cache only site coordinates. Draws still depend on the
-                        // seed, purpose, step, component and typed transformation.
-                        const SIZE: usize = 512;
-                        let mut keys = [0u64; SIZE];
-                        for (k, part) in out.chunks_mut(SIZE).enumerate() {
-                            let keys = &mut keys[..part.len()];
-                            for (j, key) in keys.iter_mut().enumerate() {
-                                let item = u64::try_from(start + k * SIZE + j)
-                                    .map_err(|_| Error::SizeOverflow)?;
-                                *key = super::indexed::coordinate(item);
-                            }
-                            part.copy_from_slice(&input[k * SIZE..k * SIZE + part.len()]);
-                            for t in first..next[0] {
-                                if !advance_tile(part, keys, steps(seed[0], t), &map) {
-                                    return Err(Error::Kernel(name));
+        self.next.manifest().simultaneous(
+            (&mut values.0.field, &mut self.next),
+            |(mut v, mut t)| {
+                if let Some(rule) = self.placement {
+                    v.select_device(rule);
+                }
+                v.overwrite_pair_steps_with(
+                    &mut t,
+                    name,
+                    seed,
+                    16.try_into().unwrap(),
+                    move |(old, counter), seed, (out, next), pool, count| {
+                        let first = counter[0];
+                        next[0] = first
+                            .checked_add(u64::from(count))
+                            .ok_or(Error::StepOverflow)?;
+                        let region = |start: usize, out: &mut [f64]| {
+                            let input = &old[start..start + out.len()];
+                            // Cache only site coordinates. Draws still depend on the
+                            // seed, purpose, step, component and typed transformation.
+                            const SIZE: usize = 512;
+                            let mut keys = [0u64; SIZE];
+                            for (k, part) in out.chunks_mut(SIZE).enumerate() {
+                                let keys = &mut keys[..part.len()];
+                                for (j, key) in keys.iter_mut().enumerate() {
+                                    let item = u64::try_from(start + k * SIZE + j)
+                                        .map_err(|_| Error::SizeOverflow)?;
+                                    *key = super::indexed::coordinate(item);
+                                }
+                                part.copy_from_slice(&input[k * SIZE..k * SIZE + part.len()]);
+                                for t in first..next[0] {
+                                    if !advance_tile(part, keys, steps(seed[0], t), &map) {
+                                        return Err(Error::Kernel(name));
+                                    }
                                 }
                             }
-                        }
-                        Ok(())
-                    };
-                    pool.for_each(out, 8192.try_into().unwrap(), region)
-                },
-            )
-        })
+                            Ok(())
+                        };
+                        pool.for_each(out, 8192.try_into().unwrap(), region)
+                    },
+                )
+            },
+        )
     }
 }
 

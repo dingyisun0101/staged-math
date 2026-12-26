@@ -4,19 +4,21 @@
 
 `Integer` supports i32, i64, u32 and u64. `Real` supports f32 and f64. `Complex` uses a `ComplexValue` with two f32 or two f64 components. The default widths are i64, f64 and two f64 components. The native [arithmetic](../src/domain.rs) and [conversions](../src/conversion.rs) do not require compute. All operations check overflow and reject non-finite results. Integer division requires an exact quotient.
 
-With `deferred`, each typed field fixes its representation at declaration. Write `Scalar::<Real, f32>::declare()?` or `Scalar::<Real>::select_representation(Required(F32))?`. A typed declaration has a single candidate. An explicit preferred or required token supplies its width. For a real scalar or tensor, `Automatic` accepts the default f64 only. An f32 type inferred from a later operand or supplied as the expected result of an automatic selection causes a declaration error. Use a concrete f32 declaration or name its token when you intend f32. Selecting a width creates a fresh declaration. A bound field keeps its representation for its entire lifetime.
+With `deferred`, the executor selects a whole group before allocating scalars or tensors. Use `Slots::from(fields)` inside `specialize!`, or use the slots supplied by the real planner. Use `integers(manifest, I64)` for exact data. To request mixed widths enumerate the complete set of allowed assignments. A field keeps its representation for its lifetime.
 
 ```rust
-let n = Scalar::<Integer>::declare()?;
-let x = Scalar::<Real>::select_representation(Required(F32))?;
+let slots = Slots::from(fields);
+let n = integers(fields.manifest(), I64).scalar()?;
+let x = slots.scalar()?;
 let y = (&n)
     .result_in(NewObject)
     .into_domain::<Real>()
-    .into_representation::<f32>()
+    .into_representation::<Component>()
     .scalar_addition(&x)
     .finish()?;
 ```
 
+In this snippet `Component` names the type introduced by `specialize!`.
 Integer inclusion first targets f64. Both conversion steps must be exact. A value of 42 passes and 16,777,217 fails at the f32 conversion. Real to complex preserves component width. The reverse requires zero imaginary part. Real to integer requires a whole value in i64 range. No lossy conversion is enabled. The [scalar tests](../tests/scalars.rs) exercise failures and inspect the logical operations through the prepared plan.
 
 Use `real!(1)` or `integer!(1)` for a literal in an arithmetic chain. Its first representation follows the typed operand. Unsuffixed decimal real literals parse directly at that width. Arithmetic methods never promote a typed operand. A declaration error is returned at `finish()`. Value-dependent errors occur at instantiation for an initial result, observation for a live result or execution for a state write.
@@ -24,7 +26,7 @@ Use `real!(1)` or `integer!(1)` for a literal in an arithmetic chain. Its first 
 ```rust
 let y = (&x).result_in(NewObject).scalar_addition(&real!(1)).finish()?;
 let initial = y.at_initialization();
-let step = Transition::ordered(&mut x, |mut state| {
+let step = fields.ordered(&mut x, |mut state| {
     (&mut state).result_in(ThisObject)
         .scalar_addition(&real!(3))
         .scalar_multiplication(&real!(2))
@@ -209,7 +211,7 @@ For an explicit provider change, use [verified migration](https://github.com/din
 
 ## Tensor arithmetic
 
-A [tensor](../src/tensor.rs) has one compute field. Its ordered axes determine its rank and extents. `Tensor::<Real>::declare([&rows, &columns])?` uses f64. Specify `Tensor::<Real, f32>` or `Tensor::<Real>::select_representation([&rows, &columns], Required(F32))?` to use f32. Bind a flat array with the last axis varying fastest. For a source carrying its own shape, use `inputs.bind_shaped(tensor.field(), shape, values)?` to check every extent.
+A [tensor](../src/tensor.rs) has one compute field. Its ordered axes determine its rank and extents. `slots.tensor([&rows, &columns])?` uses the resolved width. Bind a flat array with the last axis varying fastest. For a source carrying its own shape, use `inputs.bind_shaped(tensor.field(), shape, values)?` to check every extent.
 
 The [tensor example](../examples/tensor.rs) computes the average of two measurements in different site orders. Entry i of the permutation gives the source index for output site i.
 
@@ -415,7 +417,7 @@ With `linear-algebra`, `linear::symmetric_eigenpairs` takes a finite, exactly
 symmetric f64 matrix in row-major order. Check residuals and subspaces for
 repeated eigenvalues. Either sign of a unit eigenvector is valid.
 
-With `fourier`, create a `fourier::FourierPlan` or `RealFourierPlan` per
+With `fourier`, call `resolve(fields, n, normalization)` to create a `fourier::FourierPlan` or `RealFourierPlan` per
 working lane and reuse the scratch. The forward sign is negative and the
 forward scale is one. Choose `Normalization::Inverse` for a unit round trip
 or `Unnormalized` for a gain of N. Real transforms use N/2 + 1 complex bins

@@ -9,12 +9,14 @@ use std::{fs, io::Write, path::Path};
 
 struct Pair;
 
-fn increment<R: Number<Domain = Real>>() -> Result<(Scalar<Real, R>, Transition)>
+fn increment<R: Number<Domain = Real>>(
+    slots: staged_math::Slots<R>,
+) -> Result<(Scalar<Real, R>, Transition)>
 where
     RealLiteral: ScalarOperand<R>,
 {
-    let mut field = Scalar::declare()?;
-    let update = Transition::ordered(&mut field, |mut x| {
+    let mut field = slots.scalar()?;
+    let update = slots.manifest().ordered(&mut field, |mut x| {
         (&mut x)
             .result_in(ThisObject)
             .scalar_addition(&real!(1))
@@ -31,9 +33,12 @@ where
 {
     type Handles = (Scalar<Real, A>, Scalar<Real, B>);
 
-    fn declare(&self) -> Result<(Program, Self::Handles)> {
-        let (x, first) = increment()?;
-        let (y, second) = increment()?;
+    fn declare(
+        &self,
+        (a, b): (staged_math::Slots<A>, staged_math::Slots<B>),
+    ) -> Result<(Program, Self::Handles)> {
+        let (x, first) = increment(a)?;
+        let (y, second) = increment(b)?;
         // Generate isolated, exactly typed inputs only when a trial is needed.
         let fixture = Fixture::new("two-increments-v1")
             .input(x.field(), || Ok([A::default()]))
@@ -41,7 +46,8 @@ where
             .observe_field(x.field())
             .observe_field(y.field());
         Ok((
-            Program::declare()
+            a.manifest()
+                .program()
                 .transition(first)
                 .transition(second)
                 .with_fixture(fixture),

@@ -117,9 +117,14 @@ mod discrete {
 #[cfg(feature = "fourier")]
 #[test]
 fn complex_phase_and_real_ring_spectra() {
+    use staged_math::compute::{Precision, Specialization};
     use staged_math::fourier::*;
+    let wide = support::wide(support::manifest());
+    let Specialization::Single(single) = Precision::Single.prepare(|m| m.specialize()) else {
+        unreachable!()
+    };
     for n in [5, 8, 17] {
-        let mut complex = FourierPlan::<f64>::new(n, Normalization::Inverse).unwrap();
+        let mut complex = FourierPlan::resolve(wide, n, Normalization::Inverse).unwrap();
         let orig: Vec<_> = (0..n)
             .map(|i| Complex::from_polar(1., std::f64::consts::TAU * i as f64 / n as f64))
             .collect();
@@ -133,7 +138,7 @@ fn complex_phase_and_real_ring_spectra() {
             assert!((a - b).norm() < 1e-12)
         }
         assert!(complex.forward(&mut x[1..]).is_err());
-        let mut real = RealFourierPlan::<f32>::new(n, Normalization::Unnormalized).unwrap();
+        let mut real = RealFourierPlan::resolve(single, n, Normalization::Unnormalized).unwrap();
         let mut data = vec![0.; n];
         data[0] = 1.;
         data[1] = 1.;
@@ -154,14 +159,14 @@ fn complex_phase_and_real_ring_spectra() {
             assert!((v / n as f32 - pairs).abs() < 1e-5);
         }
     }
-    assert!(FourierPlan::<f64>::new(0, Normalization::Inverse).is_err());
+    assert!(FourierPlan::resolve(wide, 0, Normalization::Inverse).is_err());
 }
 
 #[cfg(feature = "linear-algebra")]
 #[test]
 fn real_modes_match_their_residuals() {
     use staged_math::linear::symmetric_eigenpairs;
-    let modes = symmetric_eigenpairs(&[2., -1., -1., 2.], 2).unwrap();
+    let modes = symmetric_eigenpairs(&[2.0_f64, -1., -1., 2.], 2).unwrap();
     for ((lambda, v), expected) in modes.iter().zip([1., 3.]) {
         assert!((lambda - expected).abs() < 1e-12);
         assert!((v[0].hypot(v[1]) - 1.).abs() < 1e-12);
@@ -177,10 +182,11 @@ fn real_modes_match_their_residuals() {
 #[test]
 fn staged_transforms_share_fields_without_host_roundtrips() -> staged_math::Result<()> {
     use staged_math::{compute::*, fourier::*};
-    let mut field = Field::<Complex<f64>>::new([7])?;
+    let mut field = staged_math::spectral::signal(support::wide(support::manifest()), [7])?;
     let f = transform(&mut field, Direction::Forward, Normalization::Inverse)?;
     let b = transform(&mut field, Direction::Inverse, Normalization::Inverse)?;
-    let plan = Program::declare()
+    let plan = support::manifest()
+        .program()
         .transition(f)
         .transition(b)
         .prepare(&ExecutionContext::declare())?;
@@ -194,3 +200,6 @@ fn staged_transforms_share_fields_without_host_roundtrips() -> staged_math::Resu
     }
     Ok(())
 }
+
+#[cfg(all(feature = "deferred", feature = "fourier"))]
+mod support;

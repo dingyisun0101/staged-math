@@ -49,12 +49,12 @@ impl error::Error for GeometryError {}
 /// # Ok::<(), staged_math::GeometryError>(())
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct CartesianSpace<const D: usize> {
+pub struct CoordinateSpace<const D: usize, R> {
     /// Construction validates every period once. Open axes have no clipping bounds.
-    periods: Option<[f64; D]>,
+    periods: Option<[R; D]>,
 }
 
-impl<const D: usize> CartesianSpace<D> {
+impl<const D: usize, R: Coordinate> CoordinateSpace<D, R> {
     /// Unbounded space of positive dimension.
     pub fn open() -> Result<Self, GeometryError> {
         if D == 0 {
@@ -64,11 +64,11 @@ impl<const D: usize> CartesianSpace<D> {
     }
 
     /// An axis-aligned periodic box with finite, positive side lengths.
-    pub fn periodic(lengths: [f64; D]) -> Result<Self, GeometryError> {
+    pub fn periodic(lengths: [R; D]) -> Result<Self, GeometryError> {
         if D == 0 {
             return Err(GeometryError::EmptySpace);
         }
-        if lengths.iter().any(|&l| !l.is_finite() || l <= 0.0) {
+        if lengths.iter().any(|&l| !l.is_finite() || l <= R::zero()) {
             return Err(GeometryError::InvalidPeriod);
         }
         Ok(Self {
@@ -78,18 +78,18 @@ impl<const D: usize> CartesianSpace<D> {
 
     /// The validated side lengths in component order, or `None` for open space.
     /// Providers can bind this immutable declaration once during preparation.
-    pub fn periods(&self) -> Option<&[f64; D]> {
+    pub fn periods(&self) -> Option<&[R; D]> {
         self.periods.as_ref()
     }
 
     /// Project onto the index axis without modifying the point coordinates.
-    pub(super) fn first_coordinate(&self, x: f64) -> f64 {
+    pub(super) fn first_coordinate(&self, x: R) -> R {
         self.first_period()
             .map_or(x, |period| centered(x, period).0)
     }
 
     /// The native sweep uses the same first-axis period as the full metric.
-    pub(super) fn first_period(&self) -> Option<f64> {
+    pub(super) fn first_period(&self) -> Option<R> {
         self.periods.as_ref().map(|periods| periods[0])
     }
 
@@ -97,8 +97,8 @@ impl<const D: usize> CartesianSpace<D> {
     /// the nearest image independently on each axis. At exactly half a period,
     /// retain the direction between representatives in (-L/2, L/2].
     #[inline]
-    pub fn displacement(&self, from: [f64; D], to: [f64; D]) -> Result<[f64; D], GeometryError> {
-        let mut result = [0.0; D];
+    pub fn displacement(&self, from: [R; D], to: [R; D]) -> Result<[R; D], GeometryError> {
+        let mut result = [R::zero(); D];
         for i in 0..D {
             if !from[i].is_finite() || !to[i].is_finite() {
                 return Err(GeometryError::InvalidPosition);
@@ -114,6 +114,45 @@ impl<const D: usize> CartesianSpace<D> {
         Ok(result)
     }
 
+    /// Fold the displacement in component order under [crate::DISTANCE_VERSION].
+    /// Binary64 uses the versioned distance contract. Binary32 folds native hypot.
+    #[inline]
+    pub fn distance(&self, from: [R; D], to: [R; D]) -> Result<R, GeometryError> {
+        let length = R::length(self.displacement(from, to)?);
+        if length.is_finite() {
+            Ok(length)
+        } else {
+            Err(GeometryError::Overflow)
+        }
+    }
+}
+
+/// The original binary64 geometry, including exact winding-count operations.
+pub type CartesianSpace<const D: usize> = CoordinateSpace<D, f64>;
+/// Supported coordinate arithmetic.
+pub trait Coordinate: num_traits::Float + std::fmt::Debug + Send + Sync + 'static {
+    /// Norm of a displacement in this coordinate system.
+    fn length<const D: usize>(delta: [Self; D]) -> Self;
+    /// A deterministic total ordering for the spatial index.
+    fn order(self, other: Self) -> std::cmp::Ordering;
+}
+impl Coordinate for f64 {
+    fn length<const D: usize>(delta: [Self; D]) -> Self {
+        crate::distance::length(delta)
+    }
+    fn order(self, other: Self) -> std::cmp::Ordering {
+        self.total_cmp(&other)
+    }
+}
+impl Coordinate for f32 {
+    fn length<const D: usize>(delta: [Self; D]) -> Self {
+        delta.into_iter().fold(0., Self::hypot)
+    }
+    fn order(self, other: Self) -> std::cmp::Ordering {
+        self.total_cmp(&other)
+    }
+}
+impl<const D: usize> CoordinateSpace<D, f64> {
     /// Signed whole periods to add to the second point to reach its nearest
     /// image. Uses the same tie rule as `displacement`. Open space returns zero.
     /// Explicit image tracking requires representable winding counts.
@@ -208,20 +247,7 @@ impl<const D: usize> CartesianSpace<D> {
         }
         Ok(result)
     }
-
-    /// Fold the displacement in component order under [crate::DISTANCE_VERSION].
-    /// Each two-input Euclidean length rounds once to nearest, ties to even.
-    #[inline]
-    pub fn distance(&self, from: [f64; D], to: [f64; D]) -> Result<f64, GeometryError> {
-        let length = crate::distance::length(self.displacement(from, to)?);
-        if length.is_finite() {
-            Ok(length)
-        } else {
-            Err(GeometryError::Overflow)
-        }
-    }
 }
-
 /// Integer quotient corresponding to the signed remainder. Beyond 2^53 a
 /// binary64 quotient could lose an odd turn even when the final relative
 /// image is representable. Divide the exact significands only at formation.
@@ -262,7 +288,7 @@ fn image_scalar(image: i64) -> Result<f64, GeometryError> {
 /// Reduce before subtraction so even opposite extreme coordinates are valid.
 /// The integer is the shift relative to the signed remainder, excluding full turns.
 #[inline]
-fn centered(x: f64, period: f64) -> (f64, i64) {
+fn centered<R: Coordinate>(x: R, period: R) -> (R, i64) {
     let r = if x.abs() < period { x } else { x % period };
     let other = period - r.abs();
     if r > other {
@@ -276,7 +302,7 @@ fn centered(x: f64, period: f64) -> (f64, i64) {
 
 /// FastTwoSum residual of b + (-a), with the larger magnitude first.
 #[inline]
-fn difference_tail(a: f64, b: f64, delta: f64) -> f64 {
+fn difference_tail<R: Coordinate>(a: R, b: R, delta: R) -> R {
     if b.abs() >= a.abs() {
         -a - (delta - b)
     } else {
@@ -287,12 +313,12 @@ fn difference_tail(a: f64, b: f64, delta: f64) -> f64 {
 /// Return the shortest displacement and the relative shift between signed
 /// remainders. The low part selects the correct side of a rounded half-period.
 #[inline]
-pub(super) fn nearest(from: f64, to: f64, period: f64) -> (f64, i64) {
+pub(super) fn nearest<R: Coordinate>(from: R, to: R, period: R) -> (R, i64) {
     let (a, start) = centered(from, period);
     let (b, end) = centered(to, period);
     let shift = end - start;
     if a == b {
-        return (0.0, shift);
+        return (R::zero(), shift);
     }
     let delta = b - a;
     let other = period - delta.abs();
@@ -301,10 +327,14 @@ pub(super) fn nearest(from: f64, to: f64, period: f64) -> (f64, i64) {
     }
     let residual = difference_tail(a, b, delta);
     if delta.abs() == other
-        && (residual == 0.0 || residual.is_sign_negative() != delta.is_sign_negative())
+        && (residual == R::zero() || residual.is_sign_negative() != delta.is_sign_negative())
     {
         return (delta, shift);
     }
-    let image = if delta > 0.0 { shift - 1 } else { shift + 1 };
+    let image = if delta > R::zero() {
+        shift - 1
+    } else {
+        shift + 1
+    };
     ((delta - period.copysign(delta)) + residual, image)
 }

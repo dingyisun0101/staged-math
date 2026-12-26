@@ -1,5 +1,9 @@
 # Release notes
 
+## 0.6.0 · 2026-12-26
+
+Model preparation now issues `Slots` for whole groups. Direct scalar, tensor, vector, matrix and Fourier plan constructors have been removed. Indexed events require a manifest. The Fourier feature includes deferred compute. Spectral CPU and CUDA kernels, conjugate gradients, symmetric eigenpairs, indexed draws and periodic neighbor searches support both real widths.
+
 ## 0.5.0 · 2026-12-26
 
 Compose pointwise complex multipliers and forward or inverse Fourier transforms with `spectral::program`. Ordered CPU transitions and an optional CUDA block share the same operation list. Use `stencil` for a pointwise field update or a periodic three-site operator. The `cuda` feature also exposes driver discovery and library probes. Deferred models use staged-compute 0.4.0.

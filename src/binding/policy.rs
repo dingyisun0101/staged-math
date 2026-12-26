@@ -1,7 +1,7 @@
 //! Scientific permission for a first binding belongs to math. Compute checks
 //! the available implementations and their costs only after this filter.
 use crate::{
-    Domain, Encoding, Error, F64, Number, Real, Representation, Result,
+    Encoding, Error, F64, Number, Real, Representation, Result,
     compute::{Automatic, Preferred, Required, Selection},
 };
 
@@ -57,22 +57,6 @@ impl RealBinding {
     pub fn admits(&self, key: Representation<Real>) -> bool {
         self.request.permits(key) && self.admitted.contains(&key)
     }
-}
-
-/// A type inferred from a later operand must never expand the default real
-/// precision. Concrete declarations and named selections already opt in.
-pub(crate) fn check_typed_selection<D: Domain, R: Number<Domain = D>>(
-    policy: Selection<Encoding<R>>,
-) -> Result<()> {
-    if matches!(policy, Automatic)
-        && std::any::TypeId::of::<D>() == std::any::TypeId::of::<Real>()
-        && Encoding::<R>::TYPE.key() != Encoding::<D::Repr>::TYPE.key()
-    {
-        return Err(Error::Kernel(
-            "automatic real binding requires f64 unless another width is explicitly admitted",
-        ));
-    }
-    Ok(())
 }
 
 /// Restrictions and preferences narrow the candidates already authorized by

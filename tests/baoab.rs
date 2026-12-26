@@ -67,18 +67,18 @@ fn invalid_intervals_shapes_and_stages_are_rejected() {
 #[test]
 fn one_draw_per_site_and_atomic_failure() -> Result<(), Box<dyn std::error::Error>> {
     use staged_math::{
-        Axis, Real, Scalar, Vector,
-        compute::{Error, ExecutionContext, Inputs, Program},
+        Axis,
+        compute::{Error, ExecutionContext, Inputs},
         random::{ExperimentRng, NormalTransform, Purpose, Stream},
     };
     let normal = Purpose::named("math.test").standard_normal_f64(NormalTransform::Host);
     let e = ExperimentRng::splitmix64_v1(42, [Stream::independent("x", 1)], [normal.purpose()])?;
-    let mut events = normal.events()?;
+    let mut events = normal.events(support::manifest())?;
     let axis = Axis::with_length(3)?;
-    let mut q = Vector::<Real>::declare(&axis)?;
-    let mut v = Vector::<Real>::declare(&axis)?;
-    let mut wrong = Vector::<Real>::declare(&Axis::with_length(3)?)?;
-    let p = Scalar::<Real>::declare()?;
+    let mut q = support::slots().vector(&axis)?;
+    let mut v = support::slots().vector(&axis)?;
+    let mut wrong = support::slots().vector(&Axis::with_length(3)?)?;
+    let p = support::slots().scalar()?;
     let method = Baoab.prepare(1.0)?;
     let bath = |u, z| Some(u + z);
     assert!(
@@ -86,7 +86,9 @@ fn one_draw_per_site_and_atomic_failure() -> Result<(), Box<dyn std::error::Erro
             .transition((&mut q, &mut wrong), &p, &mut events, |_, _| 0.0, bath)
             .is_err()
     );
-    let mut uniform = Purpose::named("other").unit_f64(0).events()?;
+    let mut uniform = Purpose::named("other")
+        .unit_f64(0)
+        .events(support::manifest())?;
     assert!(
         method
             .transition((&mut q, &mut v), &p, &mut uniform, |_, _| 0.0, bath)
@@ -105,7 +107,8 @@ fn one_draw_per_site_and_atomic_failure() -> Result<(), Box<dyn std::error::Erro
         },
         bath,
     )?;
-    let plan = Program::declare()
+    let plan = support::manifest()
+        .program()
         .transition(evolution)
         .prepare(&ExecutionContext::declare())?;
     let start = |mode, first| -> staged_math::Result<_> {
@@ -139,3 +142,5 @@ fn one_draw_per_site_and_atomic_failure() -> Result<(), Box<dyn std::error::Erro
     }
     Ok(())
 }
+
+mod support;

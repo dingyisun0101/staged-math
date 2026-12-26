@@ -54,7 +54,7 @@ impl<F: Fn([f64; 3], f64, f64) -> f64 + Send + Sync + 'static> Reduction<'_, F> 
     pub fn finish(self) -> Result<Measurement<f64>> {
         let PairExpression(x, v) = self.pair;
         x.check_alignment(v)?;
-        let m = Measurement::new(
+        let m = x.field().manifest().measure(
             "site sum",
             (x.field(), v.field(), self.parameter.field()),
             move |(x, v, p)| {
@@ -89,9 +89,12 @@ impl Vector<Real> {
         build: impl FnOnce(PairState<'_>) -> Result<()>,
     ) -> Result<Transition> {
         self.check_alignment(other)?;
-        Transition::simultaneous((&mut self.0.field, &mut other.0.field), |(a, b)| {
-            build(PairState(a, b))
-        })
+        self.0
+            .field
+            .manifest()
+            .simultaneous((&mut self.0.field, &mut other.0.field), |(a, b)| {
+                build(PairState(a, b))
+            })
     }
 }
 impl<'a> ResultIn<ThisObject> for PairState<'a> {

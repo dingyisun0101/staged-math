@@ -50,7 +50,7 @@ impl<'a, M: 'a, P: 'a, const N: usize> RealCombinations<'a, M, P, N> {
     /// struct Model;
     /// impl<R: staged_math::RealWidths> RealProgram<R> for Model {
     ///     type Handles = ();
-    ///     fn declare(&self) -> Result<(Program, ())> { Ok((Program::declare(), ())) }
+    ///     fn declare(&self,_:R::Fields) -> Result<(Program, ())> { unimplemented!() }
     /// }
     /// enum Precision {
     ///     Two(RealPlan<Model, (f64, f32)>),
@@ -67,7 +67,8 @@ impl<'a, M: 'a, P: 'a, const N: usize> RealCombinations<'a, M, P, N> {
         M::Handles: Send + Sync + 'a,
     {
         let build = move |model: &M| {
-            let (program, handles) = model.declare()?;
+            let (program, handles) =
+                model.declare(<R as super::widths::private::Sealed>::issue()?)?;
             let handles = Arc::new(handles);
             Ok(Candidate {
                 program,

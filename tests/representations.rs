@@ -3,7 +3,7 @@
 use staged_math::{
     compute::{
         Automatic, Calibration, ExecutionContext, Fixture, Inputs, Measurement, Preferred, Program,
-        Required, Transition,
+        Required,
     },
     *,
 };
@@ -35,11 +35,11 @@ where
 {
     type Handles = Value<R>;
 
-    fn declare(&self) -> Result<(Program, Value<R>)> {
+    fn declare(&self, a: staged_math::Slots<R>) -> Result<(Program, Value<R>)> {
         self.declarations.set(self.declarations.get() + 1);
-        let mut x = Scalar::<Real, R>::declare()?;
+        let mut x = a.scalar()?;
         let original = (&x).result_in(NewObject).at_initialization().finish()?;
-        let step = Transition::ordered(&mut x, |mut state| {
+        let step = a.manifest().ordered(&mut x, |mut state| {
             (&mut state)
                 .result_in(ThisObject)
                 .scalar_addition(&self.amount)
@@ -49,7 +49,8 @@ where
             .input(x.field(), || Ok([R::default()]))
             .observe(&original);
         Ok((
-            Program::declare()
+            a.manifest()
+                .program()
                 .retain(&original)
                 .transition(step)
                 .with_fixture(fixture),
@@ -270,15 +271,15 @@ fn equal_sizes_never_establish_signedness_or_component_width() {
 
 #[test]
 fn planned_width_never_relaxes_exactness_of_an_explicit_conversion() -> Result<()> {
-    let x = Scalar::<Integer>::declare()?;
+    let x = staged_math::integers(support::manifest(), staged_math::I64).scalar()?;
     let narrow = (&x)
         .result_in(NewObject)
         .into_domain::<Real>()
         .into_representation::<f32>()
         .finish()?;
     let wide = (&x).result_in(NewObject).into_domain::<Real>().finish()?;
-    let a = Program::declare().retain(&narrow);
-    let b = Program::declare().retain(&wide);
+    let a = support::manifest().program().retain(&narrow);
+    let b = support::manifest().program().retain(&wide);
     let selected = ExecutionContext::declare().prepare_alternatives(
         Required(F32.key()),
         [(F32.key(), &a), (F64.key(), &b)],
@@ -359,14 +360,16 @@ fn explicit_requests_survive_automatic_and_cannot_erase_requirements() -> Result
 
 #[test]
 fn a_later_operand_cannot_infer_permission_for_single_precision() -> Result<()> {
-    let default = Scalar::<Real>::declare()?;
+    let default = support::slots().scalar()?;
     assert_eq!(default.representation(), F64.key());
-    let inferred: Result<Scalar<Real, f32>> = Scalar::<Real>::select_representation(Automatic);
-    assert!(inferred.is_err());
-    let explicit = Scalar::<Real>::select_representation(Required(F32))?;
+    let explicit = support::narrow(compute::Precision::Single.prepare(|m| m)).scalar()?;
     assert_eq!(explicit.representation(), F32.key());
-    let preferred = Scalar::<Real>::select_representation(Preferred(F32))?;
-    assert_eq!(preferred.representation(), F32.key());
+    assert!(
+        !explicit
+            .field()
+            .manifest()
+            .compatible(default.field().manifest())
+    );
     Ok(())
 }
 
@@ -546,3 +549,5 @@ fn a_sweep_freezes_only_after_every_case_succeeds() -> Result<()> {
     assert_eq!(experiment.record()?, record);
     Ok(())
 }
+
+mod support;

@@ -2,7 +2,7 @@
 #![cfg(feature = "tensor")]
 
 use staged_math::{
-    compute::{ExecutionContext, Inputs, Program, Required, Transition},
+    compute::{ExecutionContext, Inputs, Required},
     *,
 };
 
@@ -11,7 +11,10 @@ fn rank_is_structural_and_views_share_one_binding() -> Result<()> {
     let a = Axis::with_length(2)?;
     let b = Axis::with_length(3)?;
     let c = Axis::with_length(1)?;
-    let tensors: [Tensor<Real>; 2] = [Tensor::declare([&a, &b])?, Tensor::declare([&a, &b, &c])?];
+    let tensors: [Tensor<Real>; 2] = [
+        support::slots().tensor([&a, &b])?,
+        support::slots().tensor([&a, &b, &c])?,
+    ];
     let x = &tensors[0];
     let y = &tensors[1];
     assert_eq!((x.rank(), y.rank()), (2, 3));
@@ -20,7 +23,8 @@ fn rank_is_structural_and_views_share_one_binding() -> Result<()> {
     let view = x.as_matrix()?;
     assert!(std::ptr::eq(x.field(), view.field()));
     let double = (&view).result_in(NewObject).tensor_addition(x).finish()?;
-    let plan = Program::declare()
+    let plan = support::manifest()
+        .program()
         .retain(&double)
         .prepare(&ExecutionContext::declare())?;
     assert_eq!(plan.input_count(), 1);
@@ -50,8 +54,13 @@ fn alignment_is_explicit_bijective_and_strided() -> Result<()> {
     let source = Axis::with_length(3)?;
     let target = Axis::with_length(3)?;
     let component = Axis::with_length(2)?;
-    let x = Tensor::<Integer>::declare([&batch, &source, &component])?;
-    let y = Tensor::<Integer>::declare([&batch.clone(), &target, &component])?;
+    let x = staged_math::integers(support::manifest(), staged_math::I64)
+        .tensor([&batch, &source, &component])?;
+    let y = staged_math::integers(support::manifest(), staged_math::I64).tensor([
+        &batch.clone(),
+        &target,
+        &component,
+    ])?;
     let start = || (&x).result_in(NewObject);
     assert!(start().tensor_addition(&y).finish().is_err());
     for order in [vec![0, 1], vec![0, 0, 1], vec![0, 2, 3]] {
@@ -64,7 +73,8 @@ fn alignment_is_explicit_bijective_and_strided() -> Result<()> {
         .tensor_addition(&y);
     assert_eq!(expression.axes(), y.axes());
     let z = expression.finish()?;
-    let plan = Program::declare()
+    let plan = support::manifest()
+        .program()
         .retain(&z)
         .prepare(&ExecutionContext::declare())?;
     assert_eq!(
@@ -87,9 +97,10 @@ fn alignment_is_explicit_bijective_and_strided() -> Result<()> {
 #[test]
 fn typed_operations_and_conversions_are_visible() -> Result<()> {
     let a = Axis::with_length(2)?;
-    let x = Tensor::<Integer>::declare([&a])?;
-    let y = Tensor::<Real>::select_representation([&a], Required(F32))?;
-    let offset = Scalar::<Real, f32>::declare()?;
+    let single = compute::Precision::Single.prepare(|m| m);
+    let x = staged_math::integers(single, staged_math::I64).tensor([&a])?;
+    let y = support::narrow(single).tensor([&a])?;
+    let offset = support::narrow(single).scalar()?;
     let z = (&x)
         .result_in(NewObject)
         .into_domain::<Real>()
@@ -100,7 +111,8 @@ fn typed_operations_and_conversions_are_visible() -> Result<()> {
         .scalar_addition(&offset)
         .scalar_division(&real!(2))
         .finish()?;
-    let plan = Program::declare()
+    let plan = single
+        .program()
         .retain(&z)
         .prepare(&ExecutionContext::declare())?;
     assert_eq!(
@@ -142,9 +154,10 @@ fn matrix_product_checks_inner_identity_and_order() -> Result<()> {
     let row = Axis::with_length(2)?;
     let inner = Axis::with_length(3)?;
     let col = Axis::with_length(2)?;
-    let x = Tensor::<Integer>::declare([&row, &inner])?;
-    let y = Matrix::<Integer>::declare(&inner, &col)?;
-    let wrong = Matrix::<Integer>::declare(&Axis::with_length(3)?, &col)?;
+    let x = staged_math::integers(support::manifest(), staged_math::I64).tensor([&row, &inner])?;
+    let y = staged_math::integers(support::manifest(), staged_math::I64).matrix(&inner, &col)?;
+    let wrong = staged_math::integers(support::manifest(), staged_math::I64)
+        .matrix(&Axis::with_length(3)?, &col)?;
     let left = x.as_matrix()?;
     assert!(
         left.result_in(NewObject)
@@ -155,7 +168,8 @@ fn matrix_product_checks_inner_identity_and_order() -> Result<()> {
     let product = left.result_in(NewObject).matrix_multiplication(&y);
     assert_eq!(product.axes(), [row, col]);
     let z = product.finish()?;
-    let plan = Program::declare()
+    let plan = support::manifest()
+        .program()
         .retain(&z)
         .prepare(&ExecutionContext::declare())?;
     let mut data = Inputs::new();
@@ -168,15 +182,15 @@ fn matrix_product_checks_inner_identity_and_order() -> Result<()> {
 #[test]
 fn scoped_writes_share_the_source_and_restore_the_initial_result() -> Result<()> {
     let a = Axis::with_length(3)?;
-    let mut x = Tensor::<Integer>::declare([&a])?;
-    let mut y = Vector::<Integer>::declare(&a)?;
+    let mut x = staged_math::integers(support::manifest(), staged_math::I64).tensor([&a])?;
+    let mut y = staged_math::integers(support::manifest(), staged_math::I64).vector(&a)?;
     let initial = x
         .as_vector()?
         .result_in(NewObject)
         .tensor_addition(&y)
         .at_initialization()
         .finish()?;
-    let step = Transition::ordered((&mut x, &mut y), |(mut x, mut y)| {
+    let step = support::manifest().ordered((&mut x, &mut y), |(mut x, mut y)| {
         (&mut x)
             .result_in(ThisObject)
             .tensor_addition(&y)
@@ -187,7 +201,8 @@ fn scoped_writes_share_the_source_and_restore_the_initial_result() -> Result<()>
             .tensor_subtraction(&x)
             .finish()
     })?;
-    let plan = Program::declare()
+    let plan = support::manifest()
+        .program()
         .retain(&initial)
         .transition(step)
         .prepare(&ExecutionContext::declare())?;
@@ -229,23 +244,21 @@ fn scoped_writes_share_the_source_and_restore_the_initial_result() -> Result<()>
 #[test]
 fn real_tensor_requires_explicit_narrowing_permission() -> Result<()> {
     let axis = Axis::with_length(4)?;
-    let default = Tensor::<Real>::declare([&axis])?;
-    let automatic: Tensor<Real> = Tensor::select_representation([&axis], compute::Automatic)?;
-    assert_eq!(automatic.representation(), F64.key());
-    assert_eq!(default.representation(), automatic.representation());
-    let inferred: Result<Tensor<Real, f32>> =
-        Tensor::select_representation([&axis], compute::Automatic);
-    assert!(inferred.is_err());
+    let default = support::slots().tensor([&axis])?;
+    assert_eq!(default.representation(), F64.key());
     assert_eq!(
-        Tensor::<Real, f32>::declare([&axis])?.representation(),
+        support::narrow(compute::Precision::Single.prepare(|m| m))
+            .tensor([&axis])?
+            .representation(),
         F32.key()
     );
     assert_eq!(
-        Vector::<Real>::declare(&axis)?.tensor().representation(),
+        support::slots().vector(&axis)?.tensor().representation(),
         F64.key()
     );
     assert_eq!(
-        Matrix::<Real>::declare(&axis, &axis)?
+        support::slots()
+            .matrix(&axis, &axis)?
             .tensor()
             .representation(),
         F64.key()
@@ -258,14 +271,14 @@ fn custom_kernel_retains_scoped_identity_and_placement() -> Result<()> {
     use staged_math::compute::{Cpu, Gpu, Workspace};
     let rows = Axis::with_length(2)?;
     let cols = Axis::with_length(2)?;
-    let mut x = Tensor::<Real>::declare([&rows, &cols])?;
-    let y = Tensor::<Real>::declare([&rows.clone(), &cols.clone()])?;
+    let mut x = support::slots().tensor([&rows, &cols])?;
+    let y = support::slots().tensor([&rows.clone(), &cols.clone()])?;
     x.check_alignment(&y)?;
     for axes in [[&cols, &rows], [&rows, &Axis::with_length(2)?]] {
-        assert!(x.check_alignment(&Tensor::declare(axes)?).is_err());
+        assert!(x.check_alignment(&support::slots().tensor(axes)?).is_err());
     }
     let original = x.field().reader();
-    let step = Transition::ordered(&mut x, |mut x| {
+    let step = support::manifest().ordered(&mut x, |mut x| {
         x.select_device(Required(Cpu));
         let mut scoped = x.into_compute();
         assert!(scoped.read().reader().same_field(&original));
@@ -284,7 +297,7 @@ fn custom_kernel_retains_scoped_identity_and_placement() -> Result<()> {
             },
         )
     })?;
-    let program = Program::declare().transition(step);
+    let program = support::manifest().program().transition(step);
     assert!(matches!(
         program.prepare(&ExecutionContext::declare().select_device(Required(Gpu))),
         Err(Error::ConflictingRequirements { .. })
@@ -299,3 +312,5 @@ fn custom_kernel_retains_scoped_identity_and_placement() -> Result<()> {
     assert_eq!(run.observe(x.field())?, [2., 3., 4., f64::MAX]);
     Ok(())
 }
+
+mod support;

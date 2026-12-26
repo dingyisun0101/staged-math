@@ -1,7 +1,7 @@
 //! Geometric relations over one ordered set of points. Candidate search is
 //! independent of direction, force laws and persistent connection lifetimes.
 
-use crate::{CartesianSpace, GeometryError};
+use crate::{Coordinate, CoordinateSpace, GeometryError};
 use std::{error, fmt};
 
 /// Whether exchanging the endpoints represents a different relationship.
@@ -53,13 +53,13 @@ impl Pair {
 
 /// One geometric match. An interaction law can filter each orientation separately.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Neighbor<const D: usize> {
+pub struct Neighbor<const D: usize, R = f64> {
     /// Logical endpoints in the input point set.
     pub pair: Pair,
     /// Vector from the first endpoint to the second under the selected geometry.
-    pub displacement: [f64; D],
+    pub displacement: [R; D],
     /// Euclidean length of the displacement.
-    pub distance: f64,
+    pub distance: R,
 }
 
 /// Invalid search inputs or insufficient workspace.
@@ -89,13 +89,13 @@ impl error::Error for NeighborError {}
 
 /// Validated view of points in logical order. A new view borrows the current
 /// values after motion. The view itself stores no pair list.
-pub struct Neighborhood<'a, const D: usize> {
-    space: CartesianSpace<D>,
-    points: &'a [[f64; D]],
-    radius: f64,
+pub struct Neighborhood<'a, const D: usize, R = f64> {
+    space: CoordinateSpace<D, R>,
+    points: &'a [[R; D]],
+    radius: R,
 }
 
-impl<const D: usize> CartesianSpace<D> {
+impl<const D: usize, R: Coordinate> CoordinateSpace<D, R> {
     /// Find neighbors at distance less than or equal to the radius. Two
     /// distinct points can coincide. Each periodic pair uses its nearest image.
     ///
@@ -113,10 +113,10 @@ impl<const D: usize> CartesianSpace<D> {
     /// ```
     pub fn neighbors<'a>(
         &self,
-        points: &'a [[f64; D]],
-        radius: f64,
-    ) -> Result<Neighborhood<'a, D>, NeighborError> {
-        if !radius.is_finite() || radius < 0.0 {
+        points: &'a [[R; D]],
+        radius: R,
+    ) -> Result<Neighborhood<'a, D, R>, NeighborError> {
+        if !radius.is_finite() || radius < R::zero() {
             return Err(NeighborError::InvalidRadius);
         }
         if !points.iter().flatten().all(|x| x.is_finite()) {
@@ -130,10 +130,10 @@ impl<const D: usize> CartesianSpace<D> {
     }
 }
 
-impl<const D: usize> Neighborhood<'_, D> {
+impl<const D: usize, R: Coordinate> Neighborhood<'_, D, R> {
     /// Direct traversal with constant scratch. Ordered by increasing logical
     /// index pair (i,j) with i < j, then by orientation.
-    pub fn pairs(&self, mode: PairMode) -> impl Iterator<Item = Neighbor<D>> + '_ {
+    pub fn pairs(&self, mode: PairMode) -> impl Iterator<Item = Neighbor<D, R>> + '_ {
         let n = self.points.len();
         self.matches(
             mode,
@@ -145,7 +145,7 @@ impl<const D: usize> Neighborhood<'_, D> {
     /// partner order. Displacements retain canonical endpoint order even
     /// when the requested point is second. Independent rows share no scratch.
     /// An out-of-range index returns None. A valid isolated point gives an empty row.
-    pub fn incident(&self, point: usize) -> Option<impl Iterator<Item = Neighbor<D>> + '_> {
+    pub fn incident(&self, point: usize) -> Option<impl Iterator<Item = Neighbor<D, R>> + '_> {
         self.points.get(point)?;
         let before = (0..point).map(move |j| (j, point));
         let after = (point + 1..self.points.len()).map(move |j| (point, j));
@@ -155,7 +155,7 @@ impl<const D: usize> Neighborhood<'_, D> {
             if displacement.iter().any(|x| x.abs() > self.radius) {
                 return None;
             }
-            let distance = crate::distance::length(displacement);
+            let distance = R::length(displacement);
             (distance <= self.radius).then_some(Neighbor {
                 pair: Pair {
                     mode: PairMode::Unordered,
@@ -168,7 +168,7 @@ impl<const D: usize> Neighborhood<'_, D> {
     }
 
     #[inline]
-    fn displacement(&self, i: usize, j: usize) -> Option<[f64; D]> {
+    fn displacement(&self, i: usize, j: usize) -> Option<[R; D]> {
         match self.space.displacement(self.points[i], self.points[j]) {
             Ok(d) => Some(d),
             // Every allowed radius is finite. An overflowing open-space
@@ -183,8 +183,8 @@ impl<const D: usize> Neighborhood<'_, D> {
     pub fn indexed_pairs<'a>(
         &'a self,
         mode: PairMode,
-        work: &'a mut PairWorkspace,
-    ) -> Result<impl Iterator<Item = Neighbor<D>> + 'a, NeighborError> {
+        work: &'a mut PairBuffer<R>,
+    ) -> Result<impl Iterator<Item = Neighbor<D, R>> + 'a, NeighborError> {
         if work.order.len() != self.points.len() {
             return Err(NeighborError::WrongPointCount);
         }
@@ -192,7 +192,7 @@ impl<const D: usize> Neighborhood<'_, D> {
             *entry = (self.space.first_coordinate(self.points[i][0]), i);
         }
         work.order
-            .sort_unstable_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+            .sort_unstable_by(|a, b| a.0.order(b.0).then(a.1.cmp(&b.1)));
         let (mut i, mut next) = (0, 0);
         work.row.clear();
         let candidates = std::iter::from_fn(move || {
@@ -217,11 +217,11 @@ impl<const D: usize> Neighborhood<'_, D> {
         &'a self,
         mode: PairMode,
         candidates: impl Iterator<Item = (usize, usize)> + 'a,
-    ) -> impl Iterator<Item = Neighbor<D>> + 'a {
+    ) -> impl Iterator<Item = Neighbor<D, R>> + 'a {
         candidates
             .filter_map(move |(i, j)| {
                 let d = self.displacement(i, j)?;
-                let distance = crate::distance::length(d);
+                let distance = R::length(d);
                 if distance > self.radius {
                     return None;
                 }
@@ -241,7 +241,7 @@ impl<const D: usize> Neighborhood<'_, D> {
                         mode,
                         endpoints: [j, i],
                     },
-                    displacement: d.map(|x| if x == 0.0 { 0.0 } else { -x }),
+                    displacement: d.map(|x| if x == R::zero() { R::zero() } else { -x }),
                     distance,
                 });
                 std::iter::once(forward).chain(reverse)
@@ -252,17 +252,17 @@ impl<const D: usize> Neighborhood<'_, D> {
 /// Scratch for one native indexed traversal at a fixed point count. Holds
 /// one sorted projection and at most one row of candidate indices. Neither
 /// rebuilding the projection nor walking the pairs grows these allocations.
-pub struct PairWorkspace {
-    order: Vec<(f64, usize)>,
+pub struct PairBuffer<R> {
+    order: Vec<(R, usize)>,
     row: Vec<usize>,
 }
 
-impl PairWorkspace {
+impl<R: Coordinate> PairBuffer<R> {
     /// Logical bytes reserved by [Self::new] for a fixed point count.
     pub fn storage_bytes(points: usize) -> Result<usize, NeighborError> {
         use std::alloc::Layout;
         let order =
-            Layout::array::<(f64, usize)>(points).map_err(|_| NeighborError::AllocationFailed)?;
+            Layout::array::<(R, usize)>(points).map_err(|_| NeighborError::AllocationFailed)?;
         let row = Layout::array::<usize>(points.saturating_sub(1))
             .map_err(|_| NeighborError::AllocationFailed)?;
         order
@@ -278,7 +278,7 @@ impl PairWorkspace {
         order
             .try_reserve_exact(points)
             .map_err(|_| NeighborError::AllocationFailed)?;
-        order.resize(points, (0.0, 0));
+        order.resize(points, (R::zero(), 0));
         let mut row = Vec::new();
         row.try_reserve_exact(points.saturating_sub(1))
             .map_err(|_| NeighborError::AllocationFailed)?;
@@ -288,16 +288,16 @@ impl PairWorkspace {
     /// Find a contiguous direct interval and at most two disjoint wrapped
     /// tails. Limit the tails to the points outside the direct interval so
     /// large radii cannot duplicate a match. Restore logical order per row.
-    fn fill_row(&mut self, i: usize, x: f64, radius: f64, period: Option<f64>) {
+    fn fill_row(&mut self, i: usize, x: R, radius: R, period: Option<R>) {
         let begin = self.order.partition_point(|&(y, _)| x - y > radius);
         let end = self.order.partition_point(|&(y, _)| y - x <= radius);
         self.row.clear();
-        let later = |&(_, j): &(f64, usize)| (j > i).then_some(j);
+        let later = |&(_, j): &(R, usize)| (j > i).then_some(j);
         self.row
             .extend(self.order[begin..end].iter().filter_map(later));
         if let Some(p) = period {
             let across =
-                |&&(y, _): &&(f64, usize)| crate::geometry::nearest(x, y, p).0.abs() <= radius;
+                |&&(y, _): &&(R, usize)| crate::geometry::nearest(x, y, p).0.abs() <= radius;
             self.row.extend(
                 self.order[..begin]
                     .iter()
@@ -315,3 +315,6 @@ impl PairWorkspace {
         self.row.sort_unstable();
     }
 }
+
+/// Spatial scratch for binary64 positions.
+pub type PairWorkspace = PairBuffer<f64>;

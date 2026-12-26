@@ -33,6 +33,7 @@ impl<D: Domain, T: Number<Domain = D>> ResultIn<NewObject> for &Tensor<D, T> {
     type Chain = Chain<Input<T>, Layout<General>, NewObject>;
     fn result_in(self, destination: NewObject) -> Self::Chain {
         Chain::start(
+            self.field.manifest(),
             Input(self.field.reader(), false),
             Layout(self.axes.clone(), PhantomData),
             destination,
@@ -52,6 +53,7 @@ macro_rules! role {
             fn result_in(self, destination: NewObject) -> Self::Chain {
                 let t = self.tensor();
                 Chain::start(
+                    t.field.manifest(),
                     Input(t.field.reader(), false),
                     Layout(t.axes.clone(), PhantomData),
                     destination,
@@ -77,6 +79,7 @@ impl<'a, 'd, T: Number> ResultIn<ThisObject> for &'a mut TensorState<'d, T> {
     type Chain = Chain<Input<T>, Layout<General>, Write<'a, 'd, T>>;
     fn result_in(self, _: ThisObject) -> Self::Chain {
         Chain::start(
+            self.0.read().manifest(),
             Input(self.0.read().reader(), false),
             Layout(self.1.clone(), PhantomData),
             Write(&mut self.0),
@@ -153,18 +156,20 @@ impl<N: Node, Role> Chain<N, Layout<Role>, NewObject> {
     /// per evaluation, irrespective of the number of operations in this chain.
     pub fn finish(self) -> Result<Measurement<Vec<N::Value>>> {
         let n = self.node?;
-        let result = Measurement::array(
-            "tensor expression",
-            n.reads(),
-            elements(&self.kind.0)?,
-            move |inputs, out| {
-                for (i, slot) in out.iter_mut().enumerate() {
-                    *slot = n.at(inputs, i)?;
-                }
-                Ok(())
-            },
-        )?
-        .with_operations(self.operations);
+        let result = self
+            .manifest
+            .array(
+                "tensor expression",
+                n.reads(),
+                elements(&self.kind.0)?,
+                move |inputs, out| {
+                    for (i, slot) in out.iter_mut().enumerate() {
+                        *slot = n.at(inputs, i)?;
+                    }
+                    Ok(())
+                },
+            )?
+            .with_operations(self.operations);
         Ok(if self.initial {
             result.at_initialization()
         } else {

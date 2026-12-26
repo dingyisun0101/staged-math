@@ -2,7 +2,7 @@
 use staged_math::{
     Axis, F32, F64, Number, PreparedReal, Real, RealLiteral, RealPlan, RealProgram, Result,
     ResultIn, Scalar, ScalarOperand, Tensor, ThisObject,
-    compute::{ExecutionContext, Inputs, Plan, Preferred, Program, Transition},
+    compute::{ExecutionContext, Inputs, Plan, Preferred, Program},
     real,
 };
 
@@ -21,10 +21,10 @@ where
 {
     type Handles = Handles<R>;
 
-    fn declare(&self) -> Result<(Program, Handles<R>)> {
-        let scale = Scalar::<Real, R>::declare()?;
-        let mut values = Tensor::<Real, R>::declare([&self.sites])?;
-        let update = Transition::ordered(&mut values, |mut x| {
+    fn declare(&self, a: staged_math::Slots<R>) -> Result<(Program, Handles<R>)> {
+        let scale = a.scalar()?;
+        let mut values = a.tensor([&self.sites])?;
+        let update = a.manifest().ordered(&mut values, |mut x| {
             (&mut x)
                 .result_in(ThisObject)
                 .scalar_multiplication(&scale)
@@ -32,7 +32,7 @@ where
                 .finish()
         })?;
         Ok((
-            Program::declare().transition(update),
+            a.manifest().program().transition(update),
             Handles { scale, values },
         ))
     }

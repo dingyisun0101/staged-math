@@ -33,44 +33,41 @@ impl Eq for Axis {}
 /// A typed tensor operation never promotes its argument.
 ///
 /// ```compile_fail
+/// # fn check(d:staged_math::Slots<f64>,s:staged_math::Slots<f32>){
 /// use staged_math::{Axis, NewObject, Real, ResultIn, Tensor};
 /// let a = Axis::with_length(2).unwrap();
-/// let x = Tensor::<Real, f32>::declare([&a]).unwrap();
-/// let y = Tensor::<Real>::declare([&a]).unwrap();
+/// let x = s.tensor([&a]).unwrap();
+/// let y = d.tensor([&a]).unwrap();
 /// (&y).result_in(NewObject).tensor_addition(&x).finish().unwrap();
+/// # }
 /// ```
 ///
 /// Checked views cannot become write targets.
 ///
 /// ```compile_fail
+/// # fn check(d:staged_math::Slots<f64>,s:staged_math::Slots<f32>){
 /// use staged_math::{Axis, Real, Tensor, compute::Transition};
 /// let a = Axis::with_length(2).unwrap();
-/// let x = Tensor::<Real>::declare([&a,&a]).unwrap();
+/// let x = d.tensor([&a,&a]).unwrap();
 /// let mut view = x.as_matrix().unwrap();
-/// Transition::ordered(&mut view, |_| Ok(())).unwrap();
+/// d.manifest().ordered(&mut view, |_| Ok(())).unwrap();
+/// # }
 /// ```
 pub struct Tensor<D: Domain, T: Number<Domain = D> = <D as Domain>::Repr> {
     pub(super) axes: Arc<[Axis]>,
     pub(crate) field: Field<T>,
 }
-impl<D: Domain> Tensor<D> {
-    /// Declare a field at the chosen width. Every supported token is available on the host.
-    pub fn select_representation<'a, T: Number<Domain = D>>(
-        axes: impl IntoIterator<Item = &'a Axis>,
-        policy: Selection<Encoding<T>>,
-    ) -> Result<Tensor<D, T>> {
-        crate::binding::check_typed_selection(policy)?;
-        Tensor::declare(axes)
-    }
-}
 impl<D: Domain, T: Number<Domain = D>> Tensor<D, T> {
     /// Declare ordered dimensions at their final extents.
-    pub fn declare<'a>(axes: impl IntoIterator<Item = &'a Axis>) -> Result<Self> {
+    pub(crate) fn resolve<'a>(
+        slots: crate::Slots<T>,
+        axes: impl IntoIterator<Item = &'a Axis>,
+    ) -> Result<Self> {
         let axes: Arc<[_]> = axes.into_iter().cloned().collect();
         let shape: Vec<_> = axes.iter().map(Axis::length).collect();
         Ok(Self {
             axes,
-            field: Field::new(shape)?,
+            field: slots.manifest().field(slots, shape)?,
         })
     }
     /// Key for offering this declaration's concrete representation to preparation.
@@ -129,14 +126,16 @@ impl<'a, T: Number> TensorState<'a, T> {
     /// This consumes the tensor state and preserves its write scope and type.
     ///
     /// ```compile_fail
+    /// # fn check(d:staged_math::Slots<f64>,s:staged_math::Slots<f32>){
     /// use staged_math::{Axis, Real, Tensor, compute::Transition};
     /// let a = Axis::with_length(2).unwrap();
-    /// let mut x = Tensor::<Real>::declare([&a]).unwrap();
+    /// let mut x = d.tensor([&a]).unwrap();
     /// let mut escaped = None;
-    /// Transition::ordered(&mut x, |state| {
+    /// d.manifest().ordered(&mut x, |state| {
     ///     escaped = Some(state.into_compute());
     ///     Ok(())
     /// }).unwrap();
+    /// # }
     /// ```
     pub fn into_compute(self) -> State<'a, T> {
         self.0
@@ -213,10 +212,6 @@ role!(Vector, VectorView, as_vector, 1);
 role!(Matrix, MatrixView, as_matrix, 2);
 
 impl<D: Domain, T: Number<Domain = D>> Vector<D, T> {
-    /// Declare on an existing shared axis.
-    pub fn declare(axis: &Axis) -> Result<Self> {
-        Ok(Self(Tensor::declare([axis])?))
-    }
     /// The sole axis of this vector.
     pub fn axis(&self) -> &Axis {
         &self.0.axes[0]
@@ -230,9 +225,4 @@ impl<D: Domain, T: Number<Domain = D>> Vector<D, T> {
     }
 }
 
-impl<D: Domain, T: Number<Domain = D>> Matrix<D, T> {
-    /// Declare with row and column axes in that order.
-    pub fn declare(rows: &Axis, columns: &Axis) -> Result<Self> {
-        Ok(Self(Tensor::declare([rows, columns])?))
-    }
-}
+impl<D: Domain, T: Number<Domain = D>> Matrix<D, T> {}

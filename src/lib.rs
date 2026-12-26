@@ -35,9 +35,11 @@ pub use domain::{
     Complex, ComplexValue, Domain, Encoding, F32, F64, I32, I64, Integer, Number, Real,
     Representation, U32, U64,
 };
-pub use geometry::{CartesianSpace, GeometryError};
+pub use geometry::{CartesianSpace, Coordinate, CoordinateSpace, GeometryError};
 pub use matching::{DegreeLimits, MatchingError, MatchingRule, PairMatcher};
-pub use neighbors::{Neighbor, NeighborError, Neighborhood, Pair, PairMode, PairWorkspace};
+pub use neighbors::{
+    Neighbor, NeighborError, Neighborhood, Pair, PairBuffer, PairMode, PairWorkspace,
+};
 pub use numerical::{RungeKutta4, sum_tree};
 
 #[cfg(feature = "deferred")]
@@ -47,6 +49,10 @@ pub use binding::{
     CombinationDeclaration, ExperimentPrecision, PreparedReal, RealBinding, RealCombinations,
     RealDeclaration, RealPlan, RealProgram, RealWidths,
 };
+#[cfg(feature = "deferred")]
+mod slots;
+#[cfg(feature = "deferred")]
+pub use slots::{Slots, integers};
 #[cfg(feature = "deferred")]
 mod scalar;
 #[cfg(feature = "deferred")]

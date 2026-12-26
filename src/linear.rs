@@ -5,7 +5,10 @@ use nalgebra::{DMatrix, linalg::SymmetricEigen};
 /// Return ascending eigenvalues and corresponding unit columns of a real,
 /// symmetric row-major square matrix. Degenerate eigenspaces have no preferred
 /// basis. Compare their subspaces, not the signs of individual eigenvectors.
-pub fn symmetric_eigenpairs(matrix: &[f64], n: usize) -> Result<Vec<(f64, Vec<f64>)>, SolveError> {
+pub fn symmetric_eigenpairs<R: nalgebra::RealField + Copy>(
+    matrix: &[R],
+    n: usize,
+) -> Result<Vec<(R, Vec<R>)>, SolveError> {
     if n == 0 || n.checked_mul(n) != Some(matrix.len()) || matrix.iter().any(|x| !x.is_finite()) {
         return Err(SolveError("expected a nonempty finite square matrix"));
     }
@@ -16,7 +19,7 @@ pub fn symmetric_eigenpairs(matrix: &[f64], n: usize) -> Result<Vec<(f64, Vec<f6
     }
     let decomposition = SymmetricEigen::try_new(
         DMatrix::from_row_slice(n, n, matrix),
-        f64::EPSILON,
+        R::default_epsilon(),
         n.saturating_mul(128),
     )
     .ok_or(SolveError("symmetric eigensolver did not converge"))?;
@@ -39,6 +42,6 @@ pub fn symmetric_eigenpairs(matrix: &[f64], n: usize) -> Result<Vec<(f64, Vec<f6
             )
         })
         .collect();
-    pairs.sort_by(|a, b| a.0.total_cmp(&b.0));
+    pairs.sort_by(|a, b| a.0.partial_cmp(&b.0).expect("finite spectrum"));
     Ok(pairs)
 }

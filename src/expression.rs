@@ -164,6 +164,7 @@ pub struct Write<'a, 'd, T: Number>(pub(super) &'a mut State<'d, T>);
 /// at finish. No failed chain can publish a partial transition.
 #[must_use = "finish the declaration"]
 pub struct Chain<N, K, D> {
+    pub(super) manifest: crate::compute::Manifest,
     pub(super) node: Result<N>,
     pub(super) kind: K,
     destination: D,
@@ -180,8 +181,14 @@ macro_rules! scalar_operations {
     )*}
 }
 impl<N: Node, K, D> Chain<N, K, D> {
-    pub(super) fn start(node: N, kind: K, destination: D) -> Self {
+    pub(super) fn start(
+        manifest: crate::compute::Manifest,
+        node: N,
+        kind: K,
+        destination: D,
+    ) -> Self {
         Self {
+            manifest,
             node: Ok(node),
             kind,
             destination,
@@ -197,6 +204,7 @@ impl<N: Node, K, D> Chain<N, K, D> {
         let mut operations = self.operations;
         operations.push(name);
         Chain {
+            manifest: self.manifest,
             node: self.node.and_then(make),
             kind: self.kind,
             destination: self.destination,
@@ -255,10 +263,12 @@ impl<N: Node> Chain<N, Single, NewObject> {
     /// Finish an independently observable scalar without evaluating it.
     pub fn finish(self) -> Result<Measurement<N::Value>> {
         let n = self.node?;
-        let result = Measurement::new("scalar expression", n.reads(), move |inputs| {
-            n.at(inputs, 0)
-        })
-        .with_operations(self.operations);
+        let result = self
+            .manifest
+            .measure("scalar expression", n.reads(), move |inputs| {
+                n.at(inputs, 0)
+            })
+            .with_operations(self.operations);
         Ok(if self.initial {
             result.at_initialization()
         } else {
@@ -285,7 +295,12 @@ impl<N: Node, K> Chain<N, K, Write<'_, '_, N::Value>> {
 impl<D: Domain, T: Number<Domain = D>> ResultIn<NewObject> for &Scalar<D, T> {
     type Chain = Chain<Input<T>, Single, NewObject>;
     fn result_in(self, destination: NewObject) -> Self::Chain {
-        Chain::start(Input(self.field().reader(), true), Single, destination)
+        Chain::start(
+            self.field().manifest(),
+            Input(self.field().reader(), true),
+            Single,
+            destination,
+        )
     }
 }
 
@@ -308,6 +323,7 @@ impl<'a, 'd, T: Number> ResultIn<ThisObject> for &'a mut ScalarState<'d, T> {
     type Chain = Chain<Input<T>, Single, Write<'a, 'd, T>>;
     fn result_in(self, _: ThisObject) -> Self::Chain {
         Chain::start(
+            self.0.read().manifest(),
             Input(self.0.read().reader(), true),
             Single,
             Write(&mut self.0),

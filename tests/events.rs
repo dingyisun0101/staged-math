@@ -2,8 +2,8 @@
 #![cfg(feature = "tensor")]
 
 use staged_math::{
-    Axis, Integer, Real, Vector,
-    compute::{Error, ExecutionContext, Gpu, Inputs, Program, Required},
+    Axis,
+    compute::{Error, ExecutionContext, Gpu, Inputs, Required},
     random::{ExperimentRng, NormalTransform, Purpose, Stream},
 };
 
@@ -21,10 +21,11 @@ fn one_plan_tracks_each_bound_stream_and_restores_the_next_draw() -> Test {
         ],
         [word.purpose()],
     )?;
-    let mut events = word.events()?;
-    let mut x = Vector::<Integer, u64>::declare(&Axis::with_length(9)?)?;
+    let mut events = word.events(support::manifest())?;
+    let mut x = staged_math::integers(support::manifest(), staged_math::U64)
+        .vector(&Axis::with_length(9)?)?;
     let transition = events.transition(&mut x, "xor", |old, draw| Ok(old ^ draw))?;
-    let program = Program::declare().transition(transition);
+    let program = support::manifest().program().transition(transition);
     assert!(
         program
             .prepare(&ExecutionContext::declare().select_device(Required(Gpu)))
@@ -76,12 +77,12 @@ fn binding_checks_the_transform_before_publishing_inputs() -> Test {
         [gpu.purpose()],
     )?;
     let mut data = Inputs::new();
-    let events = gpu.events()?;
+    let events = gpu.events(support::manifest())?;
     assert_eq!(events.normal_transform_f64(), Some(NormalTransform::Cuda));
     assert_eq!(
         Purpose::named("uniform")
             .unit_f64(0)
-            .events()?
+            .events(support::manifest())?
             .normal_transform_f64(),
         None
     );
@@ -89,7 +90,11 @@ fn binding_checks_the_transform_before_publishing_inputs() -> Test {
         events.bind(&mut data, &e, "paired", 0, 0),
         Err(Error::IncompatibleProvider)
     );
-    assert!(host.events()?.bind(&mut data, &e, "free", 1, 0).is_err());
+    assert!(
+        host.events(support::manifest())?
+            .bind(&mut data, &e, "free", 1, 0)
+            .is_err()
+    );
     assert!(events.bind(&mut data, &e, "missing", 0, 0).is_err());
     events.bind(&mut data, &e, "free", 1, 0)?;
     Ok(())
@@ -99,8 +104,8 @@ fn binding_checks_the_transform_before_publishing_inputs() -> Test {
 fn late_failure_and_exhaustion_preserve_the_entire_vector_and_counter() -> Test {
     let uniform = Purpose::named("add").unit_f64(0);
     let e = ExperimentRng::splitmix64_v1(17, [Stream::independent("a", 0)], [uniform.purpose()])?;
-    let mut events = uniform.events()?;
-    let mut x = Vector::<Real>::declare(&Axis::with_length(3)?)?;
+    let mut events = uniform.events(support::manifest())?;
+    let mut x = support::slots().vector(&Axis::with_length(3)?)?;
     let add = events.transition(&mut x, "add", |old, sample| {
         Ok(if old < 0.0 {
             f64::INFINITY
@@ -108,7 +113,8 @@ fn late_failure_and_exhaustion_preserve_the_entire_vector_and_counter() -> Test 
             old + sample
         })
     })?;
-    let plan = Program::declare()
+    let plan = support::manifest()
+        .program()
         .transition(add)
         .prepare(&ExecutionContext::declare())?;
     for (first, last, expected) in [
@@ -145,21 +151,22 @@ fn resolve_transform_before_planning_and_recheck_each_binding() -> Test {
             ],
             [normal.purpose()],
         )?;
-        let free = normal.events_for(&experiment, "free", 0)?;
+        let free = normal.events_for(support::manifest(), &experiment, "free", 0)?;
         assert_eq!(
             free.bind(&mut Inputs::new(), &experiment, "a", 1, 0),
             Err(Error::IncompatibleProvider)
         );
-        let paired = normal.events_for(&experiment, "a", 1);
+        let paired = normal.events_for(support::manifest(), &experiment, "a", 1);
         if native == NormalTransform::Cuda && !cfg!(feature = "cuda") {
             assert!(matches!(paired, Err(Error::IncompatibleProvider)));
             continue;
         }
         let mut paired = paired?;
         paired.bind(&mut Inputs::new(), &experiment, "b", 1, 10)?;
-        let mut x = Vector::<Real>::declare(&Axis::with_length(1)?)?;
+        let mut x = support::slots().vector(&Axis::with_length(1)?)?;
         let op = paired.transition(&mut x, "draw", |_, draw| Ok(draw))?;
-        let host = Program::declare()
+        let host = support::manifest()
+            .program()
             .transition(op)
             .prepare(&ExecutionContext::declare().select_device(Required(Cpu)));
         assert_eq!(host.is_ok(), native == NormalTransform::Host);
@@ -167,7 +174,7 @@ fn resolve_transform_before_planning_and_recheck_each_binding() -> Test {
         {
             let generated = experiment.bind("free", 0, normal)?.cuda(7)?;
             assert_eq!(free.cuda(7).unwrap().source(), generated.source());
-            assert!(normal.events()?.cuda(7).is_none());
+            assert!(normal.events(support::manifest())?.cuda(7).is_none());
             assert_eq!(paired.cuda(7).is_some(), native == NormalTransform::Cuda);
         }
     }
@@ -177,7 +184,7 @@ fn resolve_transform_before_planning_and_recheck_each_binding() -> Test {
 #[cfg(feature = "parallel")]
 #[test]
 fn uneven_partitions_keep_both_event_streams_and_boundary_forces() -> Test {
-    use staged_math::{Baoab, Scalar};
+    use staged_math::Baoab;
     let n = 2 * 8192 + 3;
     let normal = Purpose::named("bath").standard_normal_f64(NormalTransform::Host);
     let word = Purpose::named("jump").word(5);
@@ -187,11 +194,11 @@ fn uneven_partitions_keep_both_event_streams_and_boundary_forces() -> Test {
         [normal.purpose(), word.purpose()],
     )?;
     let axis = Axis::with_length(n)?;
-    let mut q = Vector::<Real>::declare(&axis)?;
-    let mut v = Vector::<Real>::declare(&axis)?;
-    let p = Scalar::<Real>::declare()?;
-    let mut heat = normal.events()?;
-    let mut jump = word.events()?;
+    let mut q = support::slots().vector(&axis)?;
+    let mut v = support::slots().vector(&axis)?;
+    let p = support::slots().scalar()?;
+    let mut heat = normal.events(support::manifest())?;
+    let mut jump = word.events(support::manifest())?;
     let step = Baoab.prepare(0.125)?.transition(
         (&mut q, &mut v),
         &p,
@@ -202,7 +209,10 @@ fn uneven_partitions_keep_both_event_streams_and_boundary_forces() -> Test {
     let post = jump.transition(&mut v, "jump", |x, w| {
         Ok(x + if w >> 63 == 0 { 1. } else { -1. })
     })?;
-    let program = Program::declare().transition(step).transition(post);
+    let program = support::manifest()
+        .program()
+        .transition(step)
+        .transition(post);
     let run = |ctx| -> staged_math::Result<_> {
         let plan = program.prepare(&ctx)?;
         let mut data = Inputs::new();
@@ -239,12 +249,13 @@ fn rejected_finite_map_publishes_neither_field_nor_clock() -> Test {
     let word = Purpose::named("word").word(0);
     let e = ExperimentRng::splitmix64_v1(12, [Stream::independent("x", 0)], [word.purpose()])?;
     for invalid in [None, Some(f64::INFINITY), Some(f64::NAN)] {
-        let mut rng = word.events()?;
-        let mut v = Vector::<Real>::declare(&Axis::with_length(3)?)?;
+        let mut rng = word.events(support::manifest())?;
+        let mut v = support::slots().vector(&Axis::with_length(3)?)?;
         let step = rng.finite_transition(&mut v, "test rejection", move |u, _| {
             if u == 2. { invalid } else { Some(0.) }
         })?;
-        let plan = Program::declare()
+        let plan = support::manifest()
+            .program()
             .transition(step)
             .prepare(&ExecutionContext::declare())?;
         let mut data = Inputs::new();
@@ -264,8 +275,8 @@ fn cached_coordinates_match_scalar_draws_and_stop_before_failure() -> Test {
     let word = Purpose::named("batch").word(7);
     let e = ExperimentRng::splitmix64_v1(432, [Stream::independent("x", 0)], [word.purpose()])?;
     let sample = e.bind("x", 0, word)?.host()?;
-    let mut events = word.events()?;
-    let mut v = Vector::<Real>::declare(&Axis::with_length(n)?)?;
+    let mut events = word.events(support::manifest())?;
+    let mut v = support::slots().vector(&Axis::with_length(n)?)?;
     let stage = events.finite_transition(&mut v, "counter", |v, w| {
         if v >= 19. {
             return None;
@@ -278,7 +289,7 @@ fn cached_coordinates_match_scalar_draws_and_stop_before_failure() -> Test {
             v - 1.
         })
     })?;
-    let program = Program::declare().transition(stage);
+    let program = support::manifest().program().transition(stage);
     let verify = |ctx| -> Test {
         let plan = program.prepare(&ctx)?;
         let mut data = Inputs::new();
@@ -316,3 +327,5 @@ fn cached_coordinates_match_scalar_draws_and_stop_before_failure() -> Test {
     verify(ExecutionContext::declare().cpu_workers(3.try_into()?)?)?;
     Ok(())
 }
+
+mod support;

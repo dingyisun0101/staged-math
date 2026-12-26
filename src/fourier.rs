@@ -45,7 +45,11 @@ fn scale<F: FftNum>(n: usize, normalization: Normalization) -> Result<Option<F>,
 }
 impl<F: FftNum + Float> FourierPlan<F> {
     /// Prepare both directions once. Execution performs no workspace allocation.
-    pub fn new(n: usize, normalization: Normalization) -> Result<Self, FourierError> {
+    pub fn resolve(
+        _fields: crate::compute::Binding<F>,
+        n: usize,
+        normalization: Normalization,
+    ) -> Result<Self, FourierError> {
         let scale = scale(n, normalization)?;
         let mut planner = FftPlanner::new();
         let forward = planner.plan_fft_forward(n);
@@ -96,7 +100,11 @@ pub struct RealFourierPlan<F: FftNum> {
 }
 impl<F: FftNum + Float> RealFourierPlan<F> {
     /// Prepare a fixed real length. Odd and even inputs are supported.
-    pub fn new(n: usize, normalization: Normalization) -> Result<Self, FourierError> {
+    pub fn resolve(
+        _fields: crate::compute::Binding<F>,
+        n: usize,
+        normalization: Normalization,
+    ) -> Result<Self, FourierError> {
         let scale = scale(n, normalization)?;
         let mut planner = RealFftPlanner::new();
         let forward = planner.plan_fft_forward(n);
@@ -169,7 +177,7 @@ pub fn transform<F: FftNum + Float + Default>(
     direction: Direction,
     normalization: Normalization,
 ) -> crate::compute::Result<crate::compute::Transition> {
-    use crate::compute::{Error, Transition, Workspace};
+    use crate::compute::{Error, Workspace};
     let &[n] = signal.shape() else {
         return Err(Error::ShapeMismatch);
     };
@@ -184,7 +192,7 @@ pub fn transform<F: FftNum + Float + Default>(
         .checked_mul(size_of::<Complex<F>>())
         .ok_or(Error::SizeOverflow)?;
     let scratch = Workspace::new(bytes, move || Ok(vec![Complex::default(); len]));
-    Transition::ordered(signal, |mut state| {
+    signal.manifest().ordered(signal, |mut state| {
         state.update_with_workspace(
             "Fourier transform",
             (),

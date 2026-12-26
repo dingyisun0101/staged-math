@@ -82,12 +82,12 @@ let sign = Purpose::named("walk.sign.v1").word(0);
 let experiment = ExperimentRng::splitmix64_v1(
     17, [Stream::independent("walk", 0)], [sign.purpose()],
 )?;
-let mut events = sign.events()?;
-let mut x = Vector::<Real>::declare(&Axis::with_length(3)?)?;
+let mut events = sign.events(fields.manifest())?;
+let mut x = Slots::from(fields).vector(&Axis::with_length(3)?)?;
 let step = events.transition(&mut x, "walk", |v, word| {
     Ok(v + if word >> 63 == 0 { -1.0 } else { 1.0 })
 })?;
-let plan = Program::declare().transition(step).prepare(&ExecutionContext::declare())?;
+let plan = fields.program().transition(step).prepare(&ExecutionContext::declare())?;
 let mut data = Inputs::new();
 x.bind(&mut data, [0.0; 3])?;
 events.bind(&mut data, &experiment, "walk", 0, 0)?;
@@ -98,7 +98,7 @@ assert_eq!(run.observe(events.next_event())?, [12]);
 
 The host transition evaluates one typed draw per global vector index at component zero. The map must be pure. Lookup of the experiment, case, replicate and transform takes place during binding. Each transition invocation prepares the step prefix once, then computes each sample directly. A rejected step leaves the vector and event number unchanged. Reusing a sequence twice in program order consumes consecutive coordinates. Use distinct purposes for different mechanisms.
 
-Use `sample.events_for(&experiment, case, replicate)?` when a provider can implement the operation on a GPU. This resolves the sampler rule before planning. An independent stream permits automatic placement. A paired native normal requires its registered device. Binding checks the rule again so a new case cannot silently impose a stricter constraint on an already prepared plan. The plain `events()` form retains host sampling. Neither form translates arbitrary Rust callbacks into CUDA.
+Use `sample.events_for(fields.manifest(), &experiment, case, replicate)?` when a provider can implement the operation on a GPU. This resolves the sampler rule before planning. An independent stream permits automatic placement. A paired native normal requires its registered device. Binding checks the rule again so a new case cannot silently impose a stricter constraint on an already prepared plan. The plain `events()` form retains host sampling. Neither form translates arbitrary Rust callbacks into CUDA.
 
 With the CUDA feature, a provider can request `events.cuda(slot)`. For eligible sequences the returned sampler exposes the same typed function through `source()` as the bound sampler. Use `sampler.register(&mut fields, read_next)?` to register the immutable seed and the authoritative event coordinate together. Each uses its own rank-zero u64 field. The compiled code contains no replicate seed. The provider must preserve the event coordinate through observation and restart.
 

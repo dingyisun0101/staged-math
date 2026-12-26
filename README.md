@@ -4,10 +4,10 @@ The default build provides standalone mathematical operations and controls arith
 
 ```toml
 [dependencies]
-staged-math = "0.5.0"
+staged-math = "0.6.0"
 ```
 
-Compose pointwise complex multipliers and forward or inverse Fourier transforms with `spectral::program`. Ordered CPU transitions and an optional CUDA block share the same operation list. Use `stencil` for a pointwise field update or a periodic three-site operator. The `cuda` feature also exposes driver discovery and library probes. Deferred models use staged-compute 0.4.0.
+Compose pointwise complex multipliers and forward or inverse Fourier transforms with `spectral::program`. Ordered CPU transitions and an optional CUDA block share the same operation list. Use `stencil` for a pointwise field update or a periodic three-site operator. The `cuda` feature also exposes driver discovery and library probes. Deferred models use staged-compute 0.5.0.
 
 See the [field and transform example](examples/spectral.rs) and [numerical contract](docs/CONTRACT.md#ordered-field-programs).
 
@@ -25,6 +25,23 @@ Upgrading from 0.3.0 requires changes to the API and feature selection. See the 
 | `cuda` | Resident complex spectral programs with `fourier`, device arithmetic for registered paired implementations, [Cartesian distance](docs/CONTRACT.md#cartesian-distance-v1) and indexed random sampling source |
 
 All simulation randomness is [indexed by logical event](docs/RANDOM.md). The same seed and event coordinates reproduce the same draw directly, regardless of call order. Independent cases choose their own placement. Paired cases share bitwise-identical final samples for matching logical events under the recorded sampling contract and a fixed numerical environment. The [standalone example](examples/random.rs) saves and replays a paired normal sampler across launches.
+
+A managed model gets all its field types in one step. The host selects precision from the study before the model allocates anything.
+
+```rust
+use staged_math::{Slots, Axis, Result, compute::{Executor, specialize}};
+
+fn prepare(ctx: &dyn Executor, axis: &Axis) -> Result<usize> {
+    specialize!(ctx.manifest(), |fields, Component| {
+        let slots = Slots::from(fields);
+        let scale = slots.scalar()?;
+        let signal = slots.vector(axis)?;
+        Ok((1 + signal.axis().length()) * size_of::<Component>())
+    })
+}
+```
+
+See the [tensor](examples/tensor.rs) and [spectral](examples/spectral.rs) examples. Set `PRECISION=f32` to run either with single precision. `CoordinateSpace` and `PairBuffer` accept the same component type for geometry. Binary64 retains its versioned distance algorithm. Binary32 uses a native hypot fold.
 
 An unbound `Real` uses f64 unless another width is explicitly allowed. For a formula with multiple permitted widths, declare it once and match on `PreparedReal` after preparation. The [representation example](examples/representation.rs) binds and observes concrete types in each branch and checks that a tight memory grant cannot weaken the default. For multiple groups in one plan, [list complete precision combinations](examples/combinations.rs). A preference, memory limit or projected speedup cannot authorize an unlisted combination. If projections are missing, [bounded calibration](docs/CONTRACT.md#calibrating-competing-plans) can compare eligible combinations once using separate representative inputs.
 

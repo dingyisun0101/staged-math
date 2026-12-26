@@ -2,13 +2,13 @@
 #![cfg(feature = "deferred")]
 
 use staged_math::{
-    compute::{Automatic, ExecutionContext, Inputs, Preferred, Program, Required, Transition},
+    compute::{ExecutionContext, Inputs},
     *,
 };
 
 #[test]
 fn live_initial_replay_and_independent_runs() -> Result<()> {
-    let mut x = Scalar::<Real>::declare()?;
+    let mut x = support::slots().scalar()?;
     let live = (&x)
         .result_in(NewObject)
         .scalar_addition(&real!(1))
@@ -18,14 +18,15 @@ fn live_initial_replay_and_independent_runs() -> Result<()> {
         .scalar_addition(&real!(1))
         .at_initialization()
         .finish()?;
-    let step = Transition::ordered(&mut x, |mut state| {
+    let step = support::manifest().ordered(&mut x, |mut state| {
         (&mut state)
             .result_in(ThisObject)
             .scalar_addition(&real!(3))
             .scalar_multiplication(&real!(2))
             .finish()
     })?;
-    let plan = Program::declare()
+    let plan = support::manifest()
+        .program()
         .retain(&live)
         .retain(&initial)
         .transition(step)
@@ -53,9 +54,12 @@ fn live_initial_replay_and_independent_runs() -> Result<()> {
 
 #[test]
 fn conversions_are_exact_and_do_not_rebind_inputs() -> Result<()> {
-    let n = Scalar::<Integer>::declare()?;
-    let x = Scalar::<Real>::select_representation(Required(F32))?;
-    let y: Scalar<Real> = Scalar::select_representation(Automatic)?;
+    use staged_math::compute::Precision;
+    let [one, two] =
+        Precision::prepare_groups([Precision::Single, Precision::Double], |groups| groups)?;
+    let n = staged_math::integers(one, staged_math::I64).scalar()?;
+    let x = support::narrow(one).scalar()?;
+    let y = staged_math::Slots::from(support::wide(two)).scalar()?;
     let wide = (&x)
         .result_in(NewObject)
         .into_representation::<f64>()
@@ -68,7 +72,8 @@ fn conversions_are_exact_and_do_not_rebind_inputs() -> Result<()> {
         .scalar_addition(&x)
         .finish()?;
     let separate = (&n).result_in(NewObject).into_domain::<Real>().finish()?;
-    let plan = Program::declare()
+    let plan = one
+        .program()
         .retain(&wide)
         .retain(&fused)
         .retain(&separate)
@@ -103,8 +108,8 @@ fn conversions_are_exact_and_do_not_rebind_inputs() -> Result<()> {
 #[test]
 fn read_versions_follow_temporal_scope() -> Result<()> {
     for simultaneous in [true, false] {
-        let mut x = Scalar::<Integer>::select_representation(Preferred(I32))?;
-        let mut y = Scalar::<Integer, i32>::declare()?;
+        let mut x = staged_math::integers(support::manifest(), staged_math::I32).scalar()?;
+        let mut y = staged_math::integers(support::manifest(), staged_math::I32).scalar()?;
         let build = |(mut x, mut y): (ScalarState<'_, i32>, ScalarState<'_, i32>)| {
             (&mut x)
                 .result_in(ThisObject)
@@ -116,11 +121,12 @@ fn read_versions_follow_temporal_scope() -> Result<()> {
                 .finish()
         };
         let step = if simultaneous {
-            Transition::simultaneous((&mut x, &mut y), build)?
+            support::manifest().simultaneous((&mut x, &mut y), build)?
         } else {
-            Transition::ordered((&mut x, &mut y), build)?
+            support::manifest().ordered((&mut x, &mut y), build)?
         };
-        let plan = Program::declare()
+        let plan = support::manifest()
+            .program()
             .transition(step)
             .prepare(&ExecutionContext::declare())?;
         let mut data = Inputs::new();
@@ -139,8 +145,8 @@ fn read_versions_follow_temporal_scope() -> Result<()> {
 
 #[test]
 fn checked_integer_and_complex_arithmetic() -> Result<()> {
-    let n = Scalar::<Integer>::declare()?;
-    let c = Scalar::<Complex>::declare()?;
+    let n = staged_math::integers(support::manifest(), staged_math::I64).scalar()?;
+    let c = support::slots().complex().scalar()?;
     let quotient = (&n)
         .result_in(NewObject)
         .scalar_division(&integer!(2))
@@ -152,7 +158,8 @@ fn checked_integer_and_complex_arithmetic() -> Result<()> {
         .scalar_addition(&c)
         .finish()?;
     let real = (&c).result_in(NewObject).into_domain::<Real>().finish()?;
-    let plan = Program::declare()
+    let plan = support::manifest()
+        .program()
         .retain(&quotient)
         .retain(&result)
         .retain(&real)
@@ -168,3 +175,5 @@ fn checked_integer_and_complex_arithmetic() -> Result<()> {
     assert_eq!(i64::MIN.quotient(-1), None);
     Ok(())
 }
+
+mod support;

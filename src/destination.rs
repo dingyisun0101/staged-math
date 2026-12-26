@@ -3,9 +3,11 @@ pub struct NewObject;
 /// Advance the receiver authorized by the enclosing transition.
 ///
 /// ```compile_fail
+/// # fn check(d:staged_math::Slots<f64>,s:staged_math::Slots<f32>){
 /// use staged_math::{Scalar, Real, ResultIn, ThisObject};
-/// let x=Scalar::<Real>::declare().unwrap();
+/// let x=d.scalar().unwrap();
 /// let update=(&x).result_in(ThisObject);
+/// # }
 /// ```
 pub struct ThisObject;
 

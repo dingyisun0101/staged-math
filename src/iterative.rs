@@ -14,32 +14,32 @@ type Result<T> = std::result::Result<T, SolveError>;
 
 /// Last iterate and convergence evidence, including on iteration exhaustion.
 #[derive(Debug)]
-pub struct CgReport {
+pub struct CgReport<R = f64> {
     /// Approximate solution.
-    pub solution: Vec<f64>,
+    pub solution: Vec<R>,
     /// Recursive residual norms, starting with the right-hand side norm.
-    pub history: Vec<f64>,
+    pub history: Vec<R>,
     /// Norm of b - A x recomputed with the supplied operator.
-    pub residual: f64,
+    pub residual: R,
     /// Absolute threshold after applying relative scaling.
-    pub threshold: f64,
+    pub threshold: R,
     /// True only if the recomputed residual satisfies the stopping rule.
     pub converged: bool,
 }
 
-fn dot(x: &[f64], y: &[f64]) -> f64 {
-    x.iter().zip(y).map(|(a, b)| a * b).sum()
+fn dot<R: num_traits::Float + std::iter::Sum>(x: &[R], y: &[R]) -> R {
+    x.iter().zip(y).map(|(a, b)| *a * *b).sum()
 }
 
 /// Solve A x = b with unpreconditioned conjugate gradients starting from zero.
 /// The action must overwrite its output and represent a fixed SPD operator.
-pub fn conjugate_gradient(
-    b: &[f64],
-    rtol: f64,
-    atol: f64,
+pub fn conjugate_gradient<R: num_traits::Float + std::iter::Sum + num_traits::NumAssign>(
+    b: &[R],
+    rtol: R,
+    atol: R,
     limit: usize,
-    mut apply: impl FnMut(&[f64], &mut [f64]) -> Result<()>,
-) -> Result<CgReport> {
+    mut apply: impl FnMut(&[R], &mut [R]) -> Result<()>,
+) -> Result<CgReport<R>> {
     let error = SolveError;
     let mut rr = dot(b, b);
     let threshold = atol.max(rtol * rr.sqrt());
@@ -48,13 +48,13 @@ pub fn conjugate_gradient(
         || !threshold.is_finite()
         || !rtol.is_finite()
         || !atol.is_finite()
-        || rtol < 0.
-        || atol < 0.
+        || rtol < R::zero()
+        || atol < R::zero()
         || limit == 0
     {
         return Err(error("invalid CG input, tolerance or iteration limit"));
     }
-    let mut x = vec![0.; b.len()];
+    let mut x = vec![R::zero(); b.len()];
     let mut r = b.to_vec();
     let mut p = r.clone();
     let mut work = x.clone();
@@ -63,10 +63,10 @@ pub fn conjugate_gradient(
         if rr.sqrt() <= threshold {
             break;
         }
-        work.fill(f64::NAN);
+        work.fill(R::nan());
         apply(&p, &mut work)?;
         let curvature = dot(&p, &work);
-        if curvature <= 0. || !curvature.is_finite() {
+        if curvature <= R::zero() || !curvature.is_finite() {
             return Err(error("nonpositive or non-finite CG curvature"));
         }
         let alpha = rr / curvature;
@@ -84,13 +84,13 @@ pub fn conjugate_gradient(
         }
         rr = next;
     }
-    work.fill(f64::NAN);
+    work.fill(R::nan());
     apply(&x, &mut work)?;
     let residual = work
         .iter()
         .zip(b)
-        .map(|(a, b)| (a - b).powi(2))
-        .sum::<f64>()
+        .map(|(a, b)| (*a - *b).powi(2))
+        .sum::<R>()
         .sqrt();
     if !residual.is_finite() || x.iter().any(|v| !v.is_finite()) {
         return Err(error("non-finite CG result"));
